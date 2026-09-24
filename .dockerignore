@@ -1,0 +1,9 @@
+.git
+.github
+.local
+mobile
+backend/target
+**/.DS_Store
+**/*.log
+**/*.jks
+**/*.keystore

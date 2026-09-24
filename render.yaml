@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: rebound-beta-api
+    runtime: docker
+    plan: 1c-2g
+    region: ohio
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: "off"
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: REBOUND_ENVIRONMENT
+        value: production
+      - key: BETA_AUTH_ENABLED
+        value: "true"
+      - key: AI_ENABLED
+        value: "true"
+      - key: AI_BUDGET_USD
+        value: "50"
+      - key: REBOUND_PACK
+        value: /data/bootstrap.json
+      - key: RENDER_DATABASE_URL
+        fromDatabase:
+          name: rebound-beta-db
+          property: connectionString
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+databases:
+  - name: rebound-beta-db
+    plan: 0.5c-1g
+    region: ohio
+    postgresMajorVersion: "17"
+    databaseName: rebound_v2
+    ipAllowList: []

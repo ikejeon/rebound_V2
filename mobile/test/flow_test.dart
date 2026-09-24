@@ -1,0 +1,532 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:rebound_v2/api.dart';
+import 'package:rebound_v2/app_state.dart';
+import 'package:rebound_v2/local_store.dart';
+import 'package:rebound_v2/main.dart';
+import 'package:rebound_v2/models.dart';
+import 'package:rebound_v2/screens/home.dart';
+import 'package:rebound_v2/screens/profile.dart';
+import 'package:rebound_v2/screens/result.dart';
+import 'package:provider/provider.dart';
+
+final fixture = <String, dynamic>{
+  'id': 'snapshot-one',
+  'assessedAt': '2026-09-22T12:00:00Z',
+  'status': 'conditional',
+  'overallScore': null,
+  'profileHash': 'profile',
+  'modelVersion': 'pending-review-v1',
+  'evidenceVersion': 'sources-v1',
+  'formula': {
+    'name': 'Test formula',
+    'brand': 'Test brand',
+    'market': 'US',
+    'category': 'serum',
+    'useType': 'leave_on',
+    'rawText': 'Water, Fragrance',
+    'ingredients': [
+      {'raw': 'Water'},
+      {'raw': 'Fragrance'},
+    ],
+    'unresolved': [],
+    'confirmed': true,
+    'provenance': 'user_confirmed_text',
+  },
+  'goals': [
+    {
+      'goal': 'hydration',
+      'status': 'insufficient_information',
+      'score': null,
+      'reason': 'Scientific review is pending.',
+      'evidenceIds': [],
+    },
+  ],
+  'findings': [
+    {
+      'kind': 'avoidance_conflict',
+      'title': 'An ingredient you avoid is listed',
+      'detail': 'Fragrance conflicts with your saved preference.',
+      'evidenceIds': [],
+    },
+  ],
+};
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  sqfliteFfiInit();
+  late LocalStore store;
+  late AppState state;
+  setUp(() async {
+    store = await LocalStore.open(
+      factory: databaseFactoryFfiNoIsolate,
+      databasePath: inMemoryDatabasePath,
+    );
+    state = AppState(store);
+    await state.load();
+  });
+  tearDown(() async {
+    state.dispose();
+    await store.close();
+  });
+
+  test(
+    'local profile/history survive reload, and clearing removes both',
+    () async {
+      await state.updateProfile(
+        const SkinProfile(
+          skinType: 'dry',
+          goals: ['hydration'],
+          avoidIngredients: ['Fragrance'],
+        ),
+      );
+      await state.save(AssessmentResult(fixture));
+      await state.save(AssessmentResult(fixture));
+      final fresh = AppState(store);
+      await fresh.load();
+      expect(fresh.profile.skinType, 'dry');
+      expect(fresh.saved.length, 1);
+      expect(fresh.saved.single.score, isNull);
+      await fresh.clear();
+      expect(await store.saved(), isEmpty);
+      expect((await store.profile()).goals, isEmpty);
+      fresh.dispose();
+    },
+  );
+  test(
+    'API preserves missing scores and never persists a profile remotely',
+    () async {
+      final api = ReboundApi(
+        baseUrl: 'https://example.test/api/v1',
+        client: MockClient((r) async {
+          expect(r.url.path, '/api/v1/assessments');
+          final body = jsonDecode(r.body) as Map;
+          expect(body['profile']['skinType'], 'dry');
+          expect(body.containsKey('userId'), false);
+          return http.Response(jsonEncode(fixture), 200);
+        }),
+      );
+      final result = await api.assess(
+        {},
+        const SkinProfile(skinType: 'dry', goals: ['hydration']),
+      );
+      expect(result.score, isNull);
+      expect(result.hasConflict, true);
+      api.close();
+    },
+  );
+  testWidgets('personal AI explanation saves its sources for offline reading', (
+    tester,
+  ) async {
+    await state.updateProfile(
+      const SkinProfile(skinType: 'dry', goals: ['hydration']),
+    );
+    final source = <String, dynamic>{
+      'id': 'source-one',
+      'title': 'Source title',
+      'url': 'https://www.cir-safety.org/example',
+      'excerpt': 'A short supporting excerpt.',
+      'retrievedAt': '2026-09-23T00:00:00Z',
+    };
+    final api = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      betaToken: 'test-key',
+      client: MockClient((request) async {
+        expect(request.url.path, '/api/v1/assessments/explanation');
+        expect(request.headers['Authorization'], 'Bearer test-key');
+        final body = jsonDecode(request.body) as Map;
+        expect(body['assessment']['profile']['skinType'], 'dry');
+        return http.Response(
+          jsonEncode({
+            'status': 'available',
+            'assessmentId': 'snapshot-one',
+            'explanationId': 'explanation-one',
+            'knowledgeRevision': 'knowledge-one',
+            'summary': 'A sourced personal explanation.',
+            'summarySourceIds': ['source-one'],
+            'claims': [],
+            'conflicts': [],
+            'sources': [source],
+            'uncovered': [],
+            'model': 'deepseek-flash',
+            'promptVersion': 'explanation-v1',
+          }),
+          200,
+        );
+      }),
+    );
+    final freshFixture = Json.from(jsonDecode(jsonEncode(fixture)) as Map);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: state),
+          Provider.value(value: api),
+        ],
+        child: MaterialApp(
+          home: ResultScreen(
+            result: AssessmentResult(freshFixture),
+            draft: const {
+              'ingredientsText': 'Water, Fragrance',
+              'category': 'serum',
+              'useType': 'leave_on',
+              'confirmed': true,
+              'market': 'US',
+            },
+            requestProfile: state.profile,
+            requestAi: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('A sourced personal explanation.'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Save assessment'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Save assessment'));
+    await tester.pumpAndSettle();
+    expect(state.saved.single.id, 'explanation-one');
+    expect(state.saved.single.explanation?['sources'], [source]);
+    api.close();
+  });
+  testWidgets('explaining a saved result keeps its stored identity stable', (
+    tester,
+  ) async {
+    await state.save(
+      AssessmentResult(Json.from(jsonDecode(jsonEncode(fixture)) as Map)),
+    );
+    final api = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient((request) async {
+        if (request.url.path == '/api/v1/assessments') {
+          return http.Response(jsonEncode(fixture), 200);
+        }
+        expect(request.url.path, '/api/v1/assessments/explanation');
+        return http.Response(
+          jsonEncode({
+            'status': 'available',
+            'assessmentId': 'snapshot-one',
+            'explanationId': 'new-explanation',
+            'summary': 'A new explanation.',
+            'summarySourceIds': [],
+            'claims': [],
+            'conflicts': [],
+            'sources': [],
+            'uncovered': [],
+          }),
+          200,
+        );
+      }),
+    );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: state),
+          Provider.value(value: api),
+        ],
+        child: MaterialApp(
+          home: ResultScreen(result: state.saved.single, saved: true),
+        ),
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Generate AI explanation'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Generate AI explanation'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('A new explanation.'), findsOneWidget);
+    expect(state.saved.single.id, 'snapshot-one');
+    await state.remove(state.saved.single.id);
+    expect(state.saved, isEmpty);
+    api.close();
+  });
+  testWidgets(
+    'saved result is reassessed before explaining a changed profile',
+    (tester) async {
+      await state.save(
+        AssessmentResult(Json.from(jsonDecode(jsonEncode(fixture)) as Map)),
+      );
+      await state.updateProfile(
+        const SkinProfile(skinType: 'oily', goals: ['hydration']),
+      );
+      final routes = <String>[];
+      final api = ReboundApi(
+        baseUrl: 'https://example.test/api/v1',
+        client: MockClient((request) async {
+          routes.add(request.url.path);
+          final body = jsonDecode(request.body) as Map;
+          if (request.url.path == '/api/v1/assessments') {
+            expect(body['profile']['skinType'], 'oily');
+            final updated = Json.from(jsonDecode(jsonEncode(fixture)) as Map);
+            updated['id'] = 'new-profile-assessment';
+            return http.Response(jsonEncode(updated), 200);
+          }
+          expect(request.url.path, '/api/v1/assessments/explanation');
+          expect(body['assessment']['profile']['skinType'], 'oily');
+          return http.Response(
+            jsonEncode({
+              'status': 'available',
+              'assessmentId': 'new-profile-assessment',
+              'explanationId': 'new-profile-explanation',
+              'summary': 'Explanation for the new profile.',
+              'summarySourceIds': [],
+              'claims': [],
+              'conflicts': [],
+              'sources': [],
+              'uncovered': [],
+            }),
+            200,
+          );
+        }),
+      );
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: state),
+            Provider.value(value: api),
+          ],
+          child: MaterialApp(
+            home: ResultScreen(result: state.saved.single, saved: true),
+          ),
+        ),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Generate AI explanation'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Generate AI explanation'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(routes, [
+        '/api/v1/assessments',
+        '/api/v1/assessments/explanation',
+      ]);
+      await tester.scrollUntilVisible(
+        find.text('Explanation for the new profile.'),
+        -300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Explanation for the new profile.'), findsOneWidget);
+      expect(state.saved.single.id, 'snapshot-one');
+      api.close();
+    },
+  );
+  test('rate limits and connection failures remain actionable', () async {
+    final limited = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient((_) async => http.Response('', 429)),
+    );
+    await expectLater(
+      limited.catalog(),
+      throwsA(
+        isA<ApiFailure>().having(
+          (e) => e.message,
+          'message',
+          contains('minute'),
+        ),
+      ),
+    );
+    limited.close();
+    final offline = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient((_) async => throw http.ClientException('offline')),
+    );
+    await expectLater(
+      offline.catalog(),
+      throwsA(
+        isA<ApiFailure>().having(
+          (e) => e.message,
+          'message',
+          contains('offline'),
+        ),
+      ),
+    );
+    offline.close();
+  });
+  testWidgets('first launch permits ingredient input without onboarding', (
+    tester,
+  ) async {
+    final api = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient((_) async => http.Response('[]', 200)),
+    );
+    await tester.pumpWidget(ReboundApp(state: state, api: api));
+    await tester.pumpAndSettle();
+    expect(find.text('Scan a barcode'), findsOneWidget);
+    await tester.tap(find.text('Photograph or enter ingredients'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ingredient-input')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('See assessment'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'See assessment'),
+    );
+    expect(button.onPressed, isNull);
+    api.close();
+  });
+  testWidgets('result keeps conflict prominent and saves unavailable score', (
+    tester,
+  ) async {
+    final api = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient((_) async => http.Response('{}', 200)),
+    );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: state),
+          Provider.value(value: api),
+        ],
+        child: MaterialApp(
+          home: ResultScreen(result: AssessmentResult(fixture)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Not established'), findsOneWidget);
+    expect(find.text('An ingredient you avoid is listed'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Save assessment'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save assessment'));
+    for (var attempt = 0; attempt < 50 && state.saved.isEmpty; attempt++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(state.saved.single.score, isNull);
+    api.close();
+  });
+  testWidgets('large text on small screen does not overflow landing page', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.7;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+    });
+    final api = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient((_) async => http.Response('[]', 200)),
+    );
+    await tester.pumpWidget(ReboundApp(state: state, api: api));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    api.close();
+  });
+  testWidgets('skin tab reflects profile saved from another route', (
+    tester,
+  ) async {
+    final api = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient((_) async => http.Response('[]', 200)),
+    );
+    await tester.pumpWidget(ReboundApp(state: state, api: api));
+    await tester.pumpAndSettle();
+    // Simulate the notification following a profile save on the result route.
+    state.profile = const SkinProfile(skinType: 'dry', goals: ['hydration']);
+    state.notifyListeners();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Your skin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dry'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilterChip>(find.widgetWithText(FilterChip, 'Hydration'))
+          .selected,
+      isTrue,
+    );
+    api.close();
+  });
+  testWidgets('profile rejects avoidance entries the API cannot accept', (
+    tester,
+  ) async {
+    for (final invalid in [
+      List.generate(41, (index) => 'Ingredient $index').join('\n'),
+      'A' * 101,
+    ]) {
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: state,
+          child: MaterialApp(
+            key: ValueKey(invalid.length),
+            home: const Scaffold(body: ProfileScreen(embedded: true)),
+          ),
+        ),
+      );
+      await tester.scrollUntilVisible(
+        find.byType(TextField),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(find.byType(TextField), invalid);
+      await tester.scrollUntilVisible(
+        find.text('Save skin profile'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Save skin profile'));
+      await tester.pump();
+      expect(
+        find.textContaining('Use at most 40 ingredient names'),
+        findsOneWidget,
+      );
+      expect(state.profile.avoidIngredients, isEmpty);
+    }
+  });
+  testWidgets('home boundary drags clamp instead of stretching content', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final api = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient((_) async => http.Response('[]', 200)),
+    );
+    await tester.pumpWidget(ReboundApp(state: state, api: api));
+    await tester.pumpAndSettle();
+    final scrollable = find.descendant(
+      of: find.byType(ScanHome),
+      matching: find.byType(Scrollable),
+    );
+    final position = tester.state<ScrollableState>(scrollable).position;
+    final gesture = await tester.startGesture(tester.getCenter(scrollable));
+    await gesture.moveBy(const Offset(0, 240));
+    await tester.pump();
+    expect(position.pixels, 0, reason: 'held top drag keeps the list in range');
+    expect(find.byType(StretchingOverscrollIndicator), findsNothing);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    await tester.drag(scrollable, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(position.pixels, greaterThan(0), reason: 'normal scrolling remains');
+    api.close();
+  });
+}

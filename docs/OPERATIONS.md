@@ -1,0 +1,52 @@
+# Operations and remaining release work
+
+## Local service
+
+The Compose database is isolated from older Rebound databases. Flyway applies forward migrations. Startup loads the configured immutable data pack and fails if the selected model is missing. API health: `/actuator/health`; aggregate metrics: `/actuator/metrics` from loopback only. Metrics contain no product names, profiles, ingredient declarations, photos or request IDs tied to users. Application request-body logging is disabled.
+
+The API can also run from the built JAR at the workspace root:
+
+```sh
+java -jar backend/target/rebound-v2-0.1.0.jar --rebound.pack=reviewed-data/bootstrap.json
+```
+
+Stop that process before rebuilding the same JAR. For deployment, use immutable container images so a running classloader never reads a replaced artifact.
+
+Configuration: `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD`, `PORT`, `REBOUND_PACK`, `ASSESSMENT_MODEL_VERSION`, `REQUESTS_PER_MINUTE`. Compose's `.env` controls `DB_PORT`, `API_PORT`, and `DB_PASSWORD`. The deployment image includes the reviewed pack at `/data/bootstrap.json`.
+
+For the private beta, set `REBOUND_ENVIRONMENT=production`, `BETA_AUTH_ENABLED=true`, `AI_ENABLED=true`, `DEEPSEEK_API_KEY`, and `TAVILY_API_KEY` at runtime. `AI_BUDGET_USD=50` is the UTC calendar-month spending limit for DeepSeek and Tavily; configure external provider billing caps too. Keep `AI_ENABLED=false` until the keys and monitoring are ready. Production fails startup if beta authentication is disabled or enabled AI lacks keys. The Render Blueprint supplies `RENDER_DATABASE_URL`; the application converts it to JDBC properties at startup without logging credentials.
+
+Issue an invitation with `java -jar app.jar --rebound.command=issue-beta-token` in a trusted environment with database access. The command prints a token ID and one-time access key. Revoke with `--rebound.command=revoke-beta-token --token-id=<UUID>`. Only key hashes are stored. Clearing local profile/history does not revoke beta access.
+
+Production quotas are 10 identity checks and 10 explanations per key per UTC day, plus five AI requests per minute. The monthly ledger reserves peak-price maximums before each provider call, counts uncertain failures conservatively, alerts at 80%, and blocks new paid calls at the cap. Basic assessments and saved results remain available. Review aggregate `rebound.ai.*` metrics and provider dashboards without request bodies or profiles. Set `AI_ENABLED=false` to stop new AI work during an incident.
+
+## Backup and recovery
+
+```sh
+./scripts/backup.sh .local/rebound-backup.dump
+docker compose exec -T database createdb -U rebound rebound_restore_check
+docker compose exec -T database pg_restore -U rebound -d rebound_restore_check < .local/rebound-backup.dump
+docker compose exec -T database psql -U rebound -d rebound_restore_check -c 'select version from assessment_models;'
+```
+
+Restore into a new database first, inspect its model/formula/import counts, then configure an API instance against it and run the smoke check. Backups do not contain device-local profiles or saved results. Keep the original database until recovery has been verified. Store production backups with encryption and retention appropriate to the chosen host.
+
+Render's paid PostgreSQL plan provides point-in-time recovery. Before each schema migration, create a logical export from the Render Recovery page, retain an encrypted owner copy, and restore it into a separate database. Check restored table counts and API startup before deleting any prior instance. Roll back to a previous image only after checking schema compatibility.
+
+## Deploying the private beta
+
+`render.yaml` defines a paid Java API and PostgreSQL 17 in Render Ohio, health checks, manual deploys, and runtime secret prompts. `docker build -f backend/Dockerfile .` builds the image locally. Link an owner-controlled Git repository to the Blueprint; run CI first, export the database, then deploy the tested revision manually. Confirm HTTPS, `/actuator/health`, rejected unauthenticated API calls, a valid invitation, AI cache miss/hit, budget metrics, and rollback before distributing builds. Only `/actuator/health` is externally exposed; keep proxy and observability tools from recording bodies.
+
+Signed TestFlight and Play internal builds require owner-managed developer accounts and release credentials. Set `API_BASE_URL=https://<service>/api/v1` in each release build; all provider/database secrets stay server-side. Store Android signing values in CI secrets and configure the iOS signing team in Xcode. Open saved results offline on physical iPhone and Android devices before inviting testers.
+
+## Before external beta distribution
+
+1. Collect a consented 100-photo/50-label OCR set and 100 formula/profile explanation cases, then run the evaluation gate in `eval/README.md`. Obtain independent cosmetic-science or dermatology review of claim/source support and consequential conclusions. The pending numerical scoring model remains outside this beta gate.
+2. Validate physical devices: camera permission denial/recovery, barcode detection, OCR under glare and on curved labels, incomplete or foreign-language labels, backgrounding, offline saved results, slow AI, and accessibility. Automated native tests bypass optical capture.
+3. Provision the Render Blueprint and provider accounts, configure provider billing caps, rehearse backup restoration and deployment rollback, set aggregate alerts, and compare local spending with provider dashboards.
+4. Provide owner-controlled bundle identifiers, signing identities, privacy disclosures, app icons, and store metadata for TestFlight / Play internal testing. Android release signing reads environment variables; iOS signing uses the owner's Xcode team. Review native SDK diagnostics and disclosures.
+5. Invite five testers for three days. Resolve critical issues, then expand to 25 for the remaining two-week beta. Recheck latency and source support before declaring the beta gate complete.
+
+No cloud infrastructure, developer-account registration, external publication, reviewer endorsement or validated numerical suitability predictions are implied by a successful local build.
+
+Android signing variables: `REBOUND_KEYSTORE_PATH`, `REBOUND_KEYSTORE_PASSWORD`, `REBOUND_KEY_ALIAS`, `REBOUND_KEY_PASSWORD`. Supply these through the local environment or CI secret store. Without them, release artifacts are unsigned. iOS signing is configured through the owner's Xcode team; no team has been selected here.

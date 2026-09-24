@@ -1,0 +1,10 @@
+.env
+.DS_Store
+backend/target/
+.local/
+*.log
+*.jks
+*.keystore
+eval/*.jsonl
+eval/photos/
+!mobile/android/gradle/wrapper/gradle-wrapper.jar
