@@ -4,7 +4,9 @@ import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.time.InstantSource;
 import java.util.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -20,15 +22,22 @@ public class RequestGuard extends OncePerRequestFilter {
 
   private final int limit;
   private final BetaAccess beta;
+  private final InstantSource clock;
   // Bounded, expiring per-client windows. A shared gateway limit is required for multiple API
   // replicas.
   private final Map<String, Window> windows = new HashMap<>();
 
   private record Window(long minute, int count) {}
 
+  @Autowired
   public RequestGuard(@Value("${rebound.requests-per-minute}") int limit, BetaAccess beta) {
+    this(limit, beta, InstantSource.system());
+  }
+
+  RequestGuard(int limit, BetaAccess beta, InstantSource clock) {
     this.limit = limit;
     this.beta = beta;
+    this.clock = clock;
   }
 
   @Override
@@ -49,6 +58,7 @@ public class RequestGuard extends OncePerRequestFilter {
       reject(response, 404, "not_found");
       return;
     }
+    String client = "address:" + request.getRemoteAddr();
     if (api && beta.enabled()) {
       UUID token = beta.authenticate(request.getHeader("Authorization"));
       if (token == null) {
@@ -56,8 +66,10 @@ public class RequestGuard extends OncePerRequestFilter {
         return;
       }
       request.setAttribute(BETA_TOKEN_ATTRIBUTE, token);
+      // Behind a hosting proxy every tester can share one address, so count the key instead.
+      client = "token:" + token;
     }
-    if (!allowed(request.getRemoteAddr())) {
+    if (!allowed(client)) {
       response.setHeader("Retry-After", "60");
       reject(response, 429, "rate_limited");
       return;
@@ -74,12 +86,12 @@ public class RequestGuard extends OncePerRequestFilter {
     chain.doFilter(new BufferedRequest(request, body), response);
   }
 
-  private synchronized boolean allowed(String address) {
-    long minute = System.currentTimeMillis() / 60000;
+  private synchronized boolean allowed(String client) {
+    long minute = clock.millis() / 60000;
     windows.entrySet().removeIf(e -> e.getValue().minute() < minute);
-    if (!windows.containsKey(address) && windows.size() >= MAX_CLIENTS) return false;
-    Window old = windows.getOrDefault(address, new Window(minute, 0));
-    windows.put(address, new Window(minute, old.count() + 1));
+    if (!windows.containsKey(client) && windows.size() >= MAX_CLIENTS) return false;
+    Window old = windows.getOrDefault(client, new Window(minute, 0));
+    windows.put(client, new Window(minute, old.count() + 1));
     return old.count() < limit;
   }
 
