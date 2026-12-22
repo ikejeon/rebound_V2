@@ -24,6 +24,23 @@ const categoryLabels = <String, String>{
   'drug': 'Drug / acne treatment',
 };
 
+const useTypeLabels = <String, String>{
+  'unknown': 'Choose how it is used',
+  'leave_on': 'Leave on the skin',
+  'rinse_off': 'Rinse off',
+};
+const skinTypeLabels = <String, String>{
+  'unknown': 'Not sure',
+  'normal': 'Normal',
+  'dry': 'Dry',
+  'oily': 'Oily',
+  'combination': 'Combination',
+};
+
+/// A missing score is never shown as zero.
+String formatScore(int? score) =>
+    score == null ? 'Not established' : '$score / 100';
+
 class SkinProfile {
   final String skinType;
   final List<String> goals;
@@ -74,5 +91,9 @@ class AssessmentResult {
   bool get hasConflict =>
       findings.any((f) => f['kind'] == 'avoidance_conflict') ||
       (explanation?['conflicts'] as List? ?? []).isNotEmpty;
-  String get scoreLabel => score == null ? 'Not established' : '$score / 100';
+  String get scoreLabel => formatScore(score);
+
+  /// Source details fetched so far, kept with a saved snapshot for offline use.
+  Json get evidenceDetails =>
+      Json.from(data['evidenceDetails'] as Map? ?? const {});
 }

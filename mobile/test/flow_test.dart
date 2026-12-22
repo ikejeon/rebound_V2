@@ -1,15 +1,18 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:rebound_v2/api.dart';
 import 'package:rebound_v2/app_state.dart';
+import 'package:rebound_v2/beta_key.dart';
 import 'package:rebound_v2/local_store.dart';
 import 'package:rebound_v2/main.dart';
 import 'package:rebound_v2/models.dart';
 import 'package:rebound_v2/screens/home.dart';
+import 'package:rebound_v2/screens/lookup.dart';
 import 'package:rebound_v2/screens/profile.dart';
 import 'package:rebound_v2/screens/result.dart';
 import 'package:provider/provider.dart';
@@ -527,6 +530,123 @@ void main() {
     await tester.drag(scrollable, const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(position.pixels, greaterThan(0), reason: 'normal scrolling remains');
+    api.close();
+  });
+
+  testWidgets('a valid beta key replaces a rejected one and is remembered', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    // Tall enough to build the whole shelf, so finders see the prompt.
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final key = 'k' * 43;
+    final api = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient(
+        (request) async => request.headers['Authorization'] == 'Bearer $key'
+            ? http.Response('[{"name":"Shelf item","brand":"Brand"}]', 200)
+            : http.Response('', 401),
+      ),
+    );
+    await tester.pumpWidget(ReboundApp(state: state, api: api));
+    await tester.pumpAndSettle();
+    Future<void> enter(String text) async {
+      await tester.tap(find.text('Enter beta access key'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), text);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+    }
+
+    await enter('too short');
+    expect(find.text('Check the access key and try again.'), findsOne);
+    await enter('x' * 43);
+    expect(api.betaToken, isNull);
+    expect(await BetaKey.read(), isNull);
+    await enter(key);
+    expect(find.text('Shelf item'), findsOne);
+    expect(await BetaKey.read(), key);
+    api.close();
+  });
+  testWidgets('saving during an outage keeps evidence fetched earlier', (
+    tester,
+  ) async {
+    final snapshot = Json.from(jsonDecode(jsonEncode(fixture)) as Map);
+    (snapshot['findings'] as List).first['evidenceIds'] = ['known', 'missing'];
+    snapshot['evidenceDetails'] = {
+      'known': {'title': 'Fetched earlier'},
+    };
+    final api = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient((_) async => http.Response('', 503)),
+    );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: state),
+          Provider.value(value: api),
+        ],
+        child: MaterialApp(
+          home: ResultScreen(result: AssessmentResult(snapshot)),
+        ),
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save assessment'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Save assessment'));
+    await tester.pumpAndSettle();
+    expect(state.saved.single.evidenceDetails, {
+      'known': {'title': 'Fetched earlier'},
+    });
+    api.close();
+  });
+
+  testWidgets('catalog and barcode lookup recover when retried', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var online = false;
+    const product =
+        '{"name":"Shelf item","brand":"Brand","retrievedAt":"2026-09-22"}';
+    final api = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient(
+        (request) async => !online
+            ? http.Response('', 503)
+            : http.Response(
+                request.url.path.endsWith('/lookup')
+                    ? '{"candidates":[$product]}'
+                    : '[$product]',
+                200,
+              ),
+      ),
+    );
+    await tester.pumpWidget(ReboundApp(state: state, api: api));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter beta access key'), findsNothing);
+    online = true;
+    await tester.tap(find.text('Retry catalog'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shelf item'), findsOne);
+
+    online = false;
+    Navigator.of(tester.element(find.byType(HomeScreen))).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const LookupScreen(barcode: '8809416470009'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    online = true;
+    await tester.tap(find.text('Try lookup again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shelf item'), findsOne);
     api.close();
   });
 }

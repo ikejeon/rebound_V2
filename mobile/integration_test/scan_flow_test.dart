@@ -7,6 +7,7 @@ import 'package:rebound_v2/local_store.dart';
 import 'package:rebound_v2/main.dart';
 import 'package:rebound_v2/models.dart';
 import 'package:rebound_v2/screens/home.dart';
+import 'package:rebound_v2/screens/lookup.dart';
 import 'package:rebound_v2/screens/result.dart';
 
 void main() {
@@ -42,12 +43,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.byType(CheckboxListTile),
+      find.byKey(const Key('confirm-label')),
       350,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(CheckboxListTile));
+    await tester.tap(find.byKey(const Key('confirm-label')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('See assessment'),

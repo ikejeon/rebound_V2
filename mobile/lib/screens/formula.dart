@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
 import '../app_state.dart';
 import '../models.dart';
+import '../widgets.dart';
 import 'result.dart';
 
 class FormulaScreen extends StatefulWidget {
@@ -56,101 +56,100 @@ class _FormulaScreenState extends State<FormulaScreen> {
     'confirmed': confirmed,
     'market': 'US',
   };
-  Future<void> photo(ImageSource source) async {
+
+  /// Any change to the label discards its confirmation and earlier answers.
+  void invalidateDraft() {
+    confirmed = false;
+    resolved = null;
+    identity = null;
+    draftRevision++;
+  }
+
+  /// Runs one action at a time and shows [failure], or the error itself.
+  Future<void> run(Future<void> Function() action, {String? failure}) async {
     setState(() {
       busy = true;
       error = null;
     });
-    TextRecognizer? recognizer;
     try {
+      await action();
+    } catch (e) {
+      if (mounted) setState(() => error = failure ?? '$e');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> photo(ImageSource source) => run(
+    failure:
+        'Could not read the photo. Check camera/photo permissions, try again, or enter the ingredients.',
+    () async {
       final image = await ImagePicker().pickImage(
         source: source,
         maxWidth: 2400,
         imageQuality: 95,
       );
       if (image == null) return;
-      recognizer = TextRecognizer(script: TextRecognitionScript.latin);
-      final text = await recognizer.processImage(
-        InputImage.fromFilePath(image.path),
-      );
-      if (!mounted) return;
-      setState(() {
-        ingredients.text = text.text;
-        confirmed = false;
-        resolved = null;
-        identity = null;
-        draftRevision++;
-        if (text.text.trim().isEmpty) {
-          error =
-              'No readable text found. Try a clearer photo or enter the label manually.';
-        }
-      });
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => error =
-              'Could not read the photo. Check camera/photo permissions, try again, or enter the ingredients.',
+      final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+      try {
+        final recognized = await recognizer.processImage(
+          InputImage.fromFilePath(image.path),
         );
+        if (!mounted) return;
+        setState(() {
+          ingredients.text = recognized.text;
+          invalidateDraft();
+          if (recognized.text.trim().isEmpty) {
+            error =
+                'No readable text found. Try a clearer photo or enter the label manually.';
+          }
+        });
+      } finally {
+        await recognizer.close();
       }
-    } finally {
-      await recognizer?.close();
-      if (mounted) setState(() => busy = false);
-    }
-  }
+    },
+  );
 
-  Future<void> identify() async {
+  Future<void> identify() => run(() async {
     final requestRevision = draftRevision;
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      final result = await context.read<ReboundApi>().resolve(draft());
-      if (mounted && requestRevision == draftRevision) {
-        setState(() => resolved = result);
-      }
-      if (useAi && mounted && requestRevision == draftRevision) {
-        final suggestions = await context.read<ReboundApi>().identify(draft());
-        if (mounted && requestRevision == draftRevision) {
-          setState(() => identity = suggestions);
-        }
-      }
-    } catch (e) {
-      if (mounted) setState(() => error = '$e');
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
+    bool current() => mounted && requestRevision == draftRevision;
+    final api = context.read<ReboundApi>();
+    final result = await api.resolve(draft());
+    if (!current()) return;
+    setState(() => resolved = result);
+    if (!useAi) return;
+    final suggestions = await api.identify(draft());
+    if (current()) setState(() => identity = suggestions);
+  });
+
+  Future<void> assess() => run(() async {
+    final submitted = draft();
+    final profile = context.read<AppState>().profile;
+    final result = await context.read<ReboundApi>().assess(submitted, profile);
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ResultScreen(
+          result: result,
+          draft: submitted,
+          requestProfile: profile,
+          requestAi: useAi,
+        ),
+      ),
+    );
+  });
+
+  Json? sourceFor(Json suggestion) {
+    final cited = suggestion['sourceIds'] as List;
+    return List<Json>.from(
+      identity!['sources'] as List,
+    ).where((source) => cited.contains(source['id'])).firstOrNull;
   }
 
-  Future<void> assess() async {
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      final submitted = draft();
-      final profile = context.read<AppState>().profile;
-      final result = await context.read<ReboundApi>().assess(
-        submitted,
-        profile,
-      );
-      if (mounted) {
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ResultScreen(
-              result: result,
-              draft: submitted,
-              requestProfile: profile,
-              requestAi: useAi,
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) setState(() => error = '$e');
-    } finally {
-      if (mounted) setState(() => busy = false);
+  Future<void> reviewSource(Json source) async {
+    if (!await openSource(source['url'] as String?) && mounted) {
+      setState(() => error = 'Could not open the source.');
     }
   }
 
@@ -175,12 +174,7 @@ class _FormulaScreenState extends State<FormulaScreen> {
         offset += raw.length;
       }
     }
-    setState(() {
-      confirmed = false;
-      resolved = null;
-      identity = null;
-      draftRevision++;
-    });
+    setState(invalidateDraft);
   }
 
   @override
@@ -240,56 +234,29 @@ class _FormulaScreenState extends State<FormulaScreen> {
               labelText: 'Complete ingredient declaration',
               alignLabelWithHint: true,
             ),
-            onChanged: (_) => setState(() {
-              confirmed = false;
-              resolved = null;
-              identity = null;
-              draftRevision++;
-            }),
+            onChanged: (_) => setState(invalidateDraft),
           ),
-          DropdownButtonFormField<String>(
-            initialValue: category,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Product category'),
-            items: categoryLabels.entries
-                .map(
-                  (e) => DropdownMenuItem(value: e.key, child: Text(e.value)),
-                )
-                .toList(),
+          LabelDropdown(
+            label: 'Product category',
+            options: categoryLabels,
+            value: category,
             onChanged: busy
                 ? null
                 : (value) => setState(() {
-                    category = value!;
-                    confirmed = false;
-                    resolved = null;
-                    identity = null;
-                    draftRevision++;
+                    category = value;
+                    invalidateDraft();
                   }),
           ),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            initialValue: useType,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'How is it used?'),
-            items: const [
-              DropdownMenuItem(
-                value: 'unknown',
-                child: Text('Choose how it is used'),
-              ),
-              DropdownMenuItem(
-                value: 'leave_on',
-                child: Text('Leave on the skin'),
-              ),
-              DropdownMenuItem(value: 'rinse_off', child: Text('Rinse off')),
-            ],
+          LabelDropdown(
+            label: 'How is it used?',
+            options: useTypeLabels,
+            value: useType,
             onChanged: busy
                 ? null
                 : (value) => setState(() {
-                    useType = value!;
-                    confirmed = false;
-                    resolved = null;
-                    identity = null;
-                    draftRevision++;
+                    useType = value;
+                    invalidateDraft();
                   }),
           ),
           const SizedBox(height: 16),
@@ -325,43 +292,18 @@ class _FormulaScreenState extends State<FormulaScreen> {
                 ),
               ),
             ),
-          if (identity != null && (identity!['suggestions'] as List).isNotEmpty)
-            ...List<Json>.from(identity!['suggestions'] as List).map((
-              suggestion,
-            ) {
-              final ids = List<String>.from(suggestion['sourceIds'] as List);
-              final sources = List<Json>.from(identity!['sources'] as List);
-              final source = sources
-                  .where((s) => ids.contains(s['id']))
-                  .firstOrNull;
-              return Card(
-                child: ListTile(
-                  title: Text(
-                    'Could “${suggestion['raw']}” mean “${suggestion['proposedName']}”?',
-                  ),
-                  subtitle: Text(
-                    source?['title'] as String? ??
-                        'Check the label before accepting.',
-                  ),
-                  isThreeLine: true,
-                  onTap: () => applySuggestion(suggestion),
-                  trailing: const Icon(Icons.edit_outlined),
-                ),
-              );
-            }),
-          if (identity != null && (identity!['suggestions'] as List).isNotEmpty)
-            TextButton(
-              onPressed: () async {
-                final sources = List<Json>.from(identity!['sources'] as List);
-                if (sources.isEmpty) return;
-                final uri = Uri.tryParse(sources.first['url'] as String);
-                if (uri != null) {
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                }
-              },
-              child: const Text('Review suggested source'),
-            ),
+          if (identity != null)
+            for (final suggestion in List<Json>.from(
+              identity!['suggestions'] as List,
+            ))
+              SuggestionCard(
+                suggestion: suggestion,
+                source: sourceFor(suggestion),
+                onAccept: () => applySuggestion(suggestion),
+                onReview: reviewSource,
+              ),
           CheckboxListTile(
+            key: const Key('confirm-label'),
             contentPadding: EdgeInsets.zero,
             value: confirmed,
             onChanged: busy
@@ -372,14 +314,7 @@ class _FormulaScreenState extends State<FormulaScreen> {
             ),
             controlAffinity: ListTileControlAffinity.leading,
           ),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
+          if (error != null) ErrorText(error!),
           FilledButton(
             onPressed: busy || !confirmed || ingredients.text.trim().isEmpty
                 ? null
@@ -399,6 +334,45 @@ class _FormulaScreenState extends State<FormulaScreen> {
           ),
         ],
       ),
+    ),
+  );
+}
+
+/// A proposed correction. It changes the label only when the user accepts it.
+class SuggestionCard extends StatelessWidget {
+  final Json suggestion;
+  final Json? source;
+  final VoidCallback onAccept;
+  final ValueChanged<Json> onReview;
+  const SuggestionCard({
+    super.key,
+    required this.suggestion,
+    required this.source,
+    required this.onAccept,
+    required this.onReview,
+  });
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ListTile(
+          title: Text(
+            'Could “${suggestion['raw']}” mean “${suggestion['proposedName']}”?',
+          ),
+          subtitle: Text(
+            source?['title'] as String? ?? 'Check the label before accepting.',
+          ),
+          isThreeLine: true,
+          onTap: onAccept,
+          trailing: const Icon(Icons.edit_outlined),
+        ),
+        if (source case final source?)
+          TextButton(
+            onPressed: () => onReview(source),
+            child: const Text('Review suggested source'),
+          ),
+      ],
     ),
   );
 }

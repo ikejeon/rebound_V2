@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../api.dart';
 import '../app_state.dart';
+import '../beta_key.dart';
 import '../models.dart';
+import '../theme.dart';
+import '../widgets.dart';
 import 'capture.dart';
 import 'formula.dart';
+import 'lookup.dart';
 import 'profile.dart';
-import 'result.dart';
+import 'saved.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -77,36 +80,20 @@ class ScanHome extends StatefulWidget {
 
 class _ScanHomeState extends State<ScanHome> {
   Future<List<Json>>? catalog;
+
+  // A block body: setState rejects a callback that returns the Future.
+  void showCatalog(Future<List<Json>> loading) => setState(() {
+    catalog = loading;
+  });
+
   Future<void> enterBetaKey() async {
-    final controller = TextEditingController();
     final key = await showDialog<String>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Enter beta access key'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          autocorrect: false,
-          decoration: const InputDecoration(labelText: 'Access key'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, controller.text.trim()),
-            child: const Text('Continue'),
-          ),
-        ],
-      ),
+      builder: (_) => const BetaKeyDialog(),
     );
-    controller.dispose();
     if (key == null || !mounted) return;
-    if (!RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(key)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Check the access key and try again.')),
-      );
+    if (!BetaKey.isWellFormed(key)) {
+      showMessage(context, 'Check the access key and try again.');
       return;
     }
     final api = context.read<ReboundApi>();
@@ -114,15 +101,11 @@ class _ScanHomeState extends State<ScanHome> {
     api.betaToken = key;
     try {
       final loaded = await api.catalog();
-      await const FlutterSecureStorage().write(key: 'beta_token', value: key);
-      if (mounted) setState(() => catalog = Future.value(loaded));
+      await BetaKey.write(key);
+      if (mounted) showCatalog(Future.value(loaded));
     } catch (e) {
       api.betaToken = old;
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$e')));
-      }
+      if (mounted) showMessage(context, '$e');
     }
   }
 
@@ -156,7 +139,7 @@ class _ScanHomeState extends State<ScanHome> {
       const SizedBox(height: 12),
       const Text(
         'Start with a product. Explore its ingredients, see what needs a closer look, and make it personal.',
-        style: TextStyle(fontSize: 16, color: Color(0xFF59645D)),
+        style: TextStyle(fontSize: 16, color: ReboundColors.mutedText),
       ),
       const SizedBox(height: 26),
       FilledButton.icon(
@@ -203,28 +186,21 @@ class _ScanHomeState extends State<ScanHome> {
         future: catalog,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('${snapshot.error}'),
-                    if ('$snapshot'.contains('beta access key') ||
-                        '${snapshot.error}'.contains('beta access key'))
-                      TextButton(
-                        onPressed: enterBetaKey,
-                        child: const Text('Enter beta access key'),
-                      ),
-                    TextButton(
-                      onPressed: () => setState(
-                        () => catalog = context.read<ReboundApi>().catalog(),
-                      ),
-                      child: const Text('Retry catalog'),
-                    ),
-                  ],
+            final error = snapshot.error;
+            return SectionCard(
+              children: [
+                Text('$error'),
+                if (error is ApiFailure && error.unauthorized)
+                  TextButton(
+                    onPressed: enterBetaKey,
+                    child: const Text('Enter beta access key'),
+                  ),
+                TextButton(
+                  onPressed: () =>
+                      showCatalog(context.read<ReboundApi>().catalog()),
+                  child: const Text('Retry catalog'),
                 ),
-              ),
+              ],
             );
           }
           if (!snapshot.hasData) {
@@ -253,170 +229,44 @@ class _ScanHomeState extends State<ScanHome> {
       const SizedBox(height: 8),
       const Text(
         'Suitability numbers will appear after scientific review. Ingredient identification and your explicit avoidance checks are available now.',
-        style: TextStyle(color: Color(0xFF59645D)),
+        style: TextStyle(color: ReboundColors.mutedText),
       ),
     ],
   );
 }
 
-class LookupScreen extends StatefulWidget {
-  final String barcode;
-  const LookupScreen({super.key, required this.barcode});
+class BetaKeyDialog extends StatefulWidget {
+  const BetaKeyDialog({super.key});
   @override
-  State<LookupScreen> createState() => _LookupScreenState();
+  State<BetaKeyDialog> createState() => _BetaKeyDialogState();
 }
 
-class _LookupScreenState extends State<LookupScreen> {
-  late Future<List<Json>> lookup;
+class _BetaKeyDialogState extends State<BetaKeyDialog> {
+  final controller = TextEditingController();
   @override
-  void initState() {
-    super.initState();
-    lookup = context.read<ReboundApi>().lookup(widget.barcode);
+  void dispose() {
+    controller.dispose();
+    super.dispose();
   }
 
-  void edit([Json? candidate]) => Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => FormulaScreen(candidate: candidate)),
-  );
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Find your formula')),
-    body: FutureBuilder<List<Json>>(
-      future: lookup,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        return ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text('Barcode ${widget.barcode}'),
-            const SizedBox(height: 16),
-            if (snapshot.hasError) ...[
-              Text('${snapshot.error}'),
-              TextButton(
-                onPressed: () => setState(
-                  () => lookup = context.read<ReboundApi>().lookup(
-                    widget.barcode,
-                  ),
-                ),
-                child: const Text('Try lookup again'),
-              ),
-            ],
-            if (!snapshot.hasError && snapshot.data!.isEmpty) ...[
-              Text(
-                'This product is new to Rebound.',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'You can still use its ingredient label. A missing barcode is not a product judgment.',
-              ),
-            ],
-            ...?snapshot.data?.map(
-              (p) => Card(
-                child: ListTile(
-                  title: Text(p['name']),
-                  subtitle: Text(
-                    '${p['brand']} · ${p['retrievedAt']}\nConfirm this is your version.',
-                  ),
-                  isThreeLine: true,
-                  onTap: () => edit(p),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: () => edit(),
-              icon: const Icon(Icons.edit_note),
-              label: const Text('Use my ingredient label'),
-            ),
-          ],
-        );
-      },
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Enter beta access key'),
+    content: TextField(
+      controller: controller,
+      autofocus: true,
+      autocorrect: false,
+      decoration: const InputDecoration(labelText: 'Access key'),
     ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, controller.text.trim()),
+        child: const Text('Continue'),
+      ),
+    ],
   );
-}
-
-class SavedScreen extends StatefulWidget {
-  const SavedScreen({super.key});
-  @override
-  State<SavedScreen> createState() => _SavedScreenState();
-}
-
-class _SavedScreenState extends State<SavedScreen> {
-  final Set<String> selected = {};
-  @override
-  Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
-    final choices = state.saved.where((s) => selected.contains(s.id)).toList();
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Text('Your shelf', style: Theme.of(context).textTheme.headlineLarge),
-        const SizedBox(height: 8),
-        const Text(
-          'Saved assessments are snapshots of the formula, profile, and evidence used at the time.',
-        ),
-        const SizedBox(height: 16),
-        if (state.saved.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'Save your first assessment to keep it here, including when you are offline.',
-              ),
-            ),
-          ),
-        ...state.saved.map(
-          (r) => Card(
-            child: ListTile(
-              leading: Checkbox(
-                value: choices.contains(r),
-                onChanged: (value) => setState(() {
-                  if (value == true) {
-                    if (choices.length < 2) selected.add(r.id);
-                  } else {
-                    selected.remove(r.id);
-                  }
-                }),
-              ),
-              title: Text(r.name),
-              subtitle: Text(
-                r.hasConflict
-                    ? 'An avoidance conflict is listed'
-                    : r.scoreLabel,
-              ),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ResultScreen(result: r, saved: true),
-                ),
-              ),
-              trailing: IconButton(
-                tooltip: 'Remove from saved',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () async {
-                  await context.read<AppState>().remove(r.id);
-                  if (mounted) setState(() => selected.remove(r.id));
-                },
-              ),
-            ),
-          ),
-        ),
-        if (state.saved.isNotEmpty)
-          FilledButton(
-            onPressed: choices.length != 2
-                ? null
-                : () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CompareScreen(results: choices),
-                    ),
-                  ),
-            child: Text('Compare ${choices.length} of 2 selected'),
-          ),
-      ],
-    );
-  }
 }

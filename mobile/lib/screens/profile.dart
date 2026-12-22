@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../app_state.dart';
 import '../models.dart';
+import '../widgets.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool embedded;
@@ -23,10 +24,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     skinType = profile.skinType;
     goals = profile.goals.toSet();
     avoids = TextEditingController(text: profile.avoidIngredients.join('\n'));
-    reactive = profile.observations.any(
-      (o) => o['kind'] == 'reactivity' && o['value'] == 'frequent',
-    );
+    reactive = profile.observations.any(isFrequentReactivity);
   }
+
+  static bool isFrequentReactivity(Json observation) =>
+      observation['kind'] == 'reactivity' && observation['value'] == 'frequent';
 
   @override
   void dispose() {
@@ -43,57 +45,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
         .toList();
     if (avoidIngredients.length > 40 ||
         avoidIngredients.any((name) => name.length > 100)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Use at most 40 ingredient names, each up to 100 characters.',
-          ),
-        ),
+      showMessage(
+        context,
+        'Use at most 40 ingredient names, each up to 100 characters.',
       );
       return;
     }
     setState(() => busy = true);
     try {
       final state = context.read<AppState>();
-      final oldReactivity = state.profile.observations
-          .where((o) => o['kind'] == 'reactivity' && o['value'] == 'frequent')
-          .toList();
+      // Keep the original observation time while the answer is unchanged.
+      final reactivity =
+          state.profile.observations.where(isFrequentReactivity).firstOrNull ??
+          {
+            'kind': 'reactivity',
+            'value': 'frequent',
+            'source': 'self_report',
+            'observedAt': DateTime.now().toUtc().toIso8601String(),
+          };
       await state.updateProfile(
         SkinProfile(
           skinType: skinType,
           goals: goals.toList()..sort(),
           avoidIngredients: avoidIngredients,
-          observations: reactive
-              ? [
-                  oldReactivity.isNotEmpty
-                      ? oldReactivity.first
-                      : {
-                          'kind': 'reactivity',
-                          'value': 'frequent',
-                          'source': 'self_report',
-                          'observedAt': DateTime.now()
-                              .toUtc()
-                              .toIso8601String(),
-                        },
-                ]
-              : [],
+          observations: [if (reactive) reactivity],
         ),
       );
       if (!mounted) return;
       if (!widget.embedded) {
         Navigator.pop(context, true);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile saved on this device.')),
-        );
+        showMessage(context, 'Profile saved on this device.');
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not save your profile. Please retry.'),
-          ),
-        );
+        showMessage(context, 'Could not save your profile. Please retry.');
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -133,11 +119,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not clear local data. Please retry.'),
-          ),
-        );
+        showMessage(context, 'Could not clear local data. Please retry.');
       }
     }
   }
@@ -156,19 +138,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           'Personalization is optional. Tell us what you know about your skin; we keep unknowns visible.',
         ),
         const SizedBox(height: 24),
-        DropdownButtonFormField<String>(
+        LabelDropdown(
           key: ValueKey(skinType),
-          initialValue: skinType,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Skin type'),
-          items: const [
-            DropdownMenuItem(value: 'unknown', child: Text('Not sure')),
-            DropdownMenuItem(value: 'normal', child: Text('Normal')),
-            DropdownMenuItem(value: 'dry', child: Text('Dry')),
-            DropdownMenuItem(value: 'oily', child: Text('Oily')),
-            DropdownMenuItem(value: 'combination', child: Text('Combination')),
-          ],
-          onChanged: (value) => setState(() => skinType = value!),
+          label: 'Skin type',
+          options: skinTypeLabels,
+          value: skinType,
+          onChanged: (value) => setState(() => skinType = value),
         ),
         const SizedBox(height: 24),
         Text(

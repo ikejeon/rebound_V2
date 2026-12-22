@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'api.dart';
 import 'app_state.dart';
+import 'beta_key.dart';
 import 'local_store.dart';
 import 'screens/home.dart';
 import 'theme.dart';
@@ -12,12 +12,7 @@ Future<void> main() async {
   try {
     final state = AppState(await LocalStore.open());
     await state.load();
-    String? token;
-    try {
-      token = await const FlutterSecureStorage().read(key: 'beta_token');
-    } catch (_) {
-      token = null;
-    }
+    final token = await BetaKey.read();
     runApp(
       ReboundApp(
         state: state,

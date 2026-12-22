@@ -7,7 +7,10 @@ import 'models.dart';
 
 class ApiFailure implements Exception {
   final String message;
-  const ApiFailure(this.message);
+
+  /// The beta access key is missing, malformed or revoked.
+  final bool unauthorized;
+  const ApiFailure(this.message, {this.unauthorized = false});
   @override
   String toString() => message;
 }
@@ -58,7 +61,10 @@ class ReboundApi {
                     ))
               .timeout(Duration(seconds: ai ? 70 : 15));
       if (response.statusCode == 401) {
-        throw const ApiFailure('Enter a valid beta access key to continue.');
+        throw const ApiFailure(
+          'Enter a valid beta access key to continue.',
+          unauthorized: true,
+        );
       }
       if (response.statusCode == 429) {
         throw const ApiFailure(
@@ -108,33 +114,21 @@ class ReboundApi {
   Future<AssessmentResult> assess(Json draft, SkinProfile profile) async =>
       AssessmentResult(
         Json.from(
-          await _request(
-            '/assessments',
-            body: {
-              'formula': draft,
-              'profile': profile.toApi(),
-              'goals': profile.goals,
-            },
-          ),
+          await _request('/assessments', body: _assessment(draft, profile)),
         ),
       );
-  Future<Json> explain(
-    Json draft,
-    SkinProfile profile, {
-    String? revision,
-  }) async {
-    final body = <String, dynamic>{
-      'assessment': {
-        'formula': draft,
-        'profile': profile.toApi(),
-        'goals': profile.goals,
-      },
-    };
-    if (revision != null) body['knowledgeRevision'] = revision;
-    return Json.from(
-      await _request('/assessments/explanation', ai: true, body: body),
-    );
-  }
+  Future<Json> explain(Json draft, SkinProfile profile) async => Json.from(
+    await _request(
+      '/assessments/explanation',
+      ai: true,
+      body: {'assessment': _assessment(draft, profile)},
+    ),
+  );
+  static Json _assessment(Json draft, SkinProfile profile) => {
+    'formula': draft,
+    'profile': profile.toApi(),
+    'goals': profile.goals,
+  };
 
   Future<Json> evidence(String id) async =>
       Json.from(await _request('/evidence/${Uri.encodeComponent(id)}'));
