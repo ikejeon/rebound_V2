@@ -8,4 +8,5 @@ __pycache__/
 *.keystore
 eval/*.jsonl
 eval/photos/
+eval/private/
 !mobile/android/gradle/wrapper/gradle-wrapper.jar

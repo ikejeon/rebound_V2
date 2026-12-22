@@ -41,7 +41,7 @@ Signed TestFlight and Play internal builds require owner-managed developer accou
 
 ## Before external beta distribution
 
-1. Collect a consented 100-photo/50-label OCR set and 100 formula/profile explanation cases, then run the evaluation gate in `eval/README.md`. Obtain independent cosmetic-science or dermatology review of claim/source support and consequential conclusions. The pending numerical scoring model remains outside this beta gate.
+1. Collect a consented 100-photo/50-label OCR set and 100 formula/profile explanation cases, recorded with `scripts/record_beta.py`, then run the evaluation gate; `eval/README.md` explains both. Obtain independent cosmetic-science or dermatology review of claim/source support and consequential conclusions. The pending numerical scoring model remains outside this beta gate.
 2. Validate physical devices: camera permission denial/recovery, barcode detection, OCR under glare and on curved labels, incomplete or foreign-language labels, backgrounding, offline saved results, slow AI, and accessibility. Automated native tests bypass optical capture.
 3. Provision the Render Blueprint and provider accounts, configure provider billing caps, rehearse backup restoration and deployment rollback, set aggregate alerts, and compare local spending with provider dashboards.
 4. Provide owner-controlled bundle identifiers, signing identities, privacy disclosures, app icons, and store metadata for TestFlight / Play internal testing. Android release signing reads environment variables; iOS signing uses the owner's Xcode team. Review native SDK diagnostics and disclosures.

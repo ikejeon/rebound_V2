@@ -9,6 +9,54 @@ entries reference locally retained images using opaque IDs. Run:
 python3 scripts/evaluate_beta.py eval/private-beta.jsonl
 ```
 
+## Recording
+
+`scripts/record_beta.py` writes the ledger (Python 3.11 or later, no packages). It
+uses the API at `http://127.0.0.1:8087/api/v1`; for another, put `--api <address>`
+before the command. Set `REBOUND_BETA_KEY` when the API requires a beta access key.
+Photos, review sheets and the ledger stay in `eval/photos/`, `eval/private/` and
+`eval/private-beta.jsonl`, which Git ignores.
+
+### Photographs
+
+1. Decide whether a person can read the whole ingredient list in the photograph,
+   before looking at the app's text.
+2. Choose the photo in the app. Before correcting anything, copy the text from the
+   ingredient box into a file.
+3. Type the ingredients from the physical label into a second file, with commas
+   between them.
+
+```sh
+python3 scripts/record_beta.py photo IMG_0001.jpg --label label-07 --consented \
+  --readable --truth truth.txt --ocr ocr.txt
+```
+
+Use the same `--label` for every photo of one label, and an ID that does not name the
+product. An `--unreadable` photo needs no text files. The API splits both texts as it
+does for the app; app text that it cannot split counts as nothing recognized.
+
+### Cases
+
+Write the case and whether it contains a deliberate avoidance conflict. `assessment`
+is the request described in `docs/API.md`.
+
+```json
+{"expectedAvoidanceConflict":true,"assessment":{"formula":{"ingredientsText":"Water, Phenoxyethanol","category":"serum","useType":"leave_on","confirmed":true,"market":"US"},"profile":{"skinType":"dry","avoidIngredients":["Phenoxyethanol"],"observations":[]},"goals":["hydration"]}}
+```
+
+```sh
+python3 scripts/record_beta.py run case.json --warm
+python3 scripts/record_beta.py review eval/private/<id>.json
+```
+
+`run` calls the API and saves a review sheet. It records a cold time only when the call
+fetched a new source, and `--warm` repeats the call to time cached research. Each call
+uses the AI budget and one of a key's 10 daily explanations. `review` shows the
+independent reviewer each claim beside its cited sources, asks for every judgment, and
+then adds the case to the ledger. It can be stopped and continued.
+
+## Record format
+
 Each line has `kind: "photo"` or `kind: "case"`. Example shapes:
 
 ```json
