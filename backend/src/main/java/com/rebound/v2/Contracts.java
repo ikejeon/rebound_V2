@@ -160,7 +160,11 @@ public final class Contracts {
       List<ScoreRule> rules,
       String aggregation,
       String validationReportUrl,
-      String rubricUrl) {}
+      String rubricUrl) {
+    boolean approved() {
+      return "approved".equals(status);
+    }
+  }
 
   public record Pack(
       String version,

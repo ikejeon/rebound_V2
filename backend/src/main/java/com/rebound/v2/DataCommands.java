@@ -1,6 +1,7 @@
 package com.rebound.v2;
 
 import java.nio.file.*;
+import java.util.UUID;
 import org.springframework.boot.*;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -18,6 +19,7 @@ public class DataCommands implements ApplicationRunner {
     this.beta = beta;
   }
 
+  @Override
   public void run(ApplicationArguments args) throws Exception {
     if (!args.containsOption("rebound.command")) return;
     switch (option(args, "rebound.command")) {
@@ -41,7 +43,7 @@ public class DataCommands implements ApplicationRunner {
         System.out.println("Beta token (shown once): " + issued.token());
       }
       case "revoke-beta-token" -> {
-        beta.revoke(java.util.UUID.fromString(option(args, "token-id")));
+        beta.revoke(UUID.fromString(option(args, "token-id")));
         System.out.println("Beta token revoked.");
       }
       default -> throw new IllegalArgumentException("Unknown data command");

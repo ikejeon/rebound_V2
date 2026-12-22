@@ -1,20 +1,20 @@
 package com.rebound.v2;
 
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
 public class ReboundApplication {
   public static void main(String[] args) {
     configureRenderDatabase();
     var application = new SpringApplication(ReboundApplication.class);
-    boolean command =
-        java.util.Arrays.stream(args).anyMatch(a -> a.startsWith("--rebound.command="));
-    if (command)
-      application.setWebApplicationType(org.springframework.boot.WebApplicationType.NONE);
+    boolean command = Arrays.stream(args).anyMatch(a -> a.startsWith("--rebound.command="));
+    if (command) application.setWebApplicationType(WebApplicationType.NONE);
     var context = application.run(args);
     if (command) context.close();
   }

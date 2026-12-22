@@ -1,9 +1,10 @@
 package com.rebound.v2;
 
-import jakarta.servlet.http.HttpServletRequest;
 import java.security.SecureRandom;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -11,6 +12,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
 public class BetaAccess {
+  private static final Set<String> KINDS = Set.of("identify", "explanation");
+  private static final int CALLS_PER_DAY = 10;
+  private static final int CALLS_PER_MINUTE = 5;
+  private static final String BEARER = "Bearer ";
+  private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_-]{43}");
+
   private final JdbcClient db;
   private final TransactionTemplate transactions;
   private final boolean enabled;
@@ -45,19 +52,18 @@ public class BetaAccess {
   }
 
   public void revoke(UUID id) {
-    if (db.sql("UPDATE beta_tokens SET revoked_at=now() WHERE id=:id AND revoked_at IS NULL")
+    int revoked =
+        db.sql("UPDATE beta_tokens SET revoked_at=now() WHERE id=:id AND revoked_at IS NULL")
             .param("id", id)
-            .update()
-        != 1) throw new NoSuchElementException("Active beta token not found");
+            .update();
+    if (revoked != 1) throw new NoSuchElementException("Active beta token not found");
   }
 
-  public UUID authenticate(HttpServletRequest request) {
-    if (!enabled) return null;
-    String header = request.getHeader("Authorization");
-    if (header == null || !header.startsWith("Bearer ") || header.length() > 100)
-      return null;
-    String token = header.substring(7);
-    if (!token.matches("[A-Za-z0-9_-]{43}")) return null;
+  /** Returns the active token's ID, or null when the header does not hold a valid key. */
+  public UUID authenticate(String authorization) {
+    if (!enabled || authorization == null || !authorization.startsWith(BEARER)) return null;
+    String token = authorization.substring(BEARER.length());
+    if (!TOKEN.matcher(token).matches()) return null;
     return db.sql("SELECT id FROM beta_tokens WHERE token_hash=:h AND revoked_at IS NULL")
         .param("h", Hashes.of(token))
         .query(UUID.class)
@@ -65,9 +71,10 @@ public class BetaAccess {
         .orElse(null);
   }
 
+  /** Counts one AI call against the token's daily and per-minute quotas, or refuses it. */
   public void charge(UUID token, String kind) {
     if (!enabled) return;
-    if (token == null || !Set.of("identify", "explanation").contains(kind))
+    if (token == null || !KINDS.contains(kind))
       throw new IllegalArgumentException("Invalid beta request");
     transactions.executeWithoutResult(
         ignored -> {
@@ -77,34 +84,39 @@ public class BetaAccess {
               .query(UUID.class)
               .optional()
               .orElseThrow(QuotaExceeded::new);
-          LocalDate day = LocalDate.now(ZoneOffset.UTC);
-          OffsetDateTime minute = OffsetDateTime.ofInstant(
-              Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MINUTES), ZoneOffset.UTC);
-          int dailyLimit = 10;
-          if (db.sql("SELECT calls FROM beta_usage WHERE token_id=:id AND kind=:kind AND day=:day")
-                  .param("id", token)
-                  .param("kind", kind)
-                  .param("day", day)
-                  .query(Integer.class)
-                  .optional()
-                  .orElse(0)
-              >= dailyLimit) throw new QuotaExceeded();
-          if (db.sql("SELECT calls FROM beta_minute_usage WHERE token_id=:id AND minute=:minute")
-                  .param("id", token)
-                  .param("minute", minute)
-                  .query(Integer.class)
-                  .optional()
-                  .orElse(0)
-              >= 5) throw new QuotaExceeded();
-          db.sql("INSERT INTO beta_usage(token_id,kind,day,calls) VALUES(:id,:kind,:day,1)"
-                  + " ON CONFLICT(token_id,kind,day) DO UPDATE SET calls=beta_usage.calls+1")
-              .param("id", token).param("kind", kind).param("day", day).update();
-          db.sql("INSERT INTO beta_minute_usage(token_id,minute,calls) VALUES(:id,:minute,1)"
-                  + " ON CONFLICT(token_id,minute) DO UPDATE SET calls=beta_minute_usage.calls+1")
-              .param("id", token).param("minute", minute).update();
+          chargeDay(token, kind);
+          chargeMinute(token);
         });
   }
 
+  private void chargeDay(UUID token, String kind) {
+    int calls =
+        db.sql(
+                "INSERT INTO beta_usage(token_id,kind,day,calls) VALUES(:id,:kind,:day,1)"
+                    + " ON CONFLICT(token_id,kind,day) DO UPDATE SET calls=beta_usage.calls+1"
+                    + " RETURNING calls")
+            .param("id", token)
+            .param("kind", kind)
+            .param("day", LocalDate.now(ZoneOffset.UTC))
+            .query(Integer.class)
+            .single();
+    if (calls > CALLS_PER_DAY) throw new QuotaExceeded(); // Rolls back the increment.
+  }
+
+  private void chargeMinute(UUID token) {
+    int calls =
+        db.sql(
+                "INSERT INTO beta_minute_usage(token_id,minute,calls) VALUES(:id,:minute,1)"
+                    + " ON CONFLICT(token_id,minute)"
+                    + " DO UPDATE SET calls=beta_minute_usage.calls+1 RETURNING calls")
+            .param("id", token)
+            .param("minute", OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MINUTES))
+            .query(Integer.class)
+            .single();
+    if (calls > CALLS_PER_MINUTE) throw new QuotaExceeded(); // Rolls back both increments.
+  }
+
   public static final class QuotaExceeded extends RuntimeException {}
+
   public record IssuedToken(UUID id, String token) {}
 }

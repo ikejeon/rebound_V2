@@ -8,28 +8,32 @@ import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice
 public class ApiErrors {
+  private record ErrorBody(String error, String message) {}
+
   @ExceptionHandler({BetaAccess.QuotaExceeded.class, AiBudget.BudgetExceeded.class})
   ResponseEntity<?> limited(RuntimeException e) {
-    return ResponseEntity.status(429)
-        .header("Retry-After", "60")
-        .body(Map.of("error", "rate_limited", "message", "AI is at its beta limit. Basic findings remain available."));
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        .header(HttpHeaders.RETRY_AFTER, "60")
+        .body(
+            new ErrorBody(
+                "rate_limited",
+                "AI is at its beta limit. Basic findings remain available."));
   }
+
   @ExceptionHandler(IllegalArgumentException.class)
   ResponseEntity<?> badInput(IllegalArgumentException e) {
-    return ResponseEntity.badRequest()
-        .body(Map.of("error", "invalid_input", "message", e.getMessage()));
+    return ResponseEntity.badRequest().body(new ErrorBody("invalid_input", e.getMessage()));
   }
 
   @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
   ResponseEntity<?> invalidBody(Exception e) {
     return ResponseEntity.badRequest()
-        .body(
-            Map.of(
-                "error", "invalid_input", "message", "Check the request fields and size limits."));
+        .body(new ErrorBody("invalid_input", "Check the request fields and size limits."));
   }
 
   @ExceptionHandler(NoSuchElementException.class)
   ResponseEntity<?> missing(NoSuchElementException e) {
-    return ResponseEntity.status(404).body(Map.of("error", "not_found", "message", e.getMessage()));
+    return ResponseEntity.status(HttpStatus.NOT_FOUND)
+        .body(new ErrorBody("not_found", e.getMessage()));
   }
 }

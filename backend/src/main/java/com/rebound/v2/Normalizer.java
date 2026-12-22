@@ -12,7 +12,7 @@ final class Normalizer {
   Normalizer(List<Ingredient> ingredients, String version) {
     this.version = version;
     for (Ingredient i : ingredients)
-      for (String alias : CatalogStore.allNames(i)) dictionary.put(key(alias), i);
+      for (String alias : allNames(i)) dictionary.put(key(alias), i);
   }
 
   static String key(String s) {
@@ -20,6 +20,13 @@ final class Normalizer {
         .toLowerCase(Locale.ROOT)
         .strip()
         .replaceAll("\\s+", " ");
+  }
+
+  static List<String> allNames(Ingredient i) {
+    var names = new ArrayList<>(i.aliases());
+    names.add(i.canonicalName());
+    names.add(i.id());
+    return names;
   }
 
   Ingredient identify(String text) {

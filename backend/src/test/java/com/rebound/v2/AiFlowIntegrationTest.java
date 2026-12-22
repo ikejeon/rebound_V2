@@ -1,5 +1,6 @@
 package com.rebound.v2;
 
+import static com.rebound.v2.Contracts.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.sun.net.httpserver.HttpServer;
@@ -114,7 +115,7 @@ class AiFlowIntegrationTest {
 
   @Test @Order(1) void researchIsSharedAndProfilesStayOutOfCache() throws Exception {
     String token = beta.issue().token();
-    var formula = new com.rebound.v2.Contracts.ResolveRequest(
+    var formula = new ResolveRequest(
         null, "Beta ingredent", "serum", "leave_on", false, "US");
     assertEquals(401, http.send(HttpRequest.newBuilder(
         URI.create("http://localhost:" + port + "/api/v1/products")).build(),
@@ -122,21 +123,21 @@ class AiFlowIntegrationTest {
     var identity = post("/formulas/identify", token, formula);
     assertEquals(200, identity.statusCode(), identity.body());
     assertEquals("Beta ingredient", json.readTree(identity.body())
-        .path("suggestions").get(0).path("proposedName").asText());
+        .path("suggestions").get(0).path("proposedName").asString());
 
-    var confirmed = new com.rebound.v2.Contracts.ResolveRequest(
+    var confirmed = new ResolveRequest(
         null, "Beta ingredent", "serum", "leave_on", true, "US");
-    var first = new com.rebound.v2.Contracts.AssessmentRequest(confirmed,
-        new com.rebound.v2.Contracts.Profile("dry", List.of("private-marker"), List.of()),
+    var first = new AssessmentRequest(confirmed,
+        new Profile("dry", List.of("private-marker"), List.of()),
         List.of("hydration"), null);
-    var second = new com.rebound.v2.Contracts.AssessmentRequest(confirmed,
-        new com.rebound.v2.Contracts.Profile("oily", List.of(), List.of()),
+    var second = new AssessmentRequest(confirmed,
+        new Profile("oily", List.of(), List.of()),
         List.of("hydration"), null);
     var a = post("/assessments/explanation", token, Map.of("assessment", first));
     var b = post("/assessments/explanation", token, Map.of("assessment", second));
     assertEquals(200, a.statusCode(), a.body());
     assertEquals(200, b.statusCode(), b.body());
-    assertEquals("available", json.readTree(a.body()).path("status").asText());
+    assertEquals("available", json.readTree(a.body()).path("status").asString());
     assertEquals(1, searches.get());
     assertEquals(1, general.get());
     assertEquals(2, personal.get());
@@ -161,11 +162,11 @@ class AiFlowIntegrationTest {
     String token = beta.issue().token();
     invalidCitation.set(true);
     try {
-      var formula = new com.rebound.v2.Contracts.ResolveRequest(
+      var formula = new ResolveRequest(
           null, "Beta ingredent, Water", "serum", "leave_on", false, "US");
       var response = post("/formulas/identify", token, formula);
       assertEquals(200, response.statusCode(), response.body());
-      assertEquals("unavailable", json.readTree(response.body()).path("status").asText());
+      assertEquals("unavailable", json.readTree(response.body()).path("status").asString());
       assertEquals(before, db.sql("SELECT count(*) FROM formula_knowledge")
           .query(Integer.class).single());
     } finally {
@@ -178,11 +179,11 @@ class AiFlowIntegrationTest {
     String token = beta.issue().token();
     malformedCompletion.set(true);
     try {
-      var formula = new com.rebound.v2.Contracts.ResolveRequest(
+      var formula = new ResolveRequest(
           null, "Beta ingredent, Glycerin", "serum", "leave_on", false, "US");
       var response = post("/formulas/identify", token, formula);
       assertEquals(200, response.statusCode(), response.body());
-      assertEquals("unavailable", json.readTree(response.body()).path("status").asText());
+      assertEquals("unavailable", json.readTree(response.body()).path("status").asString());
       assertEquals(before, db.sql("SELECT count(*) FROM formula_knowledge")
           .query(Integer.class).single());
     } finally {
@@ -192,10 +193,10 @@ class AiFlowIntegrationTest {
 
   @Test @Order(4) void canonicalAvoidanceIsShownInAiExplanation() throws Exception {
     String token = beta.issue().token();
-    var formula = new com.rebound.v2.Contracts.ResolveRequest(
+    var formula = new ResolveRequest(
         null, "Beta ingredent, Snail Secretion Filtrate", "serum", "leave_on", true, "US");
-    var assessment = new com.rebound.v2.Contracts.AssessmentRequest(formula,
-        new com.rebound.v2.Contracts.Profile("dry", List.of("Snail Secretion Filtrate"), List.of()),
+    var assessment = new AssessmentRequest(formula,
+        new Profile("dry", List.of("Snail Secretion Filtrate"), List.of()),
         List.of("hydration"), null);
     var response = post("/assessments/explanation", token, Map.of("assessment", assessment));
     assertEquals(200, response.statusCode(), response.body());
@@ -205,42 +206,71 @@ class AiFlowIntegrationTest {
 
   @Test @Order(5) void historicalRevisionMarksExpiredSourcesAsStale() throws Exception {
     String token = beta.issue().token();
-    var formula = new com.rebound.v2.Contracts.ResolveRequest(
+    var formula = new ResolveRequest(
         null, "Beta ingredent", "serum", "leave_on", true, "US");
     var identity = post("/formulas/identify", token, formula);
-    String revision = json.readTree(identity.body()).path("knowledgeRevision").asText();
+    String revision = json.readTree(identity.body()).path("knowledgeRevision").asString();
     db.sql("UPDATE formula_knowledge SET content=jsonb_set(content,'{expiresAt}',"
             + " to_jsonb('2000-01-01T00:00:00Z'::text)),"
             + " expires_at='2000-01-01' WHERE revision=:revision")
         .param("revision", revision).update();
-    var assessment = new com.rebound.v2.Contracts.AssessmentRequest(formula,
-        new com.rebound.v2.Contracts.Profile("dry", List.of(), List.of()),
+    var assessment = new AssessmentRequest(formula,
+        new Profile("dry", List.of(), List.of()),
         List.of("hydration"), null);
     var response = post("/assessments/explanation", token,
         Map.of("assessment", assessment, "knowledgeRevision", revision));
     assertEquals(200, response.statusCode(), response.body());
-    assertEquals("partial", json.readTree(response.body()).path("status").asText());
-    assertEquals("stale_sources", json.readTree(response.body()).path("reason").asText());
+    assertEquals("partial", json.readTree(response.body()).path("status").asString());
+    assertEquals("stale_sources", json.readTree(response.body()).path("reason").asString());
   }
 
   @Test @Order(6) void unsafePersonalSummaryIsNotDisplayed() throws Exception {
     String token = beta.issue().token();
-    var formula = new com.rebound.v2.Contracts.ResolveRequest(
+    var formula = new ResolveRequest(
         null, "Beta ingredent", "serum", "leave_on", true, "US");
     var identity = post("/formulas/identify", token, formula);
-    String revision = json.readTree(identity.body()).path("knowledgeRevision").asText();
-    var assessment = new com.rebound.v2.Contracts.AssessmentRequest(formula,
-        new com.rebound.v2.Contracts.Profile("dry", List.of(), List.of()),
+    String revision = json.readTree(identity.body()).path("knowledgeRevision").asString();
+    var assessment = new AssessmentRequest(formula,
+        new Profile("dry", List.of(), List.of()),
         List.of("hydration"), null);
     unsafeSummary.set(true);
     try {
       var response = post("/assessments/explanation", token,
           Map.of("assessment", assessment, "knowledgeRevision", revision));
       assertEquals(200, response.statusCode(), response.body());
-      assertEquals("unavailable", json.readTree(response.body()).path("status").asText());
+      assertEquals("unavailable", json.readTree(response.body()).path("status").asString());
       assertFalse(response.body().contains("treats acne"));
     } finally {
       unsafeSummary.set(false);
     }
+  }
+
+  @Test @Order(7) void exhaustedQuotaIsRefusedWithoutBeingCharged() throws Exception {
+    var formula = new ResolveRequest(
+        null, "Beta ingredent", "serum", "leave_on", false, "US");
+
+    // Cover the next period too, so a clock rollover cannot change the outcome.
+    var daily = beta.issue();
+    db.sql("INSERT INTO beta_usage(token_id,kind,day,calls) SELECT :id,'identify',"
+            + "(now() AT TIME ZONE 'UTC')::date+d,10 FROM generate_series(0,1) d")
+        .param("id", daily.id()).update();
+    var refused = post("/formulas/identify", daily.token(), formula);
+    assertEquals(429, refused.statusCode(), refused.body());
+    assertEquals("60", refused.headers().firstValue("Retry-After").orElseThrow());
+    assertEquals(20, usage("beta_usage", daily.id()));
+    beta.charge(daily.id(), "explanation"); // Each kind has its own daily quota.
+
+    var minute = beta.issue();
+    db.sql("INSERT INTO beta_minute_usage(token_id,minute,calls) SELECT :id,"
+            + "date_trunc('minute',now())+m*interval '1 minute',5 FROM generate_series(0,1) m")
+        .param("id", minute.id()).update();
+    assertThrows(BetaAccess.QuotaExceeded.class, () -> beta.charge(minute.id(), "identify"));
+    assertEquals(10, usage("beta_minute_usage", minute.id()));
+    assertEquals(0, usage("beta_usage", minute.id()));
+  }
+
+  private int usage(String table, UUID token) {
+    return db.sql("SELECT coalesce(sum(calls),0) FROM " + table + " WHERE token_id=:id")
+        .param("id", token).query(Integer.class).single();
   }
 }

@@ -3,7 +3,6 @@ package com.rebound.v2;
 import static com.rebound.v2.Contracts.*;
 
 import io.micrometer.core.instrument.MeterRegistry;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.*;
 import org.springframework.web.bind.annotation.*;
@@ -16,8 +15,8 @@ public class ApiController {
   private final MeterRegistry metrics;
   private final AiService ai;
 
-  public ApiController(CatalogStore store, AssessmentService assessments, MeterRegistry metrics,
-      AiService ai) {
+  public ApiController(
+      CatalogStore store, AssessmentService assessments, MeterRegistry metrics, AiService ai) {
     this.store = store;
     this.assessments = assessments;
     this.metrics = metrics;
@@ -55,15 +54,17 @@ public class ApiController {
   }
 
   @PostMapping("/formulas/identify")
-  public AiContracts.IdentityResult identify(@Valid @RequestBody ResolveRequest request,
-      HttpServletRequest http) {
-    return ai.identify(request, (UUID) http.getAttribute("betaTokenId"));
+  public AiContracts.IdentityResult identify(
+      @Valid @RequestBody ResolveRequest request,
+      @RequestAttribute(name = RequestGuard.BETA_TOKEN_ATTRIBUTE, required = false) UUID token) {
+    return ai.identify(request, token);
   }
 
   @PostMapping("/assessments/explanation")
-  public AiContracts.Explanation explain(@Valid @RequestBody AiContracts.ExplanationRequest request,
-      HttpServletRequest http) {
-    return ai.explain(request, (UUID) http.getAttribute("betaTokenId"));
+  public AiContracts.Explanation explain(
+      @Valid @RequestBody AiContracts.ExplanationRequest request,
+      @RequestAttribute(name = RequestGuard.BETA_TOKEN_ATTRIBUTE, required = false) UUID token) {
+    return ai.explain(request, token);
   }
 
   @GetMapping("/evidence/{id}")
