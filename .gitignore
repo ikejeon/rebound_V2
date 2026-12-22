@@ -1,6 +1,7 @@
 .env
 .DS_Store
 backend/target/
+__pycache__/
 .local/
 *.log
 *.jks
