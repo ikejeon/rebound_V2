@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""Read-only HTTP checks against a running bootstrap API; no external packages."""
+"""Read-only HTTP checks against a running bootstrap API; no external packages.
+
+Set REBOUND_BETA_KEY when the API requires a beta access key.
+"""
 import json
 import os
 from urllib.request import Request, urlopen
 
 base = os.environ.get('REBOUND_SMOKE_URL', 'http://127.0.0.1:8087/api/v1').rstrip('/')
+headers = {'Content-Type': 'application/json'}
+if key := os.environ.get('REBOUND_BETA_KEY'):
+    headers['Authorization'] = f'Bearer {key}'
 
 
 def request(path, body=None):
     data = None if body is None else json.dumps(body).encode()
-    req = Request(base + path, data=data, headers={'Content-Type': 'application/json'})
+    req = Request(base + path, data=data, headers=headers)
     with urlopen(req, timeout=15) as response:
         return json.load(response)
 
