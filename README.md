@@ -7,7 +7,7 @@ A scan-first skincare assessment app, in a new workspace. The older Rebound repo
 - Flutter app for iOS and Android: barcode lookup, on-device ingredient-label OCR, editable confirmation, assessment results, sources, local skin profile, saved snapshots, and comparison.
 - Nine selectable goals: hydration, dryness, barrier support, sensitivity, oiliness, breakouts, pigmentation, texture, and visible aging.
 - One Java 21 / Spring Boot backend and PostgreSQL database. Assessment requests are processed without storing profiles, photos, or personal explanations on the server.
-- Versioned ingredient identities, formula provenance, evidence, and assessment models. Unknown inputs remain unknown. Explicit ingredient avoidance is separate from suitability.
+- Versioned ingredient identities, formula provenance, evidence, and assessment models. Unknown inputs remain unknown. Explicit ingredient avoidance is separate from suitability and covers single ingredients and three groups: parabens, sulfates and silicones.
 - A resumable candidate import queue, review export, and immutable publication command. Candidate data cannot automatically become scoring evidence.
 - Optional DeepSeek V4.1 Flash explanations grounded in retrieved source excerpts, with shared ingredient/formula research cache. The beta API uses revocable invitation keys and a server-enforced AI/search budget.
 
@@ -81,6 +81,6 @@ The local Android 36.1 emulator image repeatedly crashed SurfaceFlinger before a
 
 ## Data and scoring operations
 
-See [reviewed-data/README.md](reviewed-data/README.md) for sources, imports, reviewer requirements, publication, and model rollback. The initial public collection has two manufacturer-source-checked formulas and 15 ingredient identities. Broad candidate acquisition does not imply verified product coverage.
+See [reviewed-data/README.md](reviewed-data/README.md) for sources, imports, reviewer requirements, publication, and model rollback. The current pack has two manufacturer-source-checked formulas and 29,728 ingredient identities. Recognizing an ingredient's name is not evidence about its effect, and broad candidate acquisition does not imply verified product coverage.
 
-See [docs/API.md](docs/API.md) for the request/result contract and [docs/OPERATIONS.md](docs/OPERATIONS.md) for backup, deployment boundaries, and the remaining release work.
+See [docs/API.md](docs/API.md) for the request/result contract and [docs/OPERATIONS.md](docs/OPERATIONS.md) for backup, deployment boundaries, and the remaining release work. [docs/PRIVACY.md](docs/PRIVACY.md) and [docs/STORE.md](docs/STORE.md) are drafts of the privacy policy and store listings; the owner must complete and approve both.
