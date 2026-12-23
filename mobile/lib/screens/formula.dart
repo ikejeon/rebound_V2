@@ -187,7 +187,7 @@ class _FormulaScreenState extends State<FormulaScreen> {
       resolved?['ingredients'] as List? ?? [],
     ))
       if (token['ingredientId'] case final String id)
-        id: token['raw'] as String,
+        id: (token['raw'] as String).replaceFirst(RegExp(r'\.$'), ''),
   };
 
   /// Finds names that are unknown or may be misspelled. It only helps to correct
@@ -337,7 +337,7 @@ class _FormulaScreenState extends State<FormulaScreen> {
                 hintText: 'Water, Glycerin, Niacinamide…',
                 alignLabelWithHint: true,
                 counterText: '',
-                helperMaxLines: 3,
+                helperMaxLines: 8,
                 helperText: fromPhoto
                     ? 'Cameras misread small print. Compare this with your package, add what is missing and remove anything that isn\'t an ingredient.'
                     : null,

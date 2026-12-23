@@ -23,6 +23,7 @@ void main() {
     'NGREDIENTS:',
     'INGREDIENTS (INCI):',
     'Ingredientes:',
+    'nedients/Ingrédients:',
     'Inactive ingredients',
   ]) {
     finds('the heading "$heading"', ['$heading $list'], [list]);

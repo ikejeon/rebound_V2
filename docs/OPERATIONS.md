@@ -43,7 +43,19 @@ Signed TestFlight and Play internal builds require owner-managed developer accou
 
 On 2026-12-22, with production settings in local containers: an upgrade from the previous image, rejected missing, wrong and revoked keys, a valid invitation, backup and restore with matching row counts, and rollback to the previous image. CI builds the Android and iOS release apps without signing them.
 
-Ingredient recognition was measured on 3,376 US labels from Open Beauty Facts, which are not part of this repository: 85% of the names and every name on 34% of the labels were recognized, against 7.5% and none with the first pack. Half of the checks took 5 ms or less and 99% took 18 ms or less.
+Ingredient recognition was measured on 3,376 US labels from Open Beauty Facts, which are not part of this repository: 88% of the names and every name on 44% of the labels were recognized, against 7.5% and none with the first pack. Half of the checks of a clean label took 2 ms or less, and half of those of a badly misread one 10 ms or less. A label with 250 unknown names takes about 0.4 s.
+
+Label photos were measured on 2026-12-23 with the app's own text reader (Google ML Kit, in an Android emulator) on package photos from Open Beauty Facts, compared with the ingredient text that its contributors typed. The rules were adjusted on 150 photos and then checked on 150 others:
+
+| 149 usable photos that were not used for adjusting, 2,899 names | Before | Now |
+|---|---|---|
+| Names recognized at once | 26% | 45% |
+| Including corrections that the app offers | 26% | 64% |
+| Photos with nine in ten names, including corrections | 7 | 54 |
+| Entries that are not ingredients, on average | 11.7 | 2.8 |
+| An avoided ingredient on the label raises no warning | 59% | 22% |
+
+The last row checks 28 commonly avoided names. In most of the remaining cases the name cannot be read in the photo at all, so the app keeps asking the user to compare the list with the package. 82% of the offered corrections name an ingredient of the label, which is why none is applied without the user. These photos are at most about 1,600 pixels wide and often show the whole package; the app keeps up to 4,096. They are not the consented photo set that the beta gate needs (`eval/README.md`), and the typed texts have mistakes of their own. Photos: Open Beauty Facts contributors, CC BY-SA 3.0; data: Open Database License. Neither is included here.
 
 The prompts were checked against the real DeepSeek model, with PubMed abstracts in place of Tavily results: all 24 explanation requests for 12 formulas succeeded, and no claim was filed under the wrong ingredient. The Tavily API itself has not been called. Mock providers always follow the rules in `AiOutput`, so repeat a check with the real model after changing a prompt, a model or those rules.
 

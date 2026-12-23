@@ -193,6 +193,7 @@ class NormalizerTest {
           Llmonene Parfurn Shea Buter | Limonene, Parfum, Shea Butter
           Butyrospermum Parkll (Shea) Butter | Butyrospermum Parkii Butter
           A Mystery with Limonene    | none
+          Fragrance o Limonen        | Fragrance, Limonene
           Aqa                        | none
           Parfum/Senteur             | Fragrance
           Parkii (Shea Butter)       | Butyrospermum Parkii Butter
@@ -245,6 +246,22 @@ class NormalizerTest {
                 new Ingredient("ap", "Ceramide AP", List.of(), "x")),
             "v");
     assertEquals(List.of(), ceramides.resolve(request("Ceramide XP"), null).suggestions());
+  }
+
+  @Test
+  void aSuggestionKeepsTheWordsThatAreClear() {
+    var proteins =
+        new Normalizer(
+            List.of(
+                new Ingredient("m", "Hydrolyzed Milk Protein", List.of(), "x"),
+                new Ingredient("s", "Silk Powder", List.of(), "x")),
+            "v");
+    assertEquals(
+        "Hydrolyzed Milk Protein",
+        proteins.resolve(request("Hyirolyzed Mlk Protein"), null).suggestions().getFirst()
+            .proposedName());
+    assertEquals(
+        List.of(), proteins.resolve(request("Hyirolyzed Silk Protein"), null).suggestions());
   }
 
   @Test

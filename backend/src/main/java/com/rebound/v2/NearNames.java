@@ -12,7 +12,8 @@ final class NearNames {
   /** A known name, and by how many letters the entry differs from it. */
   record Near(String name, int distance) {}
 
-  private record Name(String letters, int[] counts, String numbers, String text, String id) {}
+  private record Name(
+      String letters, int[] counts, String numbers, Set<String> words, String text, String id) {}
 
   private static final int MAX_DISTANCE = 6;
 
@@ -26,11 +27,14 @@ final class NearNames {
       names.addAll(ingredient.aliases());
       for (String text : names) {
         String letters = letters(text);
-        words.addAll(words(text));
+        Set<String> parts = Set.copyOf(words(text));
+        words.addAll(parts);
         if (seen.add(letters))
           byLength
               .computeIfAbsent(letters.length(), n -> new ArrayList<>())
-              .add(new Name(letters, counts(letters), numbers(text), text, ingredient.id()));
+              .add(
+                  new Name(
+                      letters, counts(letters), numbers(text), parts, text, ingredient.id()));
       }
     }
   }
@@ -43,8 +47,10 @@ final class NearNames {
     String numbers = numbers(entry);
     int limit = Math.min(MAX_DISTANCE, (letters.length() - 1) / 4);
     if (letters.length() < 11) limit = Math.min(limit, (letters.length() - 1) / 5);
-    // "Silk" is one letter from "milk", but it is not a misspelling of it.
-    boolean misspelled = words(entry).stream().anyMatch(word -> !words.contains(word));
+    // "Silk" is one letter from "milk", but it is not a misspelling of it: known words stay.
+    List<String> printed = words(entry);
+    List<String> clear = printed.stream().filter(words::contains).toList();
+    boolean misspelled = clear.size() < printed.size();
     Name best = null;
     boolean tied = false;
     int distance = limit + 1;
@@ -54,7 +60,10 @@ final class NearNames {
         int found = distance(letters, name.letters(), distance);
         // Numbers tell PEG-8 from PEG-6, so they must agree unless only their shapes differ.
         if (found > distance || found > limit) continue;
-        if (found > 0 && (!misspelled || !numbers.equals(name.numbers()))) continue;
+        if (found > 0
+            && (!misspelled
+                || !numbers.equals(name.numbers())
+                || !name.words().containsAll(clear))) continue;
         if (found < distance) {
           distance = found;
           best = name;

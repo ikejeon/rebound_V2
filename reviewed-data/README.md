@@ -4,7 +4,7 @@ These packs contain manufacturer label facts and ingredient names, not scientifi
 
 | File | Pack / model | Ingredient names |
 | --- | --- | --- |
-| `identity-2026-12-23.json` (current) | `identity-2026-12-23` / `pending-review-v3` | 29,727 |
+| `identity-2026-12-23.json` (current) | `identity-2026-12-23` / `pending-review-v3` | 29,728 |
 | `identity-2026-12-22.json` | `identity-2026-12-22` / `pending-review-v2` | 29,728 |
 | `bootstrap.json` (first pack, and the seed for the current one) | `identity-2026-09-22` / `pending-review-v1` | 15 |
 
@@ -16,7 +16,7 @@ Most names come from the EU glossary of common ingredient names, [Commission Imp
 
 Entries marked `"addition": true` are names that US rules use and the EU glossary lacks: "Iron Oxides" and certified colors such as D&C Red No. 7.
 
-Measured on 3,376 US labels from Open Beauty Facts, the current pack recognizes 87% of entries, the previous one 85% and the first 7.5%. On 759 recently updated US products it recognizes 94%. Much of the rest is not an ingredient: addresses, directions and scanning errors. Rebuild the pack with `scripts/build_identity_pack.py`, which documents the download.
+Measured on 3,376 US labels from Open Beauty Facts, the current pack and code recognize 88% of entries, the previous ones 85% and the first 7.5%. On 759 recently updated US products it recognizes 94%. Much of the rest is not an ingredient: addresses, directions and scanning errors. Rebuild the pack with `scripts/build_identity_pack.py`, which documents the download.
 
 ## Source coverage
 

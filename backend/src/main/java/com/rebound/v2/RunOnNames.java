@@ -63,7 +63,8 @@ final class RunOnNames {
     int total = 0;
     for (Part part : found) {
       String text = part.known() ? part.text() : BRACKETS.matcher(part.text()).replaceAll("");
-      if (text.isBlank()) continue;
+      // What is left of a name that was cut off tells nothing.
+      if (!part.known() && text.replaceAll("[^\\p{L}\\p{N}]", "").length() < 3) continue;
       names.add(text);
       total += text.length();
       if (part.known()) clear += text.length();

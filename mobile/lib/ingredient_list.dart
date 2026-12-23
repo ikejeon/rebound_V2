@@ -73,7 +73,7 @@ List<String> _denseLines(String text, {required int least}) {
 
 typedef _Heading = ({int start, int end, bool active});
 
-final _word = RegExp(r"[^\W\d_]{7,}", unicode: true);
+final _word = RegExp(r'\p{L}{7,}', unicode: true);
 final _beforeHeading = RegExp(
   r'(?:(?:in|non[- ]?)?active|(?:non[- ]?)?medicinal|other|full|all|cosmetic|inci|product)[\s/|]*$',
   caseSensitive: false,
@@ -192,10 +192,10 @@ int _names(String text) =>
     text.split(_comma).where((name) => name.trim().isNotEmpty).length;
 
 int _letters(String text) =>
-    text.replaceAll(RegExp(r'[\s\d\W]', unicode: true), '').length;
+    RegExp(r'\p{L}', unicode: true).allMatches(text).length;
 
 final _amount = RegExp(
-  r"([^\W\d_][^%:;\n]*?)[\s.,(]*\d+(?:[.,]\d+)?\s*%",
+  r"(\p{L}[^%:;\n]*?)[\s.,(]*\d+(?:[.,]\d+)?\s*%",
   unicode: true,
 );
 
