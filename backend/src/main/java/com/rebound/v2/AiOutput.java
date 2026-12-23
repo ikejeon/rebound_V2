@@ -27,9 +27,12 @@ final class AiOutput {
   /**
    * Tells the model what this class checks. One broken rule discards the whole reply, so every
    * check must be stated here. The length is below the limit because replies tend to run over.
+   * Medical claims come first: sources make them, and no word list can catch them all.
    */
   static String rules(String ingredientNames) {
-    return "Software checks the reply and discards all of it if any rule is broken. "
+    return "Leave out diseases, medical conditions and drug-like effects such as relieving pain, "
+        + "killing microbes or fighting cancer, even when a source reports them. "
+        + "Software checks the reply and discards all of it if any rule is broken. "
         + "Copy each ingredient exactly from "
         + ingredientNames
         + ", even when a source uses another name for it. Give at most "
