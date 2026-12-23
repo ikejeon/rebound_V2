@@ -11,6 +11,7 @@ import 'package:rebound_v2/app_state.dart';
 import 'package:rebound_v2/local_store.dart';
 import 'package:rebound_v2/models.dart';
 import 'package:rebound_v2/screens/formula.dart';
+import 'package:rebound_v2/screens/home.dart';
 import 'package:rebound_v2/screens/result.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -52,8 +53,9 @@ void main() {
 
   Future<void> open(
     WidgetTester tester,
-    Map<String, Object> Function(String path, Json body) respond,
-  ) async {
+    Object Function(String path, Json body) respond, {
+    Widget screen = const FormulaScreen(candidate: candidate),
+  }) async {
     // Tall enough to build the whole form, so finders see every control.
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
@@ -62,7 +64,9 @@ void main() {
       baseUrl: 'https://example.test/api/v1',
       client: MockClient((request) async {
         final path = request.url.path.replaceFirst('/api/v1', '');
-        final body = Json.from(jsonDecode(request.body) as Map);
+        final body = request.body.isEmpty
+            ? <String, dynamic>{}
+            : Json.from(jsonDecode(request.body) as Map);
         return http.Response.bytes(
           utf8.encode(jsonEncode(respond(path, body))),
           200,
@@ -76,10 +80,30 @@ void main() {
           ChangeNotifierProvider.value(value: state),
           Provider.value(value: api),
         ],
-        child: const MaterialApp(home: FormulaScreen(candidate: candidate)),
+        child: MaterialApp(home: screen),
       ),
     );
   }
+
+  /// What the API says about a label with these [entries].
+  Map<String, Object> names(
+    List<String> entries, {
+    Map<String, String?> unknown = const {},
+  }) => {
+    'ingredients': [
+      for (final entry in entries) {'raw': entry},
+    ],
+    'unresolved': [...unknown.keys],
+    'suggestions': [
+      for (final MapEntry(key: raw, value: name) in unknown.entries)
+        if (name != null)
+          {
+            'tokenIndex': entries.indexOf(raw),
+            'raw': raw,
+            'proposedName': name,
+          },
+    ],
+  };
 
   FilledButton assessButton(WidgetTester tester) =>
       tester.widget(find.widgetWithText(FilledButton, 'See my result'));
@@ -89,6 +113,7 @@ void main() {
   ) async {
     Json? submitted;
     await open(tester, (path, body) {
+      if (path == '/formulas/resolve') return names(['Aqua', 'Glycerin']);
       expect(path, '/assessments');
       submitted = Json.from(body['formula'] as Map);
       return assessment;
@@ -121,7 +146,52 @@ void main() {
     expect(submitted?['ingredientsText'], 'Aqua, Glycerin');
   });
 
-  testWidgets('a suggestion opens its own source and edits only its token', (
+  testWidgets('a label is checked while it is edited, and fixed in one tap', (
+    tester,
+  ) async {
+    final checked = <String>[];
+    await open(tester, (path, body) {
+      expect(path, '/formulas/resolve');
+      final label = body['ingredientsText'] as String;
+      checked.add(label);
+      return label.startsWith('Glycerln')
+          ? names(
+              ['Glycerln', 'Aqua (Glycerln)', 'Moonlight', '1,2-Diol', 'Mlca'],
+              unknown: {
+                'Glycerln': 'Glycerin',
+                'Moonlight': null,
+                'Mlca': 'Mica',
+              },
+            )
+          : names(
+              ['Glycerin', 'Aqua (Glycerln)', 'Moonlight', '1,2-Diol', 'Mica'],
+              unknown: {'Moonlight': null},
+            );
+    });
+    const label = 'Glycerln, Aqua (Glycerln), Moonlight, 1, 2-Diol, Mlca';
+    await tester.enterText(find.byKey(const Key('ingredient-input')), 'Gly');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.byKey(const Key('ingredient-input')), label);
+    expect(checked, isEmpty, reason: 'the user is still typing');
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+    expect(checked, [label]);
+    expect(find.text('We recognize 2 of 5 names.'), findsOne);
+    expect(find.textContaining('We don\'t know Moonlight.'), findsOne);
+    expect(find.text('Your list says “Glycerln”.'), findsOne);
+
+    await tester.tap(find.byKey(const Key('confirm-label')));
+    await tester.tap(find.text('Use all 2'));
+    await tester.pumpAndSettle();
+    const corrected = 'Glycerin, Aqua (Glycerln), Moonlight, 1, 2-Diol, Mica';
+    expect(checked, [label, corrected]);
+    expect(find.text(corrected), findsOne);
+    expect(find.text('We recognize 4 of 5 names.'), findsOne);
+    expect(find.text('Use'), findsNothing);
+    expect(assessButton(tester).onPressed, isNull, reason: 'the list changed');
+  });
+
+  testWidgets('AI looks up unknown names only when it is allowed', (
     tester,
   ) async {
     final launched = <String>[];
@@ -134,13 +204,7 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
     await open(tester, (path, body) {
       if (path == '/formulas/resolve') {
-        return {
-          'ingredients': [
-            {'raw': 'Aqua'},
-            {'raw': 'Glycerol X'},
-          ],
-          'unresolved': ['Glycerol X'],
-        };
+        return names(['Aqua', 'Glycerol X'], unknown: {'Glycerol X': null});
       }
       expect(path, '/formulas/identify');
       return {
@@ -158,12 +222,19 @@ void main() {
         ],
       };
     });
+    await tester.enterText(
+      find.byKey(const Key('ingredient-input')),
+      'Aqua,Glycerol X',
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('We don\'t know Glycerol X.'), findsOne);
+    expect(find.text('Look it up with AI'), findsNothing);
+
     await tester.tap(find.byType(Switch));
     await tester.pump();
-    await tester.tap(find.text('Check the spelling'));
+    await tester.tap(find.text('Look it up with AI'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('We don\'t recognize Glycerol X'), findsOne);
-
     await tester.tap(find.text('1 source'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Open the page'));
@@ -172,32 +243,46 @@ void main() {
     Navigator.pop(tester.element(find.text('Open the page')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Did you mean “Glycerin”?'), findsOne);
-    await tester.tap(find.text('Use this name'));
+    await tester.tap(find.text('Use'));
     await tester.pumpAndSettle();
-    expect(find.text('Aqua, Glycerin'), findsOne);
-    expect(find.textContaining('We don\'t recognize'), findsNothing);
-    expect(assessButton(tester).onPressed, isNull);
+    expect(find.text('Aqua,Glycerin'), findsOne);
   });
+
+  void answer(
+    WidgetTester tester,
+    String channel,
+    Object? Function(MethodCall call) reply,
+  ) {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final target = MethodChannel(channel);
+    messenger.setMockMethodCallHandler(target, (call) async => reply(call));
+    addTearDown(() => messenger.setMockMethodCallHandler(target, null));
+  }
+
+  /// Has the text reader find these [blocks] in any photo.
+  void showText(WidgetTester tester, List<String> blocks) => answer(
+    tester,
+    'google_mlkit_text_recognizer',
+    (call) => call.method == 'vision#startTextRecognizer'
+        ? {
+            'text': blocks.join('\n'),
+            'blocks': [
+              for (final block in blocks)
+                {
+                  'text': block,
+                  'rect': {'left': 0, 'top': 0, 'right': 1, 'bottom': 1},
+                  'recognizedLanguages': <String>[],
+                  'points': <Object>[],
+                  'lines': <Object>[],
+                },
+            ],
+          }
+        : null,
+  );
 
   testWidgets('a photographed label is joined, then needs confirmation', (
     tester,
   ) async {
-    void answer(String channel, Object? Function(MethodCall call) reply) {
-      final messenger = tester.binding.defaultBinaryMessenger;
-      final target = MethodChannel(channel);
-      messenger.setMockMethodCallHandler(target, (call) async => reply(call));
-      addTearDown(() => messenger.setMockMethodCallHandler(target, null));
-    }
-
-    Json block(String text) => {
-      'text': text,
-      'rect': {'left': 0, 'top': 0, 'right': 1, 'bottom': 1},
-      'recognizedLanguages': <String>[],
-      'points': <Object>[],
-      'lines': <Object>[],
-    };
-    const lines = ['Aqua, Sodium\nHyaluronate', 'Directions: apply daily'];
     // As Android leaves a library photo: resized, and full size in a folder.
     final cache = Directory.systemTemp.createTempSync('rebound-photo');
     addTearDown(() => cache.deleteSync(recursive: true));
@@ -205,14 +290,12 @@ void main() {
       ..createSync(recursive: true);
     final other = File('${cache.path}/picked/other.jpg')..createSync();
     final copy = File('${cache.path}/scaled_label.jpg')..createSync();
-    answer('plugins.flutter.io/image_picker', (_) => copy.path);
-    answer(
-      'google_mlkit_text_recognizer',
-      (call) => call.method == 'vision#startTextRecognizer'
-          ? {'text': lines.join('\n'), 'blocks': lines.map(block).toList()}
-          : null,
-    );
-    await open(tester, (path, body) => fail('Nothing is sent yet'));
+    answer(tester, 'plugins.flutter.io/image_picker', (_) => copy.path);
+    showText(tester, ['Aqua, Sodium\nHyaluronate', 'Directions: apply daily']);
+    await open(tester, (path, body) {
+      expect(path, '/formulas/resolve');
+      return names(['Aqua', 'Sodium Hyaluronate']);
+    });
     await tester.tap(find.byKey(const Key('confirm-label')));
     await tester.pump();
     expect(assessButton(tester).onPressed, isNotNull);
@@ -227,5 +310,30 @@ void main() {
     expect(original.existsSync(), isFalse, reason: 'nor is its original copy');
     expect(other.existsSync(), isTrue, reason: 'other files are left alone');
     expect(assessButton(tester).onPressed, isNull);
+  });
+
+  testWidgets('a photo survives Android closing the app behind the camera', (
+    tester,
+  ) async {
+    final photo = File('${Directory.systemTemp.path}/rebound-lost-photo.jpg')
+      ..createSync();
+    answer(tester, 'plugins.flutter.io/image_picker', (call) {
+      expect(call.method, 'retrieve');
+      return {
+        'type': 'image',
+        'path': photo.path,
+        'pathList': [photo.path],
+      };
+    });
+    showText(tester, ['Aqua, Mica']);
+    await open(
+      tester,
+      (path, _) => path == '/products' ? <Object>[] : names(['Aqua', 'Mica']),
+      screen: const HomeScreen(),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Aqua, Mica'), findsOne);
+    expect(find.text('We recognize every name.'), findsOne);
+    expect(photo.existsSync(), isFalse);
   });
 }

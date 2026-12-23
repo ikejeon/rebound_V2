@@ -4,6 +4,17 @@ import 'package:flutter/services.dart';
 final _separator = RegExp(r';|(?<!\d),|,(?!\d)');
 final _parenthetical = RegExp(r'[(\[][^()\[\]]*[)\]]');
 
+/// The text in a photo of a package, and the part that is its ingredient list.
+class PhotoText {
+  final String all;
+  final String list;
+  const PhotoText._(this.all, this.list);
+  factory PhotoText(Iterable<String> blocks) {
+    final all = joinWrappedLines(blocks).trim();
+    return PhotoText._(all, all);
+  }
+}
+
 /// Rejoins ingredient names that a photographed label wraps onto the next line.
 ///
 /// The API ends an ingredient at every line break, which is right for a label

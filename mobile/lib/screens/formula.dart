@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
@@ -6,42 +7,64 @@ import 'package:path/path.dart' show basename, join;
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../app_state.dart';
+import '../label_controller.dart';
 import '../label_text.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'result.dart';
 
-enum _Task { photo, names, assess }
+enum _Task { photo, research, assess }
 
 /// Collects an ingredient list and has the user confirm it before it is used.
 class FormulaScreen extends StatefulWidget {
   final Json? candidate;
-  const FormulaScreen({super.key, this.candidate});
+
+  /// A label photo to read at once.
+  final XFile? photo;
+  const FormulaScreen({super.key, this.candidate, this.photo});
   @override
   State<FormulaScreen> createState() => _FormulaScreenState();
 }
 
 class _FormulaScreenState extends State<FormulaScreen> {
-  late final ingredients = TextEditingController(
+  late final ingredients = LabelController(
     text: widget.candidate?['ingredientsText'] as String? ?? '',
   );
   late String category = widget.candidate?['category'] as String? ?? 'unknown';
   late String useType = widget.candidate?['useType'] as String? ?? 'unknown';
   bool confirmed = false;
   bool fromPhoto = false;
+
+  /// All the text in the photo, while the box holds only part of it.
+  String? photoText;
   bool useAi = false;
   _Task? task;
+  Timer? waiting;
   int draftRevision = 0;
   String? error;
+
+  /// Which names are known, as of [resolvedRevision].
   Json? resolved;
+  int resolvedRevision = -1;
   Json? identity;
 
   bool get busy => task != null;
   bool get empty => ingredients.text.trim().isEmpty;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.photo case final photo?) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => readPhoto(() async => photo),
+      );
+    }
+  }
+
+  @override
   void dispose() {
+    waiting?.cancel();
     ingredients.dispose();
     super.dispose();
   }
@@ -56,12 +79,28 @@ class _FormulaScreenState extends State<FormulaScreen> {
     'market': 'US',
   };
 
-  /// Any change to the label discards its confirmation and earlier answers.
+  /// Any change to the draft discards its confirmation and earlier answers.
   void invalidateDraft() {
     confirmed = false;
-    resolved = null;
     identity = null;
     draftRevision++;
+  }
+
+  /// Checks the names once the user pauses.
+  void onEdited(String _) {
+    setState(invalidateDraft);
+    waiting?.cancel();
+    waiting = Timer(const Duration(milliseconds: 700), checkNames);
+  }
+
+  /// Puts [label] in the box and checks its names.
+  Future<void> replaceLabel(String label) {
+    waiting?.cancel();
+    setState(() {
+      ingredients.text = label;
+      invalidateDraft();
+    });
+    return checkNames();
   }
 
   /// Runs one task at a time and shows [failure], or the error itself.
@@ -83,16 +122,20 @@ class _FormulaScreenState extends State<FormulaScreen> {
     }
   }
 
-  Future<void> photo(ImageSource source) => run(
+  Future<void> photo(ImageSource source) => readPhoto(
+    () => ImagePicker().pickImage(
+      source: source,
+      maxWidth: 2400,
+      imageQuality: 95,
+    ),
+  );
+
+  Future<void> readPhoto(Future<XFile?> Function() pick) => run(
     _Task.photo,
     failure:
         'We couldn\'t read that photo. Check that Rebound may use the camera and photos, or type the ingredients.',
     () async {
-      final image = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 2400,
-        imageQuality: 95,
-      );
+      final image = await pick();
       if (image == null) return;
       final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
       try {
@@ -100,19 +143,17 @@ class _FormulaScreenState extends State<FormulaScreen> {
           InputImage.fromFilePath(image.path),
         );
         if (!mounted) return;
-        final label = joinWrappedLines(
-          recognized.blocks.map((block) => block.text),
-        );
-        setState(() {
-          if (label.trim().isEmpty) {
-            error =
-                'We couldn\'t find any text in that photo. Try again closer, in good light, with the label flat.';
-            return;
-          }
-          ingredients.text = label;
-          fromPhoto = true;
-          invalidateDraft();
-        });
+        final read = PhotoText(recognized.blocks.map((block) => block.text));
+        if (read.all.isEmpty) {
+          setState(
+            () => error =
+                'We couldn\'t find any text in that photo. Try again closer, in good light, with the label flat.',
+          );
+          return;
+        }
+        fromPhoto = true;
+        photoText = read.list == read.all ? null : read.all;
+        await replaceLabel(read.list);
       } finally {
         await recognizer.close();
         _discard(image);
@@ -141,16 +182,36 @@ class _FormulaScreenState extends State<FormulaScreen> {
     }
   }
 
-  Future<void> checkNames() => run(_Task.names, () async {
-    final requestRevision = draftRevision;
-    bool current() => mounted && requestRevision == draftRevision;
-    final api = context.read<ReboundApi>();
-    final result = await api.resolve(draft());
-    if (!current()) return;
-    setState(() => resolved = result);
-    if (!useAi || (result['unresolved'] as List).isEmpty) return;
-    final suggestions = await api.identify(draft());
-    if (current()) setState(() => identity = suggestions);
+  /// Finds names that are unknown or may be misspelled. It only helps to correct
+  /// the label, so a failed request is not reported.
+  Future<void> checkNames() async {
+    waiting?.cancel();
+    final revision = draftRevision;
+    if (empty) {
+      setState(() => resolved = null);
+      return;
+    }
+    Json? result;
+    try {
+      result = await context.read<ReboundApi>().resolve(draft());
+    } on ApiFailure {
+      result = null;
+    }
+    if (!mounted || revision != draftRevision) return;
+    setState(() {
+      resolved = result;
+      resolvedRevision = revision;
+      ingredients.unknown = List<String>.from(
+        result?['unresolved'] as List? ?? [],
+      );
+    });
+  }
+
+  /// Has AI look for the names that the dictionary does not know.
+  Future<void> researchNames() => run(_Task.research, () async {
+    final revision = draftRevision;
+    final found = await context.read<ReboundApi>().identify(draft());
+    if (mounted && revision == draftRevision) setState(() => identity = found);
   });
 
   Future<void> assess() => run(_Task.assess, () async {
@@ -172,29 +233,31 @@ class _FormulaScreenState extends State<FormulaScreen> {
     );
   });
 
-  /// Replaces only the suggested entry, even if its text occurs elsewhere.
-  void applySuggestion(Json suggestion) {
-    if (resolved == null) return;
-    final index = suggestion['tokenIndex'] as int;
-    final tokens = List<Json>.from(resolved!['ingredients'] as List);
-    if (index < 0 || index >= tokens.length) return;
+  /// Replaces only the suggested entries, even if their text occurs elsewhere.
+  Future<void> applySuggestions(List<Json> suggestions) {
+    final names = {
+      for (final suggestion in suggestions)
+        suggestion['tokenIndex'] as int: suggestion['proposedName'] as String,
+    };
+    final label = StringBuffer();
+    final text = ingredients.text;
+    var copied = 0;
     var offset = 0;
-    for (var i = 0; i <= index; i++) {
-      final raw = tokens[i]['raw'] as String;
-      offset = ingredients.text.indexOf(raw, offset);
-      if (offset < 0) return;
-      if (i == index) {
-        final proposed = suggestion['proposedName'] as String;
-        ingredients.text = ingredients.text.replaceRange(
-          offset,
-          offset + raw.length,
-          proposed,
-        );
-      } else {
-        offset += raw.length;
+    final tokens = List<Json>.from(resolved?['ingredients'] as List? ?? []);
+    for (final (index, token) in tokens.indexed) {
+      final raw = token['raw'] as String;
+      final at = text.indexOf(raw, offset);
+      if (at < 0) continue; // The API may tidy an entry, such as "1, 2-…".
+      offset = at + raw.length;
+      if (names[index] case final name?) {
+        label
+          ..write(text.substring(copied, at))
+          ..write(name);
+        copied = offset;
       }
     }
-    setState(invalidateDraft);
+    label.write(text.substring(copied));
+    return replaceLabel('$label');
   }
 
   @override
@@ -260,27 +323,31 @@ class _FormulaScreenState extends State<FormulaScreen> {
                     ? 'Cameras misread small print. Compare this with your package and remove anything that isn\'t an ingredient.'
                     : null,
               ),
-              onChanged: (_) => setState(invalidateDraft),
+              onChanged: onEdited,
             ),
+            if (photoText case final all?)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: busy
+                      ? null
+                      : () {
+                          photoText = null;
+                          replaceLabel(all);
+                        },
+                  icon: const Icon(Icons.notes),
+                  label: const Text('Show all the text in the photo'),
+                ),
+              ),
             const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: busy || empty ? null : checkNames,
-                icon: const Icon(Icons.spellcheck),
-                label: const Text('Check the spelling'),
-              ),
-            ),
-            if (task == _Task.names)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Working('Checking the names…'),
-              ),
             if (resolved case final resolved?)
               _NamesCard(
-                unresolved: List<String>.from(resolved['unresolved'] as List),
+                resolved: resolved,
                 identity: identity,
-                onAccept: applySuggestion,
+                current: resolvedRevision == draftRevision && !busy,
+                researching: task == _Task.research,
+                onAccept: applySuggestions,
+                onResearch: useAi ? researchNames : null,
               ),
             const Heading(
               'About the product',
@@ -362,27 +429,49 @@ class _FormulaScreenState extends State<FormulaScreen> {
 
 /// Which names were recognized, and corrections the user may accept.
 class _NamesCard extends StatelessWidget {
-  final List<String> unresolved;
+  final Json resolved;
   final Json? identity;
-  final ValueChanged<Json> onAccept;
+
+  /// Whether this is about the text that is in the box now.
+  final bool current;
+  final bool researching;
+  final ValueChanged<List<Json>> onAccept;
+  final VoidCallback? onResearch;
   const _NamesCard({
-    required this.unresolved,
+    required this.resolved,
     required this.identity,
+    required this.current,
+    required this.researching,
     required this.onAccept,
+    required this.onResearch,
   });
 
   @override
   Widget build(BuildContext context) {
     final tones = ReboundTones.of(context);
-    final known = unresolved.isEmpty;
-    final suggestions = List<Json>.from(
-      identity?['suggestions'] as List? ?? [],
-    );
+    final textTheme = Theme.of(context).textTheme;
+    final total = (resolved['ingredients'] as List).length;
+    final unresolved = List<String>.from(resolved['unresolved'] as List);
+    final near = List<Json>.from(resolved['suggestions'] as List? ?? []);
+    final offered = {for (final suggestion in near) suggestion['tokenIndex']};
+    final researched = [
+      for (final suggestion in List<Json>.from(
+        identity?['suggestions'] as List? ?? [],
+      ))
+        if (offered.add(suggestion['tokenIndex'])) suggestion,
+    ];
+    final explained = {
+      for (final suggestion in [...near, ...researched]) suggestion['raw'],
+    };
+    final unknown = [
+      for (final name in unresolved)
+        if (!explained.contains(name)) name,
+    ];
     final sources = List<Json>.from(identity?['sources'] as List? ?? []);
+    final known = unresolved.isEmpty;
     return SectionCard(
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
               known ? Icons.check_circle_outline : Icons.help_outline,
@@ -390,31 +479,87 @@ class _NamesCard extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                known
-                    ? 'We recognize every name.'
-                    : 'We don\'t recognize ${unresolved.join(', ')}. Check the spelling, or continue and we\'ll leave ${unresolved.length == 1 ? 'it' : 'them'} out.',
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  known
+                      ? 'We recognize every name.'
+                      : 'We recognize ${total - unresolved.length} of ${count(total, 'name')}.',
+                  style: textTheme.titleMedium,
+                ),
               ),
             ),
           ],
         ),
-        for (final suggestion in suggestions) ...[
-          const Divider(height: 32),
+        if (explained.isNotEmpty) ...[
+          const SizedBox(height: 12),
           Text(
-            'Did you mean “${suggestion['proposedName']}”?',
-            style: Theme.of(context).textTheme.titleMedium,
+            explained.length == 1
+                ? 'Did you mean this?'
+                : 'Did you mean these?',
           ),
-          const SizedBox(height: 4),
-          Hint('Your list says “${suggestion['raw']}”.'),
-          SourcesButton(
-            ids: List<String>.from(suggestion['sourceIds'] as List),
-            sources: sources,
+        ],
+        for (final suggestion in [...near, ...researched])
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        suggestion['proposedName'] as String,
+                        style: textTheme.titleMedium,
+                      ),
+                      Hint('Your list says “${suggestion['raw']}”.'),
+                      SourcesButton(
+                        ids: List<String>.from(
+                          suggestion['sourceIds'] as List? ?? [],
+                        ),
+                        sources: sources,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                OutlinedButton(
+                  onPressed: current ? () => onAccept([suggestion]) : null,
+                  child: Text(
+                    'Use',
+                    semanticsLabel: 'Use ${suggestion['proposedName']}',
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
+        if (near.length + researched.length > 1) ...[
+          const SizedBox(height: 14),
           OutlinedButton(
-            onPressed: () => onAccept(suggestion),
-            child: const Text('Use this name'),
+            onPressed: current
+                ? () => onAccept([...near, ...researched])
+                : null,
+            child: Text('Use all ${near.length + researched.length}'),
           ),
+        ],
+        if (unknown.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            'We don\'t know ${unknown.join(', ')}. Check the spelling, or continue and check ${unknown.length == 1 ? 'it' : 'them'} yourself.',
+          ),
+          if (onResearch != null && identity == null) ...[
+            const SizedBox(height: 10),
+            if (researching)
+              const Working('Looking for the names…')
+            else
+              OutlinedButton.icon(
+                onPressed: current ? onResearch : null,
+                icon: const Icon(Icons.auto_awesome_outlined),
+                label: Text(
+                  'Look ${unknown.length == 1 ? 'it' : 'them'} up with AI',
+                ),
+              ),
+          ],
         ],
       ],
     );

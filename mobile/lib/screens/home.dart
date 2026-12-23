@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../app_state.dart';
@@ -21,6 +23,29 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (defaultTargetPlatform == TargetPlatform.android) resumePhoto();
+  }
+
+  /// Android can close the app while the camera is open, and then hands over the
+  /// photo when the app starts again.
+  Future<void> resumePhoto() async {
+    final XFile? photo;
+    try {
+      photo = (await ImagePicker().retrieveLostData()).file;
+    } on Exception {
+      return; // The user can take the photo again.
+    }
+    if (photo == null || !mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => FormulaScreen(photo: photo)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
