@@ -79,6 +79,17 @@ class AiOutputTest {
   }
 
   @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "cure", "treat", "treatment", "diagnose", "diagnosis", "SPF", "concentration", "score",
+        "rating"
+      })
+  void theModelIsToldEveryRejectedWord(String word) {
+    assertThrows(InvalidResponse.class, () -> output("summary", "One " + word).summary());
+    assertTrue(AiOutput.rules("the label").contains(word));
+  }
+
+  @ParameterizedTest
   @ValueSource(strings = {"May support a secure barrier", "One of 3 humectants", "Underscores care"})
   void permitsWordsThatOnlyContainProhibitedOnes(String text) {
     assertEquals(text, output("summary", text).summary());

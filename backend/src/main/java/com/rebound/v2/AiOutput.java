@@ -24,6 +24,24 @@ final class AiOutput {
 
   static final class InvalidResponse extends RuntimeException {}
 
+  /**
+   * Tells the model what this class checks. One broken rule discards the whole reply, so every
+   * check must be stated here. The length is below the limit because replies tend to run over.
+   */
+  static String rules(String ingredientNames) {
+    return "Software checks the reply and discards all of it if any rule is broken. "
+        + "Copy each ingredient exactly from "
+        + ingredientNames
+        + ", even when a source uses another name for it. Give at most "
+        + MAX_CLAIMS
+        + " claims, each a single sentence under 300 characters that cites one to "
+        + MAX_REFERENCES
+        + " source IDs, copied in full. Never write a percentage or the words cure, treat, "
+        + "treatment, diagnose, diagnosis, SPF, concentration, score or rating in any form, "
+        + "even to repeat a source or to say that something does not apply. "
+        + "Reword the fact without them or leave it out. ";
+  }
+
   private final Map<?, ?> response;
   private final List<IngredientToken> ingredients;
   private final Map<String, Source> sources;
