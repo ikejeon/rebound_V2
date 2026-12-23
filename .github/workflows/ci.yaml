@@ -42,3 +42,29 @@ jobs:
         working-directory: mobile
       - run: flutter build apk --debug
         working-directory: mobile
+  # Testers get release builds. Unlike debug builds, these are shrunk and compiled ahead of time.
+  release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: appbundle
+          - os: macos-latest
+            target: ios --no-codesign
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.7
+          channel: stable
+          cache: true
+      - run: flutter pub get
+        working-directory: mobile
+      - run: flutter build ${{ matrix.target }} --release
+        working-directory: mobile
