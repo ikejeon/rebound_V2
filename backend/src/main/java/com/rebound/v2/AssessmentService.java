@@ -133,6 +133,8 @@ public class AssessmentService {
               + ", which may be related or may be a different ingredient.",
           id,
           List.of());
+    Finding misread = misreadFinding(avoided, id, group, formula, dictionary);
+    if (misread != null) return misread;
     if (ingredient != null || group != null) return null;
     return new Finding(
         "unresolved_preference",
@@ -140,6 +142,34 @@ public class AssessmentService {
         "“" + avoided + "” isn't an ingredient name we recognize, so we can't say whether it is on"
             + " this label. Try the name printed on product labels.",
         null,
+        List.of());
+  }
+
+  /** Null when no unrecognized entry is close to a name of the avoided ingredient or group. */
+  private static Finding misreadFinding(
+      String avoided,
+      String id,
+      IngredientGroup group,
+      FormulaSnapshot formula,
+      Normalizer dictionary) {
+    List<String> entries =
+        formula.suggestions().stream()
+            .filter(
+                suggestion ->
+                    (id != null && id.equals(dictionary.identity(suggestion.proposedName())))
+                        || (group != null && group.includes(suggestion.proposedName())))
+            .map(
+                suggestion ->
+                    "“" + suggestion.raw() + "”, which may be “" + suggestion.proposedName() + "”")
+            .distinct()
+            .toList();
+    if (entries.isEmpty()) return null;
+    return new Finding(
+        "possible_avoidance",
+        "Check for an ingredient you avoid",
+        "You avoid “" + avoided + "”. This label lists " + String.join(", and ", entries)
+            + ". Check the spelling on your product.",
+        id,
         List.of());
   }
 

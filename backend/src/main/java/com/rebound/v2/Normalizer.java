@@ -15,7 +15,11 @@ final class Normalizer {
       Pattern.compile(
           "[*†‡°¹²³]|^\\s*organic\\s|\\s\\d+(\\.\\d+)?\\s*%\\s*$",
           Pattern.CASE_INSENSITIVE);
-  private static final Pattern PARENTHETICAL = Pattern.compile("[(\\[]([^()\\[\\]]*)[)\\]]");
+  // The closing bracket can be missing, as in "Water (Aqua".
+  private static final Pattern PARENTHETICAL =
+      Pattern.compile("[(\\[]([^()\\[\\]]*)(?:[)\\]]|$)");
+  // "CI 77891" is a color index number; small print is often read as "Cl" or without the space.
+  private static final Pattern COLOR_INDEX = Pattern.compile("\\bc[il1]\\s?(\\d{5})\\b");
   // A comma between digits is part of a name, as in 1,2-Hexanediol.
   private static final String FORM_SEPARATOR = "[/\\\\]|,(?!\\d)|(?<!\\d),";
   private static final Pattern NOT_IN_A_WORD = Pattern.compile("[^\\p{L}\\p{N}]+");
@@ -28,8 +32,17 @@ final class Normalizer {
           "juice", "leaf", "oxide", "peel", "phosphate", "potassium", "powder", "protein", "root",
           "seed", "sodium", "stearate", "sulfate", "vitamin", "water");
   private static final int MAX_SUGGESTIONS = 8;
+  private static final int MAX_CORRECTIONS = 60;
+
+  // Between names. Some brands use bullets, which are also read as a raised dot.
+  private static final String SEPARATORS = ",;\n•·∙●|";
+  private static final Pattern SPACED_DASH = Pattern.compile("\\s[-–—]\\s");
+  // The start of "1,2-Hexanediol", which cameras also read as "1, 2-" or "l,2-".
+  private static final Pattern LEADING_NUMBERS =
+      Pattern.compile("(?<=^|[,;•\\n]\\s{0,3})([\\dlI]),\\s?(\\d-)");
 
   private final Map<String, Ingredient> dictionary = new HashMap<>();
+  private final NearNames near;
   private final List<Ingredient> ingredients;
   private final String version;
 
@@ -38,6 +51,7 @@ final class Normalizer {
     this.ingredients = ingredients;
     for (Ingredient i : ingredients)
       for (String alias : allNames(i)) dictionary.put(key(alias), i);
+    near = new NearNames(ingredients);
   }
 
   static String key(String s) {
@@ -62,7 +76,10 @@ final class Normalizer {
   Ingredient identify(String text) {
     Ingredient exact = dictionary.get(key(text));
     if (exact != null) return exact;
-    String entry = key(ANNOTATION.matcher(text).replaceAll(" "));
+    String entry =
+        COLOR_INDEX
+            .matcher(key(ANNOTATION.matcher(text).replaceAll(" ")))
+            .replaceAll("ci $1");
     String outer = key(PARENTHETICAL.matcher(entry).replaceAll(" "));
     Ingredient found = dictionary.get(outer);
     if (found == null) {
@@ -181,11 +198,11 @@ final class Normalizer {
     if (!"US".equals(request.market()))
       throw new IllegalArgumentException("The current assessment market is US");
     String cleaned = text.strip().replaceFirst("(?i)^ingredients\\s*:\\s*", "");
-    // A comma between digits belongs to an INCI name (e.g. 1,2-Hexanediol).
-    // Do not split parentheticals or silently fix misspellings.
+    // A misspelled name stays unknown. It gets a suggestion, which only the user can accept.
     List<String> raw = splitIngredients(cleaned);
     List<IngredientToken> tokens = new ArrayList<>();
     List<String> unknown = new ArrayList<>();
+    List<NameSuggestion> suggestions = new ArrayList<>();
     for (String token : raw) {
       Ingredient found = identify(token);
       tokens.add(
@@ -193,7 +210,10 @@ final class Normalizer {
               token,
               found == null ? null : found.id(),
               found == null ? token : found.canonicalName()));
-      if (found == null) unknown.add(token);
+      if (found != null) continue;
+      unknown.add(token);
+      String name = suggestions.size() < MAX_CORRECTIONS ? near.find(token) : null;
+      if (name != null) suggestions.add(new NameSuggestion(tokens.size() - 1, token, name));
     }
     if (tokens.isEmpty() || tokens.size() > 300)
       throw new IllegalArgumentException("Check the ingredient declaration length");
@@ -229,6 +249,7 @@ final class Normalizer {
         text,
         List.copyOf(tokens),
         List.copyOf(unknown),
+        List.copyOf(suggestions),
         request.confirmed(),
         unchanged ? catalog.status() : "user_confirmed_text",
         unchanged ? catalog.sourceUrl() : null,
@@ -238,31 +259,48 @@ final class Normalizer {
         Hashes.of(semantic));
   }
 
-  static List<String> splitIngredients(String text) {
-    List<String> result = new ArrayList<>();
-    StringBuilder current = new StringBuilder();
-    int depth = 0;
+  /**
+   * Separates the names on a label. Separators inside brackets belong to a name, as in "Camellia
+   * Sinensis (Green Tea, Leaf) Extract". A bracket without its partner, which cameras often miss,
+   * is an ordinary character: otherwise it would hide every name after it.
+   */
+  static List<String> splitIngredients(String label) {
+    String text =
+        LEADING_NUMBERS
+            .matcher(label)
+            .replaceAll(m -> m.group(1).replaceAll("[lI]", "1") + "," + m.group(2));
+    long separators = text.chars().filter(c -> SEPARATORS.indexOf(c) >= 0).count();
+    long dashes = SPACED_DASH.matcher(text).results().count();
+    if (dashes > 2 && dashes > separators) text = SPACED_DASH.matcher(text).replaceAll(", ");
+
+    BitSet inBrackets = new BitSet();
+    Deque<Integer> open = new ArrayDeque<>();
     for (int i = 0; i < text.length(); i++) {
       char c = text.charAt(i);
-      if (c == '(' || c == '[') depth++;
-      if (c == ')' || c == ']') depth--;
-      boolean numericComma =
-          c == ','
-              && i > 0
-              && i + 1 < text.length()
-              && Character.isDigit(text.charAt(i - 1))
-              && Character.isDigit(text.charAt(i + 1));
-      if (depth == 0 && ((c == ',' && !numericComma) || c == ';' || c == '\n')) {
-        if (!current.toString().isBlank()) result.add(current.toString().strip());
-        current.setLength(0);
-      } else current.append(c);
-      if (depth < 0)
-        throw new IllegalArgumentException("Unbalanced parentheses in ingredient label");
+      if (c == '(' || c == '[') open.push(i);
+      if ((c == ')' || c == ']') && !open.isEmpty()) inBrackets.set(open.pop(), i);
     }
-    if (depth != 0)
-      throw new IllegalArgumentException("Check the label for an incomplete ingredient name");
-    if (!current.toString().isBlank())
-      result.add(current.toString().strip().replaceFirst("\\.$", ""));
+    List<String> result = new ArrayList<>();
+    int start = 0;
+    for (int i = 0; i <= text.length(); i++) {
+      if (i < text.length() && (inBrackets.get(i) || !isSeparator(text, i))) continue;
+      String name = text.substring(start, i).strip();
+      if (i == text.length()) name = name.replaceFirst("\\.$", "");
+      if (!name.isEmpty()) result.add(name);
+      start = i + 1;
+    }
     return result;
+  }
+
+  /** A comma between digits belongs to a name, as in 1,2-Hexanediol. */
+  private static boolean isSeparator(String text, int at) {
+    char c = text.charAt(at);
+    boolean insideNumber =
+        c == ','
+            && at > 0
+            && at + 1 < text.length()
+            && Character.isDigit(text.charAt(at - 1))
+            && Character.isDigit(text.charAt(at + 1));
+    return SEPARATORS.indexOf(c) >= 0 && !insideNumber;
   }
 }

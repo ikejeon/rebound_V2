@@ -80,6 +80,9 @@ public final class Contracts {
 
   public record IngredientToken(String raw, String ingredientId, String name) {}
 
+  /** A known name that an unrecognized label entry may be a misspelling or misreading of. */
+  public record NameSuggestion(int tokenIndex, String raw, String proposedName) {}
+
   public record FormulaSnapshot(
       String formulaId,
       String name,
@@ -90,6 +93,7 @@ public final class Contracts {
       String rawText,
       List<IngredientToken> ingredients,
       List<String> unresolved,
+      List<NameSuggestion> suggestions,
       boolean confirmed,
       String provenance,
       String sourceUrl,

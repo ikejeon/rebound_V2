@@ -137,6 +137,23 @@ class AssessmentIntegrationTest {
   }
 
   @Test
+  void aMisreadNameNearAnAvoidedOneIsRaisedAsAQuestion() {
+    for (String[] pair :
+        new String[][] {
+          {"Water, Fragrence", "Parfum"},
+          {"Water, Methylparabn", "Parabens"},
+          {"Water, Sodium Laureth Sulfale", "sulfates"},
+        }) {
+      var found = findings(pair[0], pair[1]).getFirst();
+      assertEquals("possible_avoidance", found.kind(), pair[0]);
+      assertTrue(found.detail().contains("which may be"), found.detail());
+    }
+    assertEquals(
+        List.of("incomplete_identity"),
+        findings("Water, Fragrence", "Retinol").stream().map(Finding::kind).toList());
+  }
+
+  @Test
   void groupsAvoidedByOneNameFindTheirMembers() {
     for (String[] pair :
         new String[][] {

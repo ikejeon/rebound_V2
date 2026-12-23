@@ -83,11 +83,80 @@ class NormalizerTest {
         normalizer.resolve(request("Aqua/Water, 1,2-Hexanediol"), null).hash());
   }
 
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      textBlock =
+          """
+          Water (Aqua, Limonene, Shea (Butter) Oil, Eau  | Water (Aqua/Limonene/Shea (Butter) Oil/Eau
+          Water Aqua), Limonene [Green, Tea], Eau        | Water Aqua)/Limonene [Green, Tea]/Eau
+          Water • Shea (Green • Tea) Butter • Eau.       | Water/Shea (Green • Tea) Butter/Eau
+          Alcohol - Parfum (Fragrance) – Eau - Limonene  | Alcohol/Parfum (Fragrance)/Eau/Limonene
+          Water, Sodium C14 - 16 Olefin Sulfonate        | Water/Sodium C14 - 16 Olefin Sulfonate
+          Water, 1, 2-Hexanediol, PEG-8, 2-Oleamido      | Water/1,2-Hexanediol/PEG-8/2-Oleamido
+          l,2-Hexanediol, Water                          | 1,2-Hexanediol/Water
+          """)
+  void labelsAreSplitAsBrandsPrintAndCamerasReadThem(String label, String names) {
+    assertEquals(List.of(names.split("/")), Normalizer.splitIngredients(label));
+  }
+
   @Test
-  void rejectsIncompleteParentheses() {
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> normalizer.resolve(request("Water, Extract (leaf"), null));
+  void aBulletMayBeReadAsAnotherSeparator() {
+    for (String bullet : List.of("•", "·", "∙", "●", "|"))
+      assertEquals(
+          List.of("Water", "Eau"), Normalizer.splitIngredients("Water " + bullet + " Eau"));
+  }
+
+  @Test
+  void aMissingBracketDoesNotHideTheNamesAfterIt() {
+    var resolved = normalizer.resolve(request("Water (Aqua, Limonene, Parfum"), null);
+    assertEquals(
+        List.of("water", "limonene", "fragrance"),
+        resolved.ingredients().stream().map(IngredientToken::ingredientId).toList());
+  }
+
+  @Test
+  void aColorIndexNumberIsKnownHoweverItIsRead() {
+    var colors =
+        new Normalizer(
+            List.of(new Ingredient("white", "Titanium Dioxide", List.of("CI 77891"), "x")), "v");
+    for (String entry : List.of("CI 77891", "Cl 77891", "CI77891", "Titanium Dioxide (Cl 77891)"))
+      assertEquals("white", colors.identify(entry).id(), entry);
+    assertNull(colors.identify("Cl 7789"));
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      nullValues = "none",
+      textBlock =
+          """
+          Limonerne                  | Limonene
+          Llmonene                   | Limonene
+          Fragrancel                 | Fragrance
+          1,2-Hexanedio1             | 1,2-Hexanediol
+          Butyrospermum Parkli Buter | Butyrospermum Parkii Butter
+          1,3-Hexanediol             | none
+          Mystery Compound           | none
+          Aqa                        | none
+          """)
+  void aNearNameIsOfferedButNeverAssumed(String entry, String proposal) {
+    var resolved = normalizer.resolve(request("Water; " + entry), null);
+    assertEquals(List.of(entry), resolved.unresolved());
+    assertEquals(
+        proposal == null ? List.of() : List.of(new NameSuggestion(1, entry, proposal)),
+        resolved.suggestions());
+  }
+
+  @Test
+  void nothingIsOfferedWhenTwoIngredientsAreEquallyNear() {
+    var ceramides =
+        new Normalizer(
+            List.of(
+                new Ingredient("np", "Ceramide NP", List.of(), "x"),
+                new Ingredient("ap", "Ceramide AP", List.of(), "x")),
+            "v");
+    assertEquals(List.of(), ceramides.resolve(request("Ceramide XP"), null).suggestions());
   }
 
   @Test
