@@ -12,6 +12,7 @@ final class NearNames {
   private record Name(String letters, String numbers, String text, String id) {}
 
   private final Map<Integer, List<Name>> byLength = new HashMap<>();
+  private final Set<String> words = new HashSet<>();
 
   NearNames(List<Ingredient> ingredients) {
     for (Ingredient ingredient : ingredients) {
@@ -20,6 +21,7 @@ final class NearNames {
       names.addAll(ingredient.aliases());
       for (String text : names) {
         Name name = new Name(letters(text), numbers(text), text, ingredient.id());
+        words.addAll(words(text));
         if (seen.add(name.letters()))
           byLength.computeIfAbsent(name.letters().length(), n -> new ArrayList<>()).add(name);
       }
@@ -32,6 +34,8 @@ final class NearNames {
     String numbers = numbers(entry);
     int limit = Math.min(3, (letters.length() - 1) / 5);
     if (letters.length() < 5) return null;
+    // "Silk" is one letter from "milk", but it is not a misspelling of it.
+    boolean misspelled = words(entry).stream().anyMatch(word -> !words.contains(word));
     Name best = null;
     boolean tied = false;
     int distance = limit + 1;
@@ -40,7 +44,7 @@ final class NearNames {
         int found = distance(letters, name.letters(), distance);
         // Numbers tell PEG-8 from PEG-6, so they must agree unless only their shapes differ.
         if (found > distance || found > limit) continue;
-        if (found > 0 && !numbers.equals(name.numbers())) continue;
+        if (found > 0 && (!misspelled || !numbers.equals(name.numbers()))) continue;
         if (found < distance) {
           distance = found;
           best = name;
@@ -58,6 +62,13 @@ final class NearNames {
         .replace('0', 'o')
         .replace("rn", "m")
         .replace("vv", "w");
+  }
+
+  /** The words that are long enough to be misspelled. */
+  private static List<String> words(String text) {
+    return Arrays.stream(Normalizer.key(text).split("[^\\p{L}]+"))
+        .filter(word -> word.length() > 2)
+        .toList();
   }
 
   private static String numbers(String text) {

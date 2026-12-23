@@ -539,7 +539,11 @@ class _NamesCard extends StatelessWidget {
             onPressed: current
                 ? () => onAccept([...near, ...researched])
                 : null,
-            child: Text('Use all ${near.length + researched.length}'),
+            child: Text(
+              near.length + researched.length == 2
+                  ? 'Use both'
+                  : 'Use all ${near.length + researched.length}',
+            ),
           ),
         ],
         if (unknown.isNotEmpty) ...[

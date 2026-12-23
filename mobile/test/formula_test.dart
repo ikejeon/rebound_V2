@@ -181,7 +181,7 @@ void main() {
     expect(find.text('Your list says “Glycerln”.'), findsOne);
 
     await tester.tap(find.byKey(const Key('confirm-label')));
-    await tester.tap(find.text('Use all 2'));
+    await tester.tap(find.text('Use both'));
     await tester.pumpAndSettle();
     const corrected = 'Glycerin, Aqua (Glycerln), Moonlight, 1, 2-Diol, Mica';
     expect(checked, [label, corrected]);

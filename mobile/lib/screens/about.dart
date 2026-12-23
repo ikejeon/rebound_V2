@@ -53,7 +53,7 @@ class AboutScreen extends StatelessWidget {
               ),
               _Point(
                 Icons.cloud_outlined,
-                'To check a label, its text and your skin profile are sent to Rebound. They are used for that check and not kept. Names are also sent as you type them under “Your skin”, to suggest matches.',
+                'To check a label, its text and your skin profile are sent to Rebound. They are used for that check and not kept. Names are also sent as you type them, to check the spelling and suggest matches.',
               ),
               _Point(
                 Icons.auto_awesome_outlined,

@@ -54,6 +54,8 @@ class NormalizerTest {
           Butyrospermum Parkii (Shea) Butter | shea
           1,2-Hexanediol (2%)                | hex
           1,2-Hexanediol 2.5%                | hex
+          1.2 Hexane Diol.                   | hex
+          Butyrospermum-Parkii (Shea) Butter | shea
           Parfum [Fragrance]                 | fragrance
           """)
   void labelNotationDoesNotHideAKnownName(String entry, String id) {
@@ -68,6 +70,7 @@ class NormalizerTest {
         "Water/Limonene",
         "Water/Mystery",
         "Mystery (Water)",
+        "12-Hexanediol",
         "Butyrospermum Parkii",
         "()",
         "/"
@@ -95,6 +98,10 @@ class NormalizerTest {
           Water, Sodium C14 - 16 Olefin Sulfonate        | Water/Sodium C14 - 16 Olefin Sulfonate
           Water, 1, 2-Hexanediol, PEG-8, 2-Oleamido      | Water/1,2-Hexanediol/PEG-8/2-Oleamido
           l,2-Hexanediol, Water                          | 1,2-Hexanediol/Water
+          Ingredients: Water, Eau. May Contain: Mica     | Water/Eau/Mica
+          Active ingredient: Talc Inactive ingredients Water, Eau | Talc/Water/Eau
+          INGREDIENTS/INGRÉDIENTS: Water [+/- May Contain/Peut Contenir: Mica, Talc] | Water/Mica/Talc]
+          Water, Mica (+/-): Talc                        | Water/Mica/Talc
           """)
   void labelsAreSplitAsBrandsPrintAndCamerasReadThem(String label, String names) {
     assertEquals(List.of(names.split("/")), Normalizer.splitIngredients(label));
@@ -122,6 +129,8 @@ class NormalizerTest {
             List.of(new Ingredient("white", "Titanium Dioxide", List.of("CI 77891"), "x")), "v");
     for (String entry : List.of("CI 77891", "Cl 77891", "CI77891", "Titanium Dioxide (Cl 77891)"))
       assertEquals("white", colors.identify(entry).id(), entry);
+    assertEquals("white", colors.identify("White Lake (CI 77891)").id());
+    assertNull(colors.identify("White and Red (CI 77891, CI 15850)"));
     assertNull(colors.identify("Cl 7789"));
   }
 
@@ -138,6 +147,9 @@ class NormalizerTest {
           Butyrospermum Parkli Buter | Butyrospermum Parkii Butter
           1,3-Hexanediol             | none
           Mystery Compound           | none
+          Shea Buttor                | Shea Butter
+          Parkii Limonene            | none
+          Shea Limonene              | none
           Aqa                        | none
           """)
   void aNearNameIsOfferedButNeverAssumed(String entry, String proposal) {

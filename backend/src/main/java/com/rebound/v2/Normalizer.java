@@ -20,6 +20,8 @@ final class Normalizer {
       Pattern.compile("[(\\[]([^()\\[\\]]*)(?:[)\\]]|$)");
   // "CI 77891" is a color index number; small print is often read as "Cl" or without the space.
   private static final Pattern COLOR_INDEX = Pattern.compile("\\bc[il1]\\s?(\\d{5})\\b");
+  private static final Pattern COLOR_IN_BRACKETS =
+      Pattern.compile("[(\\[,/&\\s](ci \\d{5})\\b(?=[^()]*(?:[)\\]]|$))");
   // A comma between digits is part of a name, as in 1,2-Hexanediol.
   private static final String FORM_SEPARATOR = "[/\\\\]|,(?!\\d)|(?<!\\d),";
   private static final Pattern NOT_IN_A_WORD = Pattern.compile("[^\\p{L}\\p{N}]+");
@@ -37,11 +39,27 @@ final class Normalizer {
   // Between names. Some brands use bullets, which are also read as a raised dot.
   private static final String SEPARATORS = ",;\n•·∙●|";
   private static final Pattern SPACED_DASH = Pattern.compile("\\s[-–—]\\s");
+  // Words between the names of one label: "Inactive ingredients", "[+/- May Contain: ...".
+  private static final Pattern HEADING =
+      Pattern.compile(
+          "(?:^|(?<![\\p{L}]))(?:(?:in|non-)?active |non-medicinal |other )?"
+              + "ingr[eé]dient(?:s|es)?(?:\\s*/\\s*ingr[eé]dient(?:s|es)?)*\\s*:\\s*"
+              + "|^\\s*ingredients\\s|\\b(?:inactive|other) ingredients\\b",
+          Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+  private static final String PLUS_MINUS = "(?:\\+\\s?/\\s?-|±)";
+  private static final Pattern MAY_CONTAIN =
+      Pattern.compile(
+          "[.\\s]*[\\[(]?\\s*" + PLUS_MINUS + "?\\s*[\\[(]?\\b(?:may contain|peut contenir)"
+              + "(?:\\s*/\\s*peut contenir)?\\s*[\\[(]?" + PLUS_MINUS + "?[)\\]:\\s]*"
+              + "|[\\[(]\\s*" + PLUS_MINUS + "[)\\]:\\s]*",
+          Pattern.CASE_INSENSITIVE);
   // The start of "1,2-Hexanediol", which cameras also read as "1, 2-" or "l,2-".
   private static final Pattern LEADING_NUMBERS =
       Pattern.compile("(?<=^|[,;•\\n]\\s{0,3})([\\dlI]),\\s?(\\d-)");
 
   private final Map<String, Ingredient> dictionary = new HashMap<>();
+  // By letters and digits alone; empty when these are the same for different ingredients.
+  private final Map<String, Optional<Ingredient>> spellings = new HashMap<>();
   private final NearNames near;
   private final List<Ingredient> ingredients;
   private final String version;
@@ -50,7 +68,11 @@ final class Normalizer {
     this.version = version;
     this.ingredients = ingredients;
     for (Ingredient i : ingredients)
-      for (String alias : allNames(i)) dictionary.put(key(alias), i);
+      for (String alias : allNames(i)) {
+        dictionary.put(key(alias), i);
+        spellings.merge(
+            spelling(alias), Optional.of(i), (a, b) -> a.equals(b) ? a : Optional.empty());
+      }
     near = new NearNames(ingredients);
   }
 
@@ -59,6 +81,35 @@ final class Normalizer {
         .toLowerCase(Locale.ROOT)
         .strip()
         .replaceAll("\\s+", " ");
+  }
+
+  /**
+   * The letters and digits of a name. Labels vary the rest, as in "Propyl Paraben", "PEG 100
+   * Stearate" and "Coco Glucoside", and the British spelling of sulfate and aluminum.
+   */
+  static String spelling(String name) {
+    StringBuilder result = new StringBuilder();
+    boolean gap = false;
+    for (char c : key(name).toCharArray()) {
+      if (!Character.isLetterOrDigit(c)) {
+        gap = true;
+        continue;
+      }
+      int end = result.length() - 1;
+      // "1,2" is not "12".
+      if (gap && Character.isDigit(c) && end >= 0 && Character.isDigit(result.charAt(end)))
+        result.append(' ');
+      result.append(c);
+      gap = false;
+    }
+    return result.toString().replace("sulph", "sulf").replace("aluminium", "aluminum");
+  }
+
+  private Ingredient lookup(String name) {
+    Ingredient exact = dictionary.get(key(name));
+    return exact != null
+        ? exact
+        : spellings.getOrDefault(spelling(name), Optional.empty()).orElse(null);
   }
 
   static List<String> allNames(Ingredient i) {
@@ -74,16 +125,17 @@ final class Normalizer {
    * recognized must mean the same ingredient; otherwise the entry stays unidentified.
    */
   Ingredient identify(String text) {
-    Ingredient exact = dictionary.get(key(text));
+    Ingredient exact = lookup(text);
     if (exact != null) return exact;
     String entry =
         COLOR_INDEX
             .matcher(key(ANNOTATION.matcher(text).replaceAll(" ")))
             .replaceAll("ci $1");
     String outer = key(PARENTHETICAL.matcher(entry).replaceAll(" "));
-    Ingredient found = dictionary.get(outer);
+    Ingredient found = lookup(outer);
     if (found == null) {
       List<Ingredient> forms = forms(outer);
+      if (forms.stream().allMatch(Objects::isNull)) return colorIn(entry);
       if (forms.contains(null) || Set.copyOf(forms).size() != 1) return null;
       found = forms.getFirst();
     }
@@ -103,8 +155,20 @@ final class Normalizer {
   /** What each alternative in "Aqua/Water" or "Aqua, Eau" names; null when it is unknown. */
   private List<Ingredient> forms(String names) {
     return Arrays.stream(names.split(FORM_SEPARATOR))
-        .map(name -> dictionary.get(key(name)))
+        .map(this::lookup)
         .toList();
+  }
+
+  /** A color index number says which color it is, as in "Red 7 Lake (CI 15850)". */
+  private Ingredient colorIn(String entry) {
+    List<Ingredient> colors =
+        COLOR_IN_BRACKETS
+            .matcher(entry)
+            .results()
+            .map(match -> lookup(match.group(1)))
+            .distinct()
+            .toList();
+    return colors.size() == 1 ? colors.getFirst() : null;
   }
 
   private record Match(String name, int rank) {}
@@ -197,9 +261,8 @@ final class Normalizer {
     if (text.isBlank()) throw new IllegalArgumentException("An ingredient declaration is required");
     if (!"US".equals(request.market()))
       throw new IllegalArgumentException("The current assessment market is US");
-    String cleaned = text.strip().replaceFirst("(?i)^ingredients\\s*:\\s*", "");
     // A misspelled name stays unknown. It gets a suggestion, which only the user can accept.
-    List<String> raw = splitIngredients(cleaned);
+    List<String> raw = splitIngredients(text);
     List<IngredientToken> tokens = new ArrayList<>();
     List<String> unknown = new ArrayList<>();
     List<NameSuggestion> suggestions = new ArrayList<>();
@@ -265,9 +328,10 @@ final class Normalizer {
    * is an ordinary character: otherwise it would hide every name after it.
    */
   static List<String> splitIngredients(String label) {
+    String names = HEADING.matcher(label).replaceAll("; ");
     String text =
         LEADING_NUMBERS
-            .matcher(label)
+            .matcher(MAY_CONTAIN.matcher(names).replaceAll("; "))
             .replaceAll(m -> m.group(1).replaceAll("[lI]", "1") + "," + m.group(2));
     long separators = text.chars().filter(c -> SEPARATORS.indexOf(c) >= 0).count();
     long dashes = SPACED_DASH.matcher(text).results().count();

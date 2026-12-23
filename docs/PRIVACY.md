@@ -17,7 +17,7 @@ On an iPhone, your own backup can include the profile and saved products. On And
 
 ## What we receive
 
-- **When you check a label:** its text, the kind of product, and your skin profile. We use them to work out the result and do not store them.
+- **When you add or edit a label:** its text, to check the names. **When you ask for the result:** also the kind of product and your skin profile. We use them to answer and do not store them.
 - **When you add an ingredient you avoid:** the letters you type, to suggest names. **When you look up a barcode:** its number.
 - **Your invitation key,** while Rebound is open to invited testers only. We store a one-way code made from it, and how many AI requests it made and when, to keep within daily limits.
 - **Technical data.** Our hosting provider, [Render], can log your IP address, the time and the address requested. That address includes barcodes and the letters typed for a suggestion, but not label texts or profiles. It keeps these logs for [period].
