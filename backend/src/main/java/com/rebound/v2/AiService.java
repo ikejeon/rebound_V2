@@ -225,8 +225,14 @@ public class AiService {
     Normalizer dictionary = store.dictionary(assessment.formula().normalizationVersion());
     // The assessed profile holds an ingredient ID, or the typed name when there is none.
     Set<String> avoids = Set.copyOf(assessment.profile().avoidIngredients());
+    List<IngredientGroup> groups =
+        avoids.stream().map(IngredientGroup::named).filter(Objects::nonNull).toList();
     return knowledge.suggestions().stream()
-        .filter(suggestion -> avoids.contains(dictionary.identity(suggestion.proposedName())))
+        .filter(
+            suggestion ->
+                avoids.contains(dictionary.identity(suggestion.proposedName()))
+                    || groups.stream()
+                        .anyMatch(group -> group.includes(suggestion.proposedName())))
         .map(
             suggestion ->
                 "“"

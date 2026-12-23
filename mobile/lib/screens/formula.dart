@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' show basename, join;
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../app_state.dart';
@@ -120,9 +121,21 @@ class _FormulaScreenState extends State<FormulaScreen> {
   );
 
   /// The picker hands over a copy, which is not needed once it has been read.
+  ///
+  /// On Android it also leaves a full-size copy of a library photo, under the
+  /// same name in a folder beside the resized `scaled_` one.
   static void _discard(XFile copy) {
     try {
-      File(copy.path).deleteSync();
+      final resized = File(copy.path);
+      final name = basename(copy.path);
+      if (name.startsWith('scaled_')) {
+        final original = name.substring('scaled_'.length);
+        for (final folder in resized.parent.listSync().whereType<Directory>()) {
+          final file = File(join(folder.path, original));
+          if (file.existsSync()) file.deleteSync();
+        }
+      }
+      resized.deleteSync();
     } on FileSystemException {
       // The system clears the app's temporary files in time.
     }

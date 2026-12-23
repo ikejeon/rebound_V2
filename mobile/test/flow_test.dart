@@ -59,6 +59,19 @@ final fixture = <String, dynamic>{
   ],
 };
 
+/// A store whose next profile change is reported as failed, a moment later.
+class _FailsOnce extends LocalStore {
+  bool fail = true;
+  _FailsOnce(super.db);
+  @override
+  Future<void> saveProfile(SkinProfile profile) async {
+    if (!fail) return super.saveProfile(profile);
+    fail = false;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    throw StateError('The disk is full');
+  }
+}
+
 /// Like the API, which answers in UTF-8.
 http.Response reply(Object body) =>
     http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
@@ -126,6 +139,24 @@ void main() {
       api.close();
     },
   );
+  test('a profile change that fails does not undo a newer one', () async {
+    final failing = _FailsOnce(store.db);
+    final changing = AppState(failing);
+    final first = changing.updateProfile(const SkinProfile(skinType: 'dry'));
+    await changing.updateProfile(
+      changing.profile.copyWith(goals: const ['hydration']),
+    );
+    await expectLater(first, throwsStateError);
+    expect(changing.profile.goals, ['hydration']);
+    expect((await failing.profile()).toJson(), changing.profile.toJson());
+
+    failing.fail = true;
+    await expectLater(
+      changing.updateProfile(const SkinProfile(skinType: 'oily')),
+      throwsStateError,
+    );
+    expect(changing.profile.skinType, 'dry', reason: 'nothing newer to keep');
+  });
   testWidgets('personal AI explanation saves its sources for offline reading', (
     tester,
   ) async {

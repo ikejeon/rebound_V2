@@ -36,9 +36,12 @@ class AiFlowIntegrationTest {
   static final AtomicBoolean invalidCitation = new AtomicBoolean();
   static final AtomicBoolean malformedCompletion = new AtomicBoolean();
   static final AtomicBoolean unsafeSummary = new AtomicBoolean();
+  static final AtomicBoolean parabenSuggestion = new AtomicBoolean();
   static final String SOURCE_TEXT = "Beta ingredient is an emollient in cosmetic formulations.";
   static final String SOURCE_URL = "https://www.cir-safety.org/example";
   static final String SOURCE_ID = Hashes.of(SOURCE_URL + "|" + Hashes.of(SOURCE_TEXT));
+  static final String PARABEN_TEXT = "Methylparaben is a preservative in cosmetic formulations.";
+  static final String PARABEN_ID = Hashes.of(SOURCE_URL + "|" + Hashes.of(PARABEN_TEXT));
   static final HttpServer mock = startMock();
 
   static HttpServer startMock() {
@@ -49,12 +52,19 @@ class AiFlowIntegrationTest {
         assertFalse(body.contains("private-marker"));
         searches.incrementAndGet();
         reply(exchange, Map.of("results", List.of(Map.of("url", SOURCE_URL,
-            "title", "Beta ingredient reference", "raw_content", SOURCE_TEXT))));
+            "title", "Beta ingredient reference",
+            "raw_content", parabenSuggestion.get() ? PARABEN_TEXT : SOURCE_TEXT))));
       });
       server.createContext("/chat", exchange -> {
         String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
         if (malformedCompletion.get()) {
           reply(exchange, Map.of("choices", List.of("not-an-object")));
+          return;
+        }
+        if (parabenSuggestion.get()) {
+          reply(exchange, completion(Map.of("claims", List.of(), "suggestions", List.of(Map.of(
+              "tokenIndex", 0, "proposedName", "Methylparaben",
+              "sourceIds", List.of(PARABEN_ID))))));
           return;
         }
         boolean isPersonal = body.contains("generalClaims");
@@ -71,14 +81,18 @@ class AiFlowIntegrationTest {
                     "ingredient", "Beta ingredent", "sourceIds", List.of(cited))),
                 "suggestions", List.of(Map.of("tokenIndex", 0,
                     "proposedName", "Beta ingredient", "sourceIds", List.of(cited))));
-        reply(exchange, Map.of("model", "deepseek-flash",
-            "usage", Map.of("prompt_tokens", 100, "completion_tokens", 50),
-            "choices", List.of(Map.of("finish_reason", "stop",
-                "message", Map.of("content", json.writeValueAsString(generated))))));
+        reply(exchange, completion(generated));
       });
       server.start();
       return server;
     } catch (Exception e) { throw new RuntimeException(e); }
+  }
+
+  static Object completion(Object generated) {
+    return Map.of("model", "deepseek-flash",
+        "usage", Map.of("prompt_tokens", 100, "completion_tokens", 50),
+        "choices", List.of(Map.of("finish_reason", "stop",
+            "message", Map.of("content", json.writeValueAsString(generated)))));
   }
 
   static void reply(com.sun.net.httpserver.HttpExchange exchange, Object body)
@@ -203,6 +217,24 @@ class AiFlowIntegrationTest {
     var conflicts = json.readTree(response.body()).path("conflicts");
     assertEquals(1, conflicts.size()); // The label's own conflicts are in the assessment.
     assertTrue(conflicts.get(0).asString().contains("“Beta ingredent” may be a misspelling"));
+  }
+
+  @Test @Order(4) void correctionToAMemberOfAnAvoidedGroupIsShown() throws Exception {
+    String token = beta.issue().token();
+    parabenSuggestion.set(true);
+    try {
+      var formula = new ResolveRequest(
+          null, "Methylparabn", "serum", "leave_on", true, "US");
+      var assessment = new AssessmentRequest(formula,
+          new Profile("dry", List.of("Parabens"), List.of()), List.of("hydration"), null);
+      var response = post("/assessments/explanation", token, Map.of("assessment", assessment));
+      assertEquals(200, response.statusCode(), response.body());
+      var conflicts = json.readTree(response.body()).path("conflicts");
+      assertEquals(1, conflicts.size(), response.body());
+      assertTrue(conflicts.get(0).asString().contains("misspelling of “Methylparaben”"));
+    } finally {
+      parabenSuggestion.set(false);
+    }
   }
 
   @Test @Order(5) void historicalRevisionMarksExpiredSourcesAsStale() throws Exception {

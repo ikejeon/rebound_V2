@@ -26,7 +26,7 @@ Description:
 >
 > **No made-up scores.** An ingredient list doesn't show amounts, so Rebound doesn't rate products or predict how your skin will react.
 >
-> No account, no ads. Your profile, photos and saved products stay on your phone.
+> No account, no ads. Photos never leave your phone. Your profile and saved products are stored there too. Checking a label sends its text and your profile to Rebound, which doesn't keep them.
 >
 > Rebound doesn't give medical advice. If you have an allergy or a skin condition, check the product itself and ask a doctor or pharmacist.
 

@@ -198,8 +198,13 @@ void main() {
       'lines': <Object>[],
     };
     const lines = ['Aqua, Sodium\nHyaluronate', 'Directions: apply daily'];
-    final copy = File('${Directory.systemTemp.path}/rebound-label-test.jpg')
-      ..writeAsStringSync('photo');
+    // As Android leaves a library photo: resized, and full size in a folder.
+    final cache = Directory.systemTemp.createTempSync('rebound-photo');
+    addTearDown(() => cache.deleteSync(recursive: true));
+    final original = File('${cache.path}/picked/label.jpg')
+      ..createSync(recursive: true);
+    final other = File('${cache.path}/picked/other.jpg')..createSync();
+    final copy = File('${cache.path}/scaled_label.jpg')..createSync();
     answer('plugins.flutter.io/image_picker', (_) => copy.path);
     answer(
       'google_mlkit_text_recognizer',
@@ -219,6 +224,8 @@ void main() {
       findsOne,
     );
     expect(copy.existsSync(), isFalse, reason: 'the photo is not kept');
+    expect(original.existsSync(), isFalse, reason: 'nor is its original copy');
+    expect(other.existsSync(), isTrue, reason: 'other files are left alone');
     expect(assessButton(tester).onPressed, isNull);
   });
 }

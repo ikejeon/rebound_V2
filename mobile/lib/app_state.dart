@@ -21,7 +21,8 @@ class AppState extends ChangeNotifier {
     try {
       await store.saveProfile(value);
     } catch (_) {
-      profile = previous;
+      // A newer change already includes this one, so it must not be undone.
+      if (identical(profile, value)) profile = previous;
       notifyListeners();
       rethrow;
     }

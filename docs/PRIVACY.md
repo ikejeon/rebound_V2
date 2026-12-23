@@ -6,11 +6,12 @@ Effective [date]. Rebound is provided by [legal name and address] ("we"). Questi
 
 Rebound checks the ingredient list of a skincare product for ingredients you avoid. It has no accounts, advertising or tracking, and we do not sell data.
 
-## What stays on your phone
+## What is stored on your phone
 
-- **Your skin profile:** skin type, whether your skin often reacts, what you care about, and the ingredients you avoid.
+- **Your skin profile:** skin type, whether your skin often reacts, what you care about, and the ingredients you avoid. It is sent when you check a label or ask for an explanation, as described below.
 - **Saved products** and their results.
-- **Photos.** The text is read on the phone, and the app then deletes its copy of the photo. Pictures in your photo library are not changed.
+
+**Photos never leave your phone.** The text is read there, and the app then deletes its copy of the photo. Pictures in your photo library are not changed.
 
 On an iPhone, your own backup can include the profile and saved products. On Android, they are not part of the system backup. You can delete both in the app under "Your skin", and removing the app deletes them too.
 
