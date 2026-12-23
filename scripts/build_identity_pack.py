@@ -21,9 +21,9 @@ GLOSSARY = "http://data.europa.eu/eli/dec_impl/2022/677/oj"
 DATA = Path(__file__).resolve().parent.parent / "reviewed-data"
 MAX_NAME = 100  # An avoided ingredient can be at most this long.
 ACRONYMS = {
-    "AHA", "AMP", "AMPD", "ATP", "BHA", "BHT", "CI", "DEA", "DMDM", "DNA", "EDTA", "HC", "HCL",
-    "HDI", "IPDI", "MDI", "MEA", "MIPA", "PABA", "PCA", "PEG", "PEI", "PG", "PPG", "PVM", "PVP",
-    "RNA", "SMDI", "TBHQ", "TEA", "TIPA", "VA", "VP",
+    "AHA", "AMP", "AMPD", "ATP", "BHA", "CI", "DEA", "DNA", "EDTA", "HDI", "HEA", "HEMA", "IPDI",
+    "MA", "MDI", "MEA", "MEK", "MIPA", "NTA", "PABA", "PCA", "PEG", "PEI", "PNA", "RNA", "SE",
+    "SMDI", "TDI", "TEA", "TIPA", "VA",
 }
 
 
@@ -66,14 +66,20 @@ def glossary_names(html):
 
 
 def display(name):
-    """SODIUM PCA becomes Sodium PCA; names with digits in a word keep their capitals."""
+    """SODIUM PCA becomes Sodium PCA; a word without vowels is taken as an abbreviation."""
     def word(match):
         text = match.group()
-        return text if text in ACRONYMS or len(text) == 1 else text.capitalize()
+        code = re.fullmatch(r"[^AEIOUY\W\d_]+", text) and text not in {"RD", "RG", "SP", "ST"}
+        return text if code or text in ACRONYMS or len(text) == 1 else text.capitalize()
 
-    # "Tea" is a plant, except in a chemical name such as TEA-LACTATE.
     shown = re.sub(r"[^\W\d_]+(?:'S\b)?", word, name)
-    return re.sub(r"\bTEA\b(?!-)", "Tea", shown)
+    # "Tea" is a plant, except in a chemical name such as TEA-LACTATE or TEA C12-13 ALKYL SULFATE.
+    shown = re.sub(r"\bTEA\b(?!-| C\d)", "Tea", shown)
+    # The kind of ceramide is a code, as in Ceramide EOP or Ceramide 6 II.
+    shown = re.sub(r"\bCeramide (?:\d )?[A-Z][a-z]{1,2}\b",
+                   lambda match: "Ceramide" + match.group()[8:].upper(), shown)
+    # Prefixes for how a peptide was made are written in lower case.
+    return re.sub(r"\b(?:RH|SH|SR)-", lambda match: match.group().lower(), shown)
 
 
 def build(names, seed, synonyms, version, model):

@@ -143,9 +143,6 @@ final class Normalizer {
       for (String form : namesFor(entry)) {
         List<String> present = words(form);
         if (Collections.indexOfSubList(present, wanted) >= 0) return true;
-        // Every paraben is named this way, so "parabens" can be checked without a list.
-        if (wanted.equals(List.of("paraben"))
-            && present.stream().anyMatch(word -> word.endsWith("paraben"))) return true;
       }
     }
     return false;
@@ -224,7 +221,7 @@ final class Normalizer {
             ? catalog.name()
             : request.labelName() != null && !request.labelName().isBlank()
                 ? request.labelName().strip()
-                : catalog == null ? "Your ingredient label" : catalog.name(),
+                : catalog == null ? "Your product" : catalog.name(),
         catalog == null ? "" : catalog.brand(),
         request.market(),
         request.category(),

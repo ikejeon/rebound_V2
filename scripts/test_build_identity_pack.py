@@ -29,7 +29,14 @@ class IdentityPackTest(unittest.TestCase):
         self.assertEqual(display("SODIUM PCA"), "Sodium PCA")
         self.assertEqual(display("TEA-LACTATE"), "TEA-Lactate")
         self.assertEqual(display("TEA TREE"), "Tea Tree")
+        self.assertEqual(display("TEA C12-13 ALKYL SULFATE"), "TEA C12-13 Alkyl Sulfate")
         self.assertEqual(display("1,2-HEXANEDIOL"), "1,2-Hexanediol")
+        self.assertEqual(display("CERAMIDE EOP"), "Ceramide EOP")
+        self.assertEqual(display("CERAMIDE 6 II"), "Ceramide 6 II")
+        self.assertEqual(display("GLYCERYL STEARATE SE"), "Glyceryl Stearate SE")
+        self.assertEqual(display("SD ALCOHOL 40-B"), "SD Alcohol 40-B")
+        self.assertEqual(display("SH-OLIGOPEPTIDE-1"), "sh-Oligopeptide-1")
+        self.assertEqual(display("CHLORELLA SP. EXTRACT"), "Chlorella Sp. Extract")
 
     def test_earlier_names_win_and_synonyms_must_agree(self):
         names = ["AQUA", "BENZOPHENONE-3"]

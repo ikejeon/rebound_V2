@@ -126,8 +126,7 @@ class AssessmentIntegrationTest {
         new String[][] {
           {"Water, Natural Fragrance", "Fragrance"},
           {"Water, Alcohol Denat., Cetearyl Alcohol", "Alcohol"},
-          {"Water, Methylparaben", "parabens"},
-          {"Water, Sodium Laureth Sulfate", "Sulfates"},
+          {"Water, Zinc Sulfate", "Sulfates"},
           {"Water, Cocos Nucifera (Coconut) Oil", "coconut"},
           {"Water, Fragrance (Limonene)", "Limonene"},
         }) {
@@ -135,6 +134,31 @@ class AssessmentIntegrationTest {
       assertTrue(found.stream().anyMatch(f -> f.kind().equals("possible_avoidance")), pair[0]);
       assertTrue(found.stream().noneMatch(f -> f.kind().equals("avoidance_conflict")), pair[0]);
     }
+  }
+
+  @Test
+  void groupsAvoidedByOneNameFindTheirMembers() {
+    for (String[] pair :
+        new String[][] {
+          {"Water, Methylparaben", "parabens", "“Methylparaben” is on this label. It is a paraben"},
+          {"Water, Sodium Laureth Sulfate", "Sulfates", "It is a sulfate"},
+          {"Water, Sodium Coco-Sulfate", "sulphates", "It is a sulfate"},
+          {"Water, Cyclopentasiloxane, PEG-10 Dimethicone", "Silicones", "They are silicones"},
+          {"Propylparaben, Ethylparaben", "Paraben", "“Propylparaben”, “Ethylparaben” are on"},
+        }) {
+      var found = findings(pair[0], pair[1]);
+      assertEquals(1, found.size(), pair[0]);
+      assertEquals("avoidance_conflict", found.getFirst().kind(), pair[0]);
+      assertTrue(found.getFirst().detail().contains(pair[2]), found.getFirst().detail());
+    }
+    // Knowing what the group is, their absence is an answer and not an unrecognized name.
+    assertEquals(
+        List.of(),
+        findings(
+            "Water, Decyl Glucoside, Behentrimonium Methosulfate, Silica",
+            "Parabens",
+            "Sulfates",
+            "Silicones"));
   }
 
   @Test

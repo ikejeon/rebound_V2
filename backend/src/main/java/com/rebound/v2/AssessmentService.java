@@ -103,6 +103,11 @@ public class AssessmentService {
   /** Null when the ingredient is recognized and nothing on the label resembles it. */
   private static Finding avoidanceFinding(
       String avoided, Ingredient ingredient, FormulaSnapshot formula, Normalizer dictionary) {
+    IngredientGroup group = IngredientGroup.named(avoided);
+    if (group != null) {
+      Finding found = groupFinding(group, formula);
+      if (found != null) return found;
+    }
     String id = ingredient == null ? null : ingredient.id();
     String name = Normalizer.key(avoided);
     List<String> mentions = new ArrayList<>();
@@ -128,12 +133,33 @@ public class AssessmentService {
               + ", which may be related or may be a different ingredient.",
           id,
           List.of());
-    if (ingredient != null) return null;
+    if (ingredient != null || group != null) return null;
     return new Finding(
         "unresolved_preference",
         "We couldn't check one of your avoided ingredients",
         "“" + avoided + "” isn't an ingredient name we recognize, so we can't say whether it is on"
             + " this label. Try the name printed on product labels.",
+        null,
+        List.of());
+  }
+
+  /** Null when the label lists no member of the group. */
+  private static Finding groupFinding(IngredientGroup group, FormulaSnapshot formula) {
+    List<String> members =
+        formula.ingredients().stream()
+            .filter(token -> group.includes(token.raw()) || group.includes(token.name()))
+            .map(token -> "“" + token.raw() + "”")
+            .distinct()
+            .toList();
+    if (members.isEmpty()) return null;
+    return new Finding(
+        "avoidance_conflict",
+        "An ingredient you avoid is listed",
+        String.join(", ", members)
+            + (members.size() == 1
+                ? " is on this label. It is " + group.one
+                : " are on this label. They are " + group.many)
+            + ", and you asked to avoid those.",
         null,
         List.of());
   }
