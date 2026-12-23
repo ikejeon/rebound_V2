@@ -150,10 +150,13 @@ class AssessmentIntegrationTest {
           {"Water, Fragrence", "Parfum"},
           {"Water, Methylparabn", "Parabens"},
           {"Water, Sodium Laureth Sulfale", "sulfates"},
+          {"Water, Llmonene Parfurn Shea Buter", "Limonene"},
+          {"Water, Zyx Qwv Llmonene Jkp Wvb Zzyt", "Limonene"},
+          {"Water, Zyx Qwv Propylparabon Jkp Wvb Zzyt", "Parabens"},
         }) {
       var found = findings(pair[0], pair[1]).getFirst();
       assertEquals("possible_avoidance", found.kind(), pair[0]);
-      assertTrue(found.detail().contains("which may be"), found.detail());
+      assertTrue(found.detail().contains("which may "), found.detail());
     }
     assertEquals(
         List.of("incomplete_identity"),

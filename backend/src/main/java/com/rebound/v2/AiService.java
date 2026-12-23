@@ -230,9 +230,11 @@ public class AiService {
     return knowledge.suggestions().stream()
         .filter(
             suggestion ->
-                avoids.contains(dictionary.identity(suggestion.proposedName()))
-                    || groups.stream()
-                        .anyMatch(group -> group.includes(suggestion.proposedName())))
+                Normalizer.splitIngredients(suggestion.proposedName()).stream()
+                    .anyMatch(
+                        name ->
+                            avoids.contains(dictionary.identity(name))
+                                || groups.stream().anyMatch(group -> group.includes(name))))
         .map(
             suggestion ->
                 "“"

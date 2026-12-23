@@ -1,15 +1,13 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:path/path.dart' show basename, join;
 import 'package:provider/provider.dart';
 import '../api.dart';
 import '../app_state.dart';
 import '../label_controller.dart';
 import '../label_text.dart';
 import '../models.dart';
+import '../photo_reader.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'result.dart';
@@ -38,6 +36,10 @@ class _FormulaScreenState extends State<FormulaScreen> {
 
   /// All the text in the photo, while the box holds only part of it.
   String? photoText;
+
+  /// Ingredients anywhere in the photo, by ID, as they are printed.
+  Map<String, String> outside = {};
+  ImageSource source = ImageSource.camera;
   bool useAi = false;
   _Task? task;
   Timer? waiting;
@@ -122,65 +124,71 @@ class _FormulaScreenState extends State<FormulaScreen> {
     }
   }
 
-  Future<void> photo(ImageSource source) => readPhoto(
-    () => ImagePicker().pickImage(
-      source: source,
-      maxWidth: 2400,
-      imageQuality: 95,
-    ),
-  );
+  Future<void> takePhoto(ImageSource from, {bool rest = false}) {
+    source = from;
+    return readPhoto(() => pickPhoto(from), rest: rest);
+  }
 
-  Future<void> readPhoto(Future<XFile?> Function() pick) => run(
+  /// Reads a photo of the list, or of the [rest] of a list that is in the box.
+  Future<void> readPhoto(
+    Future<XFile?> Function() pick, {
+    bool rest = false,
+  }) => run(
     _Task.photo,
     failure:
         'We couldn\'t read that photo. Check that Rebound may use the camera and photos, or type the ingredients.',
     () async {
       final image = await pick();
       if (image == null) return;
-      final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
-      try {
-        final recognized = await recognizer.processImage(
-          InputImage.fromFilePath(image.path),
+      final read = await readPhotoText(image);
+      if (!mounted) return;
+      if (read.all.isEmpty) {
+        setState(
+          () => error =
+              'We couldn\'t find any text in that photo. Try again closer, in good light, with the label flat.',
         );
-        if (!mounted) return;
-        final read = PhotoText(recognized.blocks.map((block) => block.text));
-        if (read.all.isEmpty) {
-          setState(
-            () => error =
-                'We couldn\'t find any text in that photo. Try again closer, in good light, with the label flat.',
-          );
-          return;
-        }
-        fromPhoto = true;
-        photoText = read.list == read.all ? null : read.all;
-        await replaceLabel(read.list);
-      } finally {
-        await recognizer.close();
-        _discard(image);
+        return;
       }
+      final before = ingredients.text;
+      final partial = read.list != read.all;
+      fromPhoto = true;
+      if (!rest) outside = {};
+      photoText = !partial && (!rest || photoText == null)
+          ? null
+          : rest
+          ? '${photoText ?? before}\n${read.all}'
+          : read.all;
+      await Future.wait([
+        replaceLabel(
+          rest ? addNames(before, splitNames(read.list)) : read.list,
+        ),
+        if (partial) findOutside(read.all),
+      ]);
     },
   );
 
-  /// The picker hands over a copy, which is not needed once it has been read.
-  ///
-  /// On Android it also leaves a full-size copy of a library photo, under the
-  /// same name in a folder beside the resized `scaled_` one.
-  static void _discard(XFile copy) {
+  /// Finds ingredients in [all] the text of a photo, as part of a list can be
+  /// printed or read apart from the rest. They are offered, never added.
+  Future<void> findOutside(String all) async {
     try {
-      final resized = File(copy.path);
-      final name = basename(copy.path);
-      if (name.startsWith('scaled_')) {
-        final original = name.substring('scaled_'.length);
-        for (final folder in resized.parent.listSync().whereType<Directory>()) {
-          final file = File(join(folder.path, original));
-          if (file.existsSync()) file.deleteSync();
-        }
-      }
-      resized.deleteSync();
-    } on FileSystemException {
-      // The system clears the app's temporary files in time.
+      final result = await context.read<ReboundApi>().resolve({
+        ...draft(),
+        'ingredientsText': all.length > 12000 ? all.substring(0, 12000) : all,
+      });
+      outside = {...outside, ..._known(result)};
+    } on ApiFailure {
+      // The whole text can still be shown and compared.
     }
   }
+
+  /// The names in [resolved] that are recognized, by ingredient.
+  static Map<String, String> _known(Json? resolved) => {
+    for (final token in List<Json>.from(
+      resolved?['ingredients'] as List? ?? [],
+    ))
+      if (token['ingredientId'] case final String id)
+        id: token['raw'] as String,
+  };
 
   /// Finds names that are unknown or may be misspelled. It only helps to correct
   /// the label, so a failed request is not reported.
@@ -263,6 +271,13 @@ class _FormulaScreenState extends State<FormulaScreen> {
   @override
   Widget build(BuildContext context) {
     final candidate = widget.candidate;
+    final known = _known(resolved);
+    final total = (resolved?['ingredients'] as List? ?? []).length;
+    final missing = [
+      if (resolvedRevision == draftRevision && resolved != null)
+        for (final MapEntry(key: id, value: name) in outside.entries)
+          if (!known.containsKey(id)) name,
+    ];
     return Scaffold(
       appBar: AppBar(title: const Text('Check a product')),
       body: SafeArea(
@@ -284,7 +299,9 @@ class _FormulaScreenState extends State<FormulaScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: busy ? null : () => photo(ImageSource.camera),
+                    onPressed: busy
+                        ? null
+                        : () => takePhoto(ImageSource.camera),
                     icon: const Icon(Icons.photo_camera_outlined),
                     label: const Text('Take photo'),
                   ),
@@ -292,7 +309,9 @@ class _FormulaScreenState extends State<FormulaScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: busy ? null : () => photo(ImageSource.gallery),
+                    onPressed: busy
+                        ? null
+                        : () => takePhoto(ImageSource.gallery),
                     icon: const Icon(Icons.photo_library_outlined),
                     label: const Text('My photos'),
                   ),
@@ -320,24 +339,34 @@ class _FormulaScreenState extends State<FormulaScreen> {
                 counterText: '',
                 helperMaxLines: 3,
                 helperText: fromPhoto
-                    ? 'Cameras misread small print. Compare this with your package and remove anything that isn\'t an ingredient.'
+                    ? 'Cameras misread small print. Compare this with your package, add what is missing and remove anything that isn\'t an ingredient.'
                     : null,
               ),
               onChanged: onEdited,
             ),
-            if (photoText case final all?)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () {
-                          photoText = null;
-                          replaceLabel(all);
-                        },
-                  icon: const Icon(Icons.notes),
-                  label: const Text('Show all the text in the photo'),
-                ),
+            if (fromPhoto)
+              Wrap(
+                spacing: 8,
+                children: [
+                  TextButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () => takePhoto(source, rest: true),
+                    icon: const Icon(Icons.add_a_photo_outlined),
+                    label: const Text('Add a photo of the rest'),
+                  ),
+                  if (photoText case final all?)
+                    TextButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () {
+                              photoText = null;
+                              replaceLabel(all);
+                            },
+                      icon: const Icon(Icons.notes),
+                      label: const Text('Show all the text'),
+                    ),
+                ],
               ),
             const SizedBox(height: 8),
             if (resolved case final resolved?)
@@ -348,7 +377,31 @@ class _FormulaScreenState extends State<FormulaScreen> {
                 researching: task == _Task.research,
                 onAccept: applySuggestions,
                 onResearch: useAi ? researchNames : null,
+                unclearPhoto: fromPhoto && known.length < total / 2,
               ),
+            if (missing.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              SectionCard(
+                children: [
+                  Text(
+                    'Also in your photo',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${missing.join(', ')} ${missing.length == 1 ? 'is' : 'are'} printed apart from the list we found. Check your package before you add ${missing.length == 1 ? 'it' : 'them'}.',
+                  ),
+                  const SizedBox(height: 14),
+                  OutlinedButton(
+                    onPressed: busy
+                        ? null
+                        : () =>
+                              replaceLabel(addNames(ingredients.text, missing)),
+                    child: Text('Add ${missing.length == 1 ? 'it' : 'them'}'),
+                  ),
+                ],
+              ),
+            ],
             const Heading(
               'About the product',
               hint: 'Optional. It makes explanations more useful.',
@@ -437,6 +490,9 @@ class _NamesCard extends StatelessWidget {
   final bool researching;
   final ValueChanged<List<Json>> onAccept;
   final VoidCallback? onResearch;
+
+  /// Whether the names come from a photo that was mostly unreadable.
+  final bool unclearPhoto;
   const _NamesCard({
     required this.resolved,
     required this.identity,
@@ -444,6 +500,7 @@ class _NamesCard extends StatelessWidget {
     required this.researching,
     required this.onAccept,
     required this.onResearch,
+    required this.unclearPhoto,
   });
 
   @override
@@ -491,6 +548,12 @@ class _NamesCard extends StatelessWidget {
             ),
           ],
         ),
+        if (unclearPhoto) ...[
+          const SizedBox(height: 12),
+          const Text(
+            'Much of this photo was hard to read. One taken closer, in good light and with the label flat, works better.',
+          ),
+        ],
         if (explained.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(

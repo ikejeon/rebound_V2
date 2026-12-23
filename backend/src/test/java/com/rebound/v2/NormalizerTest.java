@@ -189,13 +189,17 @@ class NormalizerTest {
           1,3-Hexanediol             | none
           Mystery Compound           | none
           Shea Buttor                | Shea Butter
-          Parkii Limonene            | none
-          Shea Limonene              | none
+          Mystery Limonene           | Mystery, Limonene
+          Llmonene Parfurn Shea Buter | Limonene, Parfum, Shea Butter
+          Butyrospermum Parkll (Shea) Butter | Butyrospermum Parkii Butter
+          A Mystery with Limonene    | none
           Aqa                        | none
           Parfum/Senteur             | Fragrance
           Parkii (Shea Butter)       | Butyrospermum Parkii Butter
           Colour: Limonene           | Limonene
-          Parfum (Limonene) Mystery  | none
+          Parfum (Limonene)          | Parfum, Limonene
+          Shea Butter Limonen        | Shea Butter, Limonene
+          Limonene Mystery Compound  | none
           """)
   void aNearNameIsOfferedButNeverAssumed(String entry, String proposal) {
     var resolved = normalizer.resolve(request("Water; " + entry), null);
@@ -203,6 +207,33 @@ class NormalizerTest {
     assertEquals(
         proposal == null ? List.of() : List.of(new NameSuggestion(1, entry, proposal)),
         resolved.suggestions());
+  }
+
+  @Test
+  void aKnownNameOnSeveralLinesIsOneName() {
+    for (String label :
+        List.of("Water\nShea\nButter\nLimonene", "Water, Shea | Butter, Limonene")) {
+      var resolved = normalizer.resolve(request(label), null);
+      assertEquals(List.of(), resolved.unresolved(), label);
+      assertEquals(
+          List.of("Water", "Shea Butter", "Limonene"),
+          resolved.ingredients().stream().map(IngredientToken::raw).toList());
+    }
+    // A comma always separates names, and so does the end of a line after a whole name.
+    assertEquals(
+        List.of("Shea", "Butter", "Fragrance", "Limonene"),
+        normalizer.resolve(request("Shea, Butter\nFragrance\nLimonene"), null).ingredients().stream()
+            .map(IngredientToken::raw)
+            .toList());
+  }
+
+  @Test
+  void namesThatRunTogetherAreSeparated() {
+    var resolved = normalizer.resolve(request("Water, Fragrance Limonene Shea Butter"), null);
+    assertEquals(List.of(), resolved.unresolved());
+    assertEquals(
+        List.of("Water", "Fragrance", "Limonene", "Shea Butter"),
+        resolved.ingredients().stream().map(IngredientToken::raw).toList());
   }
 
   @Test

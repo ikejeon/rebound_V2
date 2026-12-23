@@ -5,6 +5,7 @@ import static com.rebound.v2.Contracts.*;
 import java.text.Normalizer.Form;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 final class Normalizer {
@@ -39,6 +40,9 @@ final class Normalizer {
           "seed", "sodium", "stearate", "sulfate", "vitamin", "water");
   private static final int MAX_SUGGESTIONS = 8;
   private static final int MAX_CORRECTIONS = 60;
+  private static final int MAX_NAME_LINES = 3;
+  // As in "Yellow 5 Aluminum Lake (CI 19140)"; more words are another name run together with it.
+  private static final int MAX_COLOR_WORDS = 6;
 
   // Between names. Some brands use bullets, which are also read as a raised dot.
   private static final String SEPARATORS = ",;\n•·∙●|";
@@ -65,6 +69,7 @@ final class Normalizer {
   // By letters and digits alone; empty when these are the same for different ingredients.
   private final Map<String, Optional<Ingredient>> spellings = new HashMap<>();
   private final NearNames near;
+  private final RunOnNames runOn;
   private final List<Ingredient> ingredients;
   private final String version;
 
@@ -78,6 +83,7 @@ final class Normalizer {
             spelling(alias), Optional.of(i), (a, b) -> a.equals(b) ? a : Optional.empty());
       }
     near = new NearNames(ingredients);
+    runOn = new RunOnNames(name -> named(name) != null, this::nearest);
   }
 
   static String key(String s) {
@@ -134,26 +140,37 @@ final class Normalizer {
    * number only repeats which color is meant, as in "Mica (CI 77019)".
    */
   Ingredient identify(String text) {
+    Ingredient named = named(text);
+    if (named != null) return named;
+    // "Red Lake (CI 15850)" is not a known name, but its number is.
+    String entry = plain(text);
+    if (entry.split(" ").length > MAX_COLOR_WORDS || forms(outer(entry)).stream().anyMatch(Objects::nonNull))
+      return null;
+    Set<Ingredient> colors = new HashSet<>();
+    COLOR_INDEX.matcher(entry).results().forEach(m -> colors.add(lookup(m.group())));
+    return only(colors);
+  }
+
+  /** The ingredient that the words of an entry name, leaving out color index numbers. */
+  private Ingredient named(String text) {
     Ingredient exact = lookup(text);
     if (exact != null) return exact;
     String entry = plain(text);
-    List<Ingredient> outer = forms(PARENTHETICAL.matcher(entry).replaceAll(" "));
-    Set<Ingredient> meant = new HashSet<>(outer);
-    if (outer.stream().allMatch(Objects::isNull)) {
-      meant.clear();
-      COLOR_INDEX.matcher(entry).results().forEach(m -> meant.add(lookup(m.group())));
-      return only(meant);
-    }
+    Set<Ingredient> meant = new HashSet<>(forms(outer(entry)));
     if (meant.contains(null)) return null;
     PARENTHETICAL
         .matcher(entry)
         .results()
         // One inside a name explains a part of it: "Aloe Barbadensis (Aloe Vera) Leaf Juice".
-        .filter(m -> PARENTHETICAL.matcher(entry.substring(m.end())).replaceAll("").isBlank())
+        .filter(m -> outer(entry.substring(m.end())).isBlank())
         .forEach(m -> meant.addAll(forms(m.group(1))));
     meant.remove(null);
     if (meant.size() > 1) meant.removeIf(i -> COLOR_INDEX.matcher(i.id()).matches());
     return only(meant);
+  }
+
+  private static String outer(String entry) {
+    return PARENTHETICAL.matcher(entry).replaceAll(" ");
   }
 
   private static Ingredient only(Collection<Ingredient> found) {
@@ -168,17 +185,35 @@ final class Normalizer {
   }
 
   /**
-   * A name to offer for an entry that is not identified: the known name it is closest to, or else
-   * the only known name in it, as in "Beeswax/Cire d'abeille" and "Colour: Mica".
+   * What to offer for an entry that is not identified: the known name it is closest to, the only
+   * known name in it, as in "Beeswax/Cire d'abeille", or the names that run together in it.
    */
   private String suggestion(String entry) {
-    String close = near.find(entry);
-    if (close != null) return close;
-    Set<Ingredient> known =
-        new HashSet<>(forms(plain(entry).replaceAll("[()\\[\\]]|:\\s", "/")));
-    known.remove(null);
-    Ingredient found = only(known);
-    return found == null ? null : found.canonicalName();
+    NearNames.Near close = nearest(entry);
+    if (close != null) return close.name();
+    Ingredient found = only(knownForms(entry));
+    return found == null ? runOn.correct(entry) : found.canonicalName();
+  }
+
+  /**
+   * The known name closest to an entry. Labels add everyday names that a known name lacks, as in
+   * "Butyrospermum Parkii (Shea) Butter", but one in brackets can also be a second ingredient.
+   */
+  private NearNames.Near nearest(String entry) {
+    NearNames.Near whole = near.find(entry);
+    if (whole != null) return whole;
+    String outer = outer(entry);
+    boolean second =
+        PARENTHETICAL.matcher(entry).results().anyMatch(m -> !knownForms(m.group(1)).isEmpty());
+    return second || outer.equals(entry) ? null : near.find(outer);
+  }
+
+  private Set<Ingredient> knownForms(String entry) {
+    return Arrays.stream(plain(entry).split(FORM_SEPARATOR + "|[()\\[\\]]|:\\s"))
+        .filter(form -> !RunOnNames.isVague(form))
+        .map(this::lookup)
+        .filter(Objects::nonNull)
+        .collect(Collectors.toSet());
   }
 
   /** The ingredient's ID, or the comparable form of a name that is not in this version. */
@@ -252,6 +287,11 @@ final class Normalizer {
     return false;
   }
 
+  /** Whether an unclear entry holds what may be a misread name of an avoided ingredient. */
+  boolean resembles(String entry, String avoided) {
+    return namesFor(avoided).stream().anyMatch(name -> NearNames.contains(entry, name));
+  }
+
   /** Whether a sentence or source is about an ingredient, judged by a word particular to it. */
   boolean isNamedIn(String text, String ingredient) {
     List<String> present = words(text);
@@ -285,12 +325,18 @@ final class Normalizer {
     if (!"US".equals(request.market()))
       throw new IllegalArgumentException("The current assessment market is US");
     // An unclear name stays unknown. It gets a suggestion, which only the user can accept.
-    List<String> raw = splitIngredients(text);
+    List<String> raw = rejoin(entries(text));
     List<IngredientToken> tokens = new ArrayList<>();
     List<String> unknown = new ArrayList<>();
     List<NameSuggestion> suggestions = new ArrayList<>();
     for (String token : raw) {
       Ingredient found = identify(token);
+      List<String> runTogether = found == null ? runOn.split(token) : List.of();
+      for (String name : runTogether) {
+        Ingredient part = named(name);
+        tokens.add(new IngredientToken(name, part.id(), part.canonicalName()));
+      }
+      if (!runTogether.isEmpty()) continue;
       tokens.add(
           new IngredientToken(
               token,
@@ -298,7 +344,7 @@ final class Normalizer {
               found == null ? token : found.canonicalName()));
       if (found != null) continue;
       unknown.add(token);
-      String name = suggestions.size() < MAX_CORRECTIONS ? suggestion(token) : null;
+      String name = unknown.size() <= MAX_CORRECTIONS ? suggestion(token) : null;
       if (name != null) suggestions.add(new NameSuggestion(tokens.size() - 1, token, name));
     }
     if (tokens.isEmpty() || tokens.size() > 300)
@@ -351,6 +397,34 @@ final class Normalizer {
    * is an ordinary character: otherwise it would hide every name after it.
    */
   static List<String> splitIngredients(String label) {
+    return entries(label).stream().map(Entry::text).toList();
+  }
+
+  /** A name on a label, and whether only the end of a line separates it from the one before. */
+  private record Entry(String text, boolean newLine) {}
+
+  /**
+   * Joins the names that a narrow label prints on several lines, as in "Cocamidopropyl" above
+   * "Betaine". Only a break inside a known name is removed.
+   */
+  private List<String> rejoin(List<Entry> entries) {
+    List<String> names = new ArrayList<>();
+    for (int i = 0; i < entries.size(); ) {
+      int end = i + 1;
+      while (end < entries.size() && end - i < MAX_NAME_LINES && entries.get(end).newLine()) end++;
+      for (; end > i + 1; end--) {
+        List<String> parts = entries.subList(i, end).stream().map(Entry::text).toList();
+        if (named(String.join(" ", parts)) != null
+            && parts.stream().anyMatch(part -> named(part) == null)) break;
+      }
+      names.add(
+          entries.subList(i, end).stream().map(Entry::text).collect(Collectors.joining(" ")));
+      i = end;
+    }
+    return names;
+  }
+
+  private static List<Entry> entries(String label) {
     String names = HEADING.matcher(label).replaceAll("; ");
     String text =
         LEADING_NUMBERS
@@ -367,13 +441,19 @@ final class Normalizer {
       if (c == '(' || c == '[') open.push(i);
       if ((c == ')' || c == ']') && !open.isEmpty()) inBrackets.set(open.pop(), i);
     }
-    List<String> result = new ArrayList<>();
+    List<Entry> result = new ArrayList<>();
     int start = 0;
+    boolean newLine = true;
     for (int i = 0; i <= text.length(); i++) {
       if (i < text.length() && (inBrackets.get(i) || !isSeparator(text, i))) continue;
       String name = text.substring(start, i).strip();
       if (i == text.length()) name = name.replaceFirst("\\.$", "");
-      if (name.chars().anyMatch(Character::isLetterOrDigit)) result.add(name);
+      if (name.chars().anyMatch(Character::isLetterOrDigit)) {
+        result.add(new Entry(name, newLine));
+        newLine = true;
+      }
+      // Cameras can see the edge of a column as a bar.
+      if (i < text.length()) newLine &= text.charAt(i) == '\n' || text.charAt(i) == '|';
       start = i + 1;
     }
     return result;

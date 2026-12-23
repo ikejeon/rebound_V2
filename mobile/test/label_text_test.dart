@@ -44,6 +44,15 @@ void main() {
     expect(splitNames('  '), isEmpty);
   });
 
+  test('names are added at the end of a label once', () {
+    expect(
+      addNames('Water, Mica. ', ['mica', 'Talc', '1,2-Hexanediol', 'Talc']),
+      'Water, Mica, Talc, 1,2-Hexanediol',
+    );
+    expect(addNames('', ['Talc']), 'Talc');
+    expect(addNames('Water', []), 'Water');
+  });
+
   test('a pasted label is tidied where it is pasted, and typing is not', () {
     TextEditingValue value(String text, int start, [int? end]) =>
         TextEditingValue(

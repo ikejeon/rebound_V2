@@ -147,5 +147,6 @@
   {"name": "D&C Red No. 21", "aliases": ["Red 21"], "source": "https://precision.fda.gov/uniisearch/srs/unii/08744Z6JNY", "addition": true},
   {"name": "D&C Red No. 22", "aliases": ["Red 22"], "source": "https://precision.fda.gov/uniisearch/srs/unii/1678RKX8RT", "addition": true},
   {"name": "D&C Red No. 27", "aliases": ["Red 27", "CI 45410:1"], "source": "https://precision.fda.gov/uniisearch/srs/unii/2LRS185U6K", "addition": true},
-  {"name": "D&C Orange No. 5", "aliases": ["Orange 5"], "source": "https://precision.fda.gov/uniisearch/srs/unii/D510H7C5BZ", "addition": true}
+  {"name": "D&C Orange No. 5", "aliases": ["Orange 5"], "source": "https://precision.fda.gov/uniisearch/srs/unii/D510H7C5BZ", "addition": true},
+  {"name": "Polyethylene Glycol", "aliases": [], "source": "https://precision.fda.gov/uniisearch/srs/unii/3WJQ0SDW1A", "addition": true}
 ]

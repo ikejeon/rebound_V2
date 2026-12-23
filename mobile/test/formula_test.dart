@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:rebound_v2/api.dart';
 import 'package:rebound_v2/app_state.dart';
+import 'package:rebound_v2/label_text.dart';
 import 'package:rebound_v2/local_store.dart';
 import 'package:rebound_v2/models.dart';
 import 'package:rebound_v2/screens/formula.dart';
@@ -91,7 +92,11 @@ void main() {
     Map<String, String?> unknown = const {},
   }) => {
     'ingredients': [
-      for (final entry in entries) {'raw': entry},
+      for (final entry in entries)
+        {
+          'raw': entry,
+          'ingredientId': unknown.containsKey(entry) ? null : entry,
+        },
     ],
     'unresolved': [...unknown.keys],
     'suggestions': [
@@ -259,7 +264,7 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(target, null));
   }
 
-  /// Has the text reader find these [blocks] in any photo.
+  /// Has the text reader find these [blocks] in any photo, one below the other.
   void showText(WidgetTester tester, List<String> blocks) => answer(
     tester,
     'google_mlkit_text_recognizer',
@@ -267,13 +272,27 @@ void main() {
         ? {
             'text': blocks.join('\n'),
             'blocks': [
-              for (final block in blocks)
+              for (final (index, block) in blocks.indexed)
                 {
                   'text': block,
                   'rect': {'left': 0, 'top': 0, 'right': 1, 'bottom': 1},
                   'recognizedLanguages': <String>[],
                   'points': <Object>[],
-                  'lines': <Object>[],
+                  'lines': [
+                    for (final (row, line) in block.split('\n').indexed)
+                      {
+                        'text': line,
+                        'rect': {
+                          'left': 0,
+                          'top': index * 100 + row * 12,
+                          'right': line.length * 6,
+                          'bottom': index * 100 + row * 12 + 10,
+                        },
+                        'recognizedLanguages': <String>[],
+                        'points': <Object>[],
+                        'elements': <Object>[],
+                      },
+                  ],
                 },
             ],
           }
@@ -310,6 +329,85 @@ void main() {
     expect(original.existsSync(), isFalse, reason: 'nor is its original copy');
     expect(other.existsSync(), isTrue, reason: 'other files are left alone');
     expect(assessButton(tester).onPressed, isNull);
+  });
+
+  /// Knows the names in [known], and puts [label] in the box from a photo.
+  Future<void> photograph(
+    WidgetTester tester,
+    List<String> label,
+    Set<String> known,
+  ) async {
+    final photo = File('${Directory.systemTemp.path}/rebound-test-label.jpg');
+    answer(tester, 'plugins.flutter.io/image_picker', (_) {
+      photo.createSync();
+      return photo.path;
+    });
+    showText(tester, label);
+    await open(tester, screen: const FormulaScreen(), (path, body) {
+      final listed = splitNames(body['ingredientsText'] as String);
+      return names(
+        listed,
+        unknown: {
+          for (final name in listed)
+            if (!known.contains(name)) name: null,
+        },
+      );
+    });
+    await tester.tap(find.text('Take photo'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('only the list is taken, and names apart from it are offered', (
+    tester,
+  ) async {
+    await photograph(
+      tester,
+      [
+        'GLOW, soft skin',
+        'Ingredients: Aqua, Mica, Talc',
+        'Fragrance, Mica',
+        'Directions: apply daily',
+      ],
+      {'Aqua', 'Mica', 'Talc', 'Fragrance'},
+    );
+    expect(find.text('Aqua, Mica, Talc'), findsOne);
+    expect(find.textContaining('Fragrance is printed apart'), findsOne);
+
+    await tester.tap(find.text('Add it'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aqua, Mica, Talc, Fragrance'), findsOne);
+    expect(find.text('Also in your photo'), findsNothing);
+
+    await tester.tap(find.text('Show all the text'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('GLOW, soft skin\nIngredients'), findsOne);
+    expect(find.text('Show all the text'), findsNothing);
+  });
+
+  testWidgets('a second photo adds the rest of a long list', (tester) async {
+    await photograph(
+      tester,
+      ['Ingredients: Aqua, Mica, Talc,'],
+      {'Aqua', 'Mica', 'Talc', 'Silica', 'Kaolin', 'Retinol'},
+    );
+    showText(tester, ['Mica, Talc, Silica, Kaolin, Retinol']);
+    await tester.tap(find.text('Add a photo of the rest'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aqua, Mica, Talc, Silica, Kaolin, Retinol'), findsOne);
+  });
+
+  testWidgets('a photo that is hard to read asks for a better one', (
+    tester,
+  ) async {
+    await photograph(tester, ['Ingredients: Aqua, Mxa, Tlac, Slca'], {'Aqua'});
+    expect(find.textContaining('hard to read'), findsOne);
+    await tester.enterText(
+      find.byKey(const Key('ingredient-input')),
+      'Aqua, Aqua',
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('hard to read'), findsNothing);
   });
 
   testWidgets('a photo survives Android closing the app behind the camera', (

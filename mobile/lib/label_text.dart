@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'ingredient_list.dart';
 
 /// Separates ingredients, unlike the comma inside a name such as 1,2-Hexanediol.
 final _separator = RegExp(r';|(?<!\d),|,(?!\d)');
@@ -9,9 +10,12 @@ class PhotoText {
   final String all;
   final String list;
   const PhotoText._(this.all, this.list);
-  factory PhotoText(Iterable<String> blocks) {
-    final all = joinWrappedLines(blocks).trim();
-    return PhotoText._(all, all);
+
+  /// Reads [paragraphs] in the order they are printed.
+  factory PhotoText(List<String> paragraphs) {
+    final all = joinWrappedLines(paragraphs).trim();
+    final list = joinWrappedLines(findIngredientLists(paragraphs)).trim();
+    return PhotoText._(all, list.isEmpty ? all : list);
   }
 }
 
@@ -54,6 +58,17 @@ List<String> splitNames(String text) => [
     for (final name in line.split(_separator))
       if (name.trim() case final name when name.isNotEmpty) name,
 ];
+
+/// Adds the [names] that are not on the [label] yet, at its end.
+String addNames(String label, Iterable<String> names) {
+  final start = label.replaceFirst(RegExp(r'[\s,;.]+$'), '');
+  final listed = {for (final name in splitNames(start)) name.toLowerCase()};
+  return [
+    if (start.isNotEmpty) start,
+    for (final name in names)
+      if (listed.add(name.toLowerCase())) name,
+  ].join(', ');
+}
 
 String _joinBlock(String block) {
   if (!block.replaceAll(_parenthetical, '').contains(_separator)) return block;

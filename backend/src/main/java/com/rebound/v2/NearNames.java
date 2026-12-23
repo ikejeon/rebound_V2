@@ -9,7 +9,12 @@ import java.util.*;
  * question for the user, never an identification: a different ingredient can be one letter away.
  */
 final class NearNames {
-  private record Name(String letters, String numbers, String text, String id) {}
+  /** A known name, and by how many letters the entry differs from it. */
+  record Near(String name, int distance) {}
+
+  private record Name(String letters, int[] counts, String numbers, String text, String id) {}
+
+  private static final int MAX_DISTANCE = 6;
 
   private final Map<Integer, List<Name>> byLength = new HashMap<>();
   private final Set<String> words = new HashSet<>();
@@ -20,20 +25,24 @@ final class NearNames {
       List<String> names = new ArrayList<>(List.of(ingredient.canonicalName()));
       names.addAll(ingredient.aliases());
       for (String text : names) {
-        Name name = new Name(letters(text), numbers(text), text, ingredient.id());
+        String letters = letters(text);
         words.addAll(words(text));
-        if (seen.add(name.letters()))
-          byLength.computeIfAbsent(name.letters().length(), n -> new ArrayList<>()).add(name);
+        if (seen.add(letters))
+          byLength
+              .computeIfAbsent(letters.length(), n -> new ArrayList<>())
+              .add(new Name(letters, counts(letters), numbers(text), text, ingredient.id()));
       }
     }
   }
 
   /** Null when no name is close, or when different ingredients are equally close. */
-  String find(String entry) {
+  Near find(String entry) {
     String letters = letters(entry);
-    String numbers = numbers(entry);
-    int limit = Math.min(3, (letters.length() - 1) / 5);
     if (letters.length() < 5) return null;
+    int[] counts = counts(letters);
+    String numbers = numbers(entry);
+    int limit = Math.min(MAX_DISTANCE, (letters.length() - 1) / 4);
+    if (letters.length() < 11) limit = Math.min(limit, (letters.length() - 1) / 5);
     // "Silk" is one letter from "milk", but it is not a misspelling of it.
     boolean misspelled = words(entry).stream().anyMatch(word -> !words.contains(word));
     Name best = null;
@@ -41,6 +50,7 @@ final class NearNames {
     int distance = limit + 1;
     for (int length = letters.length() - limit; length <= letters.length() + limit; length++)
       for (Name name : byLength.getOrDefault(length, List.of())) {
+        if (leastDistance(counts, name.counts()) > Math.min(distance, limit)) continue;
         int found = distance(letters, name.letters(), distance);
         // Numbers tell PEG-8 from PEG-6, so they must agree unless only their shapes differ.
         if (found > distance || found > limit) continue;
@@ -51,7 +61,48 @@ final class NearNames {
           tied = false;
         } else if (!name.id().equals(best.id())) tied = true;
       }
-    return best == null || tied ? null : best.text();
+    return best == null || tied ? null : new Near(best.text(), distance);
+  }
+
+  /**
+   * Whether an entry holds a name with at most one wrong letter in five, wherever it starts. Words
+   * run together or cut off around it make no difference.
+   */
+  static boolean contains(String entry, String name) {
+    String text = letters(entry);
+    String wanted = letters(name);
+    int limit = (wanted.length() - 1) / 5;
+    if (limit == 0) return false;
+    int[] row = new int[wanted.length() + 1];
+    for (int i = 0; i < row.length; i++) row[i] = i;
+    for (int j = 0; j < text.length(); j++) {
+      int diagonal = 0;
+      for (int i = 1; i < row.length; i++) {
+        int changed = diagonal + (wanted.charAt(i - 1) == text.charAt(j) ? 0 : 1);
+        diagonal = row[i];
+        row[i] = Math.min(changed, Math.min(row[i], row[i - 1]) + 1);
+      }
+      if (row[wanted.length()] <= limit) return true;
+    }
+    return false;
+  }
+
+  /** How often each letter occurs, to rule out most names without comparing them in full. */
+  private static int[] counts(String letters) {
+    int[] counts = new int[32];
+    letters.chars().forEach(c -> counts[c & 31]++);
+    return counts;
+  }
+
+  private static int leastDistance(int[] a, int[] b) {
+    int more = 0;
+    int fewer = 0;
+    for (int i = 0; i < a.length; i++) {
+      int difference = a[i] - b[i];
+      if (difference > 0) more += difference;
+      else fewer -= difference;
+    }
+    return Math.max(more, fewer);
   }
 
   /** Letters and digits only, with those that look alike in small print made the same. */

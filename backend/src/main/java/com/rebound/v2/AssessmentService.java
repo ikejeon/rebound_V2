@@ -148,29 +148,34 @@ public class AssessmentService {
         List.of());
   }
 
-  /** Null when no unrecognized entry is close to a name of the avoided ingredient or group. */
+  /**
+   * Null when no unrecognized entry is close to a name of the avoided ingredient or group. An entry
+   * can hold several names that a camera ran together, so each part of it counts.
+   */
   private static Finding misreadFinding(
       String avoided,
       String id,
       IngredientGroup group,
       FormulaSnapshot formula,
       Normalizer dictionary) {
-    List<String> entries =
-        formula.suggestions().stream()
-            .filter(
-                suggestion ->
-                    (id != null && id.equals(dictionary.identity(suggestion.proposedName())))
-                        || (group != null && group.includes(suggestion.proposedName())))
-            .map(
-                suggestion ->
-                    "“" + suggestion.raw() + "”, which may be “" + suggestion.proposedName() + "”")
-            .distinct()
-            .toList();
+    Map<String, String> entries = new LinkedHashMap<>();
+    for (NameSuggestion suggestion : formula.suggestions())
+      for (String name : Normalizer.splitIngredients(suggestion.proposedName()))
+        if ((id != null && id.equals(dictionary.identity(name)))
+            || (group != null && group.includes(name)))
+          entries.putIfAbsent(suggestion.raw(), "which may be “" + name + "”");
+    for (String entry : formula.unresolved())
+      if (group == null ? dictionary.resembles(entry, avoided) : group.resembles(entry))
+        entries.putIfAbsent(entry, "which may include “" + avoided + "”");
     if (entries.isEmpty()) return null;
+    String listed =
+        entries.entrySet().stream()
+            .map(entry -> "“" + entry.getKey() + "”, " + entry.getValue())
+            .collect(Collectors.joining(", and "));
     return new Finding(
         "possible_avoidance",
         "Check for an ingredient you avoid",
-        "You avoid “" + avoided + "”. This label lists " + String.join(", and ", entries)
+        "You avoid “" + avoided + "”. This label lists " + listed
             + ". Check the spelling on your product.",
         id,
         List.of());
