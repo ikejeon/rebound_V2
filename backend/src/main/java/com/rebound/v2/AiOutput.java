@@ -9,7 +9,8 @@ import java.util.stream.Collectors;
 
 /**
  * Validates untrusted model output against the label and the sources it was given. Anything
- * uncited, out of bounds, or outside the permitted wording rejects the whole response.
+ * uncited, out of bounds, or outside the permitted wording rejects the whole response. A
+ * well-formed claim that strays from its ingredient or into medicine is only left out.
  */
 final class AiOutput {
   private static final int MAX_CLAIMS = 12;
@@ -22,6 +23,13 @@ final class AiOutput {
               + "|diagnos(?:e|es|ed|ing|is|tic)|spf|concentrations?|scores?|ratings?)\\b",
           Pattern.CASE_INSENSITIVE);
 
+  private static final Pattern MEDICAL =
+      Pattern.compile(
+          "\\b(?:dermatitis|eczema|psoriasis|rosacea|scabies|vitiligo|melasma|striae|melanomas?"
+              + "|cancers?|carcinomas?|tumou?rs?|infections?|diseases?|disorders?|syndromes?"
+              + "|lesions?|wounds?|ulcers?|patients?)\\b",
+          Pattern.CASE_INSENSITIVE);
+
   static final class InvalidResponse extends RuntimeException {}
 
   /**
@@ -31,11 +39,14 @@ final class AiOutput {
    */
   static String rules(String ingredientNames) {
     return "Leave out diseases, medical conditions and drug-like effects such as relieving pain, "
-        + "killing microbes or fighting cancer, even when a source reports them. "
+        + "killing microbes or fighting cancer, even when a source reports them: no eczema, "
+        + "dermatitis, rosacea, wounds, infections or patients. "
         + "Software checks the reply and discards all of it if any rule is broken. "
         + "Copy each ingredient exactly from "
         + ingredientNames
-        + ", even when a source uses another name for it. Give at most "
+        + ", even when a source uses another name for it. Every claim must say something about "
+        + "that ingredient, name it in the sentence, and cite a source that names it. Never "
+        + "file a fact about one ingredient under another. Leave out water. Give at most "
         + MAX_CLAIMS
         + " claims, each a single sentence under 300 characters that cites one to "
         + MAX_REFERENCES
@@ -48,16 +59,24 @@ final class AiOutput {
   private final Map<?, ?> response;
   private final List<IngredientToken> ingredients;
   private final Map<String, Source> sources;
+  private final Normalizer dictionary;
 
-  AiOutput(Map<?, ?> response, List<IngredientToken> ingredients, List<Source> sources) {
+  AiOutput(
+      Map<?, ?> response,
+      List<IngredientToken> ingredients,
+      List<Source> sources,
+      Normalizer dictionary) {
     this.response = response;
     this.ingredients = ingredients;
+    this.dictionary = dictionary;
     this.sources =
         sources.stream().collect(Collectors.toMap(Source::id, s -> s, (first, repeat) -> first));
   }
 
   String summary() {
-    return safeText(response.get("summary"), 700);
+    String summary = safeText(response.get("summary"), 700);
+    if (MEDICAL.matcher(summary).find()) throw new InvalidResponse();
+    return summary;
   }
 
   List<String> summarySourceIds() {
@@ -74,10 +93,28 @@ final class AiOutput {
     for (Map<?, ?> entry : entries("claims", MAX_CLAIMS)) {
       String text = safeText(entry.get("text"), 400);
       String ingredient = bounded(entry.get("ingredient"), 150);
-      if (!names.contains(Normalizer.key(ingredient))) throw new InvalidResponse();
-      result.add(new Claim(text, ingredient, references(entry.get("sourceIds"))));
+      Claim claim = new Claim(text, ingredient, references(entry.get("sourceIds")));
+      if (names.contains(Normalizer.key(ingredient))
+          && !MEDICAL.matcher(text).find()
+          && isAboutItsIngredient(claim)) result.add(claim);
     }
     return List.copyOf(result);
+  }
+
+  /**
+   * Research on one ingredient often describes another. Without this check, a fact about glycerin
+   * was shown for products that contain only water.
+   */
+  private boolean isAboutItsIngredient(Claim claim) {
+    Ingredient ingredient = dictionary.identify(claim.ingredient());
+    if (ingredient != null && ingredient.id().equals(Normalizer.WATER)) return false;
+    return dictionary.isNamedIn(claim.text(), claim.ingredient())
+        && claim.sourceIds().stream()
+            .map(sources::get)
+            .anyMatch(
+                source ->
+                    dictionary.isNamedIn(
+                        source.title() + " " + source.excerpt(), claim.ingredient()));
   }
 
   /** Corrections may only target unidentified tokens and must be named by a cited source. */

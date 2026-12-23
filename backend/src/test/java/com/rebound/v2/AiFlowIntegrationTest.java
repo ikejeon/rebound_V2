@@ -22,7 +22,7 @@ import org.testcontainers.junit.jupiter.*;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "rebound.pack=../reviewed-data/bootstrap.json", "rebound.ai-enabled=true",
+    "rebound.pack=../reviewed-data/identity-2026-12-22.json", "rebound.ai-enabled=true",
     "rebound.deepseek-key=mock", "rebound.tavily-key=mock",
     "rebound.beta-auth-enabled=true", "rebound.requests-per-minute=10000"})
 @Testcontainers
@@ -65,9 +65,9 @@ class AiFlowIntegrationTest {
                     ? "This product treats acne and contains 25% active ingredient."
                     : "The listed ingredient may offer emollient properties.",
                 "summarySourceIds", List.of(SOURCE_ID),
-                "claims", List.of(Map.of("text", "The ingredient is described as an emollient.",
+                "claims", List.of(Map.of("text", "Beta ingredient is described as an emollient.",
                     "ingredient", "Beta ingredent", "sourceIds", List.of(cited))))
-            : Map.of("claims", List.of(Map.of("text", "This name is associated with an emollient.",
+            : Map.of("claims", List.of(Map.of("text", "Beta ingredient is associated with an emollient.",
                     "ingredient", "Beta ingredent", "sourceIds", List.of(cited))),
                 "suggestions", List.of(Map.of("tokenIndex", 0,
                     "proposedName", "Beta ingredient", "sourceIds", List.of(cited))));
@@ -191,17 +191,18 @@ class AiFlowIntegrationTest {
     }
   }
 
-  @Test @Order(4) void canonicalAvoidanceIsShownInAiExplanation() throws Exception {
+  @Test @Order(4) void avoidanceThatOnlyACorrectionRevealsIsShown() throws Exception {
     String token = beta.issue().token();
     var formula = new ResolveRequest(
         null, "Beta ingredent, Snail Secretion Filtrate", "serum", "leave_on", true, "US");
     var assessment = new AssessmentRequest(formula,
-        new Profile("dry", List.of("Snail Secretion Filtrate"), List.of()),
+        new Profile("dry", List.of("Beta Ingredient", "Snail Secretion Filtrate"), List.of()),
         List.of("hydration"), null);
     var response = post("/assessments/explanation", token, Map.of("assessment", assessment));
     assertEquals(200, response.statusCode(), response.body());
-    assertTrue(json.readTree(response.body()).path("conflicts").toString()
-        .contains("Snail Secretion Filtrate matches an ingredient you avoid"));
+    var conflicts = json.readTree(response.body()).path("conflicts");
+    assertEquals(1, conflicts.size()); // The label's own conflicts are in the assessment.
+    assertTrue(conflicts.get(0).asString().contains("“Beta ingredent” may be a misspelling"));
   }
 
   @Test @Order(5) void historicalRevisionMarksExpiredSourcesAsStale() throws Exception {
