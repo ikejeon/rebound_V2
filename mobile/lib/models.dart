@@ -41,7 +41,7 @@ const skinTypeLabels = <String, String>{
 const aiDisclosure =
     'AI writes what the ingredients are known for, with links to its sources. '
     'Ingredient names go to Tavily, a search service. The ingredients and your '
-    'skin profile go to DeepSeek, an AI service.';
+    'skin profile go to DeepSeek, an AI service based in China.';
 
 /// A missing score is never shown as zero.
 String formatScore(int? score) =>

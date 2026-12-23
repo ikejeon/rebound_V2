@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark from mobile/icon/icon.svg, inside the area that every launcher shape shows. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.084"
+        android:scaleY="0.084"
+        android:translateX="10"
+        android:translateY="8.1">
+        <path
+            android:pathData="M376,736V356M376,590C376,440 470,356 620,356"
+            android:strokeColor="#F7F8F4"
+            android:strokeWidth="112"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#8FE0C6"
+            android:pathData="M640,512C640,512 728,622 728,692A88,88 0,0 1,552 692C552,622 640,512 640,512Z" />
+    </group>
+</vector>

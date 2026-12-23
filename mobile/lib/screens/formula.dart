@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
@@ -113,9 +114,19 @@ class _FormulaScreenState extends State<FormulaScreen> {
         });
       } finally {
         await recognizer.close();
+        _discard(image);
       }
     },
   );
+
+  /// The picker hands over a copy, which is not needed once it has been read.
+  static void _discard(XFile copy) {
+    try {
+      File(copy.path).deleteSync();
+    } on FileSystemException {
+      // The system clears the app's temporary files in time.
+    }
+  }
 
   Future<void> checkNames() => run(_Task.names, () async {
     final requestRevision = draftRevision;

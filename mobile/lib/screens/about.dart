@@ -5,6 +5,8 @@ import '../widgets.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
+  /// Where the owner has published docs/PRIVACY.md; set for release builds.
+  static const _policy = String.fromEnvironment('PRIVACY_URL');
   static const _glossary = 'http://data.europa.eu/eli/dec_impl/2022/677/oj';
 
   @override
@@ -43,7 +45,11 @@ class AboutScreen extends StatelessWidget {
             children: [
               _Point(
                 Icons.phone_iphone,
-                'Your skin profile, saved products and photos stay on this phone. You can delete the profile and saved products under “Your skin”.',
+                'Your skin profile and saved products are kept on this phone, and in your own backup if you make one. Delete them at any time under “Your skin”.',
+              ),
+              _Point(
+                Icons.photo_camera_outlined,
+                'Photos are read on this phone and never sent. The text reader is made by Google, which receives technical details such as the phone model and errors, but not your photo or its text.',
               ),
               _Point(
                 Icons.cloud_outlined,
@@ -51,7 +57,7 @@ class AboutScreen extends StatelessWidget {
               ),
               _Point(
                 Icons.auto_awesome_outlined,
-                'Only if you ask for an explanation: ingredient names go to a search service (Tavily), and the ingredients and your skin profile go to an AI service (DeepSeek), which handles them under its own terms.',
+                'Only if you ask for an explanation: ingredient names go to a search service, Tavily. The ingredients and your skin profile go to an AI service based in China, DeepSeek. Both handle them under their own terms.',
               ),
               _Point(
                 Icons.inventory_2_outlined,
@@ -59,6 +65,14 @@ class AboutScreen extends StatelessWidget {
               ),
             ],
           ),
+          if (_policy.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => openPage(context, _policy),
+                child: const Text('Read the full privacy policy'),
+              ),
+            ),
           const Heading('Where names come from'),
           SectionCard(
             children: [

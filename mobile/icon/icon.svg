@@ -1,0 +1,11 @@
+<!-- The source of every app icon and launch image. After a change, run render.sh, and copy the
+     path data to android/app/src/main/res/drawable/ic_launcher_foreground.xml. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect id="background" width="1024" height="1024" fill="#0B5D4C"/>
+  <g transform="translate(-143 -170.5) scale(1.25)">
+    <path id="letter" d="M376 736V356M376 590C376 440 470 356 620 356" fill="none"
+          stroke="#F7F8F4" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="drop" d="M640 512C640 512 728 622 728 692A88 88 0 0 1 552 692C552 622 640 512 640 512Z"
+          fill="#8FE0C6"/>
+  </g>
+</svg>

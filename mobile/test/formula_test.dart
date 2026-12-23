@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -197,7 +198,9 @@ void main() {
       'lines': <Object>[],
     };
     const lines = ['Aqua, Sodium\nHyaluronate', 'Directions: apply daily'];
-    answer('plugins.flutter.io/image_picker', (_) => 'label.jpg');
+    final copy = File('${Directory.systemTemp.path}/rebound-label-test.jpg')
+      ..writeAsStringSync('photo');
+    answer('plugins.flutter.io/image_picker', (_) => copy.path);
     answer(
       'google_mlkit_text_recognizer',
       (call) => call.method == 'vision#startTextRecognizer'
@@ -215,6 +218,7 @@ void main() {
       find.text('Aqua, Sodium Hyaluronate\nDirections: apply daily'),
       findsOne,
     );
+    expect(copy.existsSync(), isFalse, reason: 'the photo is not kept');
     expect(assessButton(tester).onPressed, isNull);
   });
 }

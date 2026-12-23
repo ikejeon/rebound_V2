@@ -37,20 +37,22 @@ Render's paid PostgreSQL plan provides point-in-time recovery. Before each schem
 
 `render.yaml` defines a paid Java API and PostgreSQL 17 in Render Ohio, health checks, manual deploys, and runtime secret prompts. `docker build -f backend/Dockerfile .` builds the image locally. Link an owner-controlled Git repository to the Blueprint; run CI first, export the database, then deploy the tested revision manually. Confirm HTTPS, `/actuator/health`, rejected unauthenticated API calls, a valid invitation, AI cache miss/hit, budget metrics, and rollback before distributing builds. Only `/actuator/health` is externally exposed; keep proxy and observability tools from recording bodies.
 
-Signed TestFlight and Play internal builds require owner-managed developer accounts and release credentials. Set `API_BASE_URL=https://<service>/api/v1` in each release build; all provider/database secrets stay server-side. Store Android signing values in CI secrets and configure the iOS signing team in Xcode. Open saved results offline on physical iPhone and Android devices before inviting testers.
+Signed TestFlight and Play internal builds require owner-managed developer accounts and release credentials. Set `API_BASE_URL=https://<service>/api/v1` in each release build, and `PRIVACY_URL` to the published privacy policy; all provider/database secrets stay server-side. Store Android signing values in CI secrets and configure the iOS signing team in Xcode. Open saved results offline on physical iPhone and Android devices before inviting testers.
 
 ## Checked before the beta
 
 On 2026-12-22, with production settings in local containers: an upgrade from the previous image, rejected missing, wrong and revoked keys, a valid invitation, backup and restore with matching row counts, and rollback to the previous image. CI builds the Android and iOS release apps without signing them.
 
-The prompts were checked against the real DeepSeek model, with PubMed abstracts in place of Tavily results: all 24 explanation requests for 12 formulas succeeded, each within 7 seconds. The Tavily API itself has not been called. Mock providers always follow the rules in `AiOutput`, so repeat a check with the real model after changing a prompt, a model or those rules.
+Ingredient recognition was measured on 3,376 US labels from Open Beauty Facts, which are not part of this repository: 85% of the names and every name on 34% of the labels were recognized, against 7.5% and none with the first pack. Half of the checks took 5 ms or less and 99% took 18 ms or less.
+
+The prompts were checked against the real DeepSeek model, with PubMed abstracts in place of Tavily results: all 24 explanation requests for 12 formulas succeeded, and no claim was filed under the wrong ingredient. The Tavily API itself has not been called. Mock providers always follow the rules in `AiOutput`, so repeat a check with the real model after changing a prompt, a model or those rules.
 
 ## Before external beta distribution
 
 1. Collect a consented 100-photo/50-label OCR set and 100 formula/profile explanation cases, recorded with `scripts/record_beta.py`, then run the evaluation gate; `eval/README.md` explains both. Obtain independent cosmetic-science or dermatology review of claim/source support and consequential conclusions. The pending numerical scoring model remains outside this beta gate.
 2. Validate physical devices: camera permission denial/recovery, barcode detection, OCR under glare and on curved labels, incomplete or foreign-language labels, backgrounding, offline saved results, slow AI, and accessibility. Automated native tests bypass optical capture.
 3. Provision the Render Blueprint and provider accounts, configure provider billing caps, repeat the backup and rollback rehearsal there, set aggregate alerts, and compare local spending with provider dashboards.
-4. Provide owner-controlled bundle identifiers, signing identities, privacy disclosures, app icons (the current ones are the Flutter defaults), and store metadata for TestFlight / Play internal testing. Android release signing reads environment variables; iOS signing uses the owner's Xcode team. Review native SDK diagnostics and disclosures.
+4. Provide owner-controlled bundle identifiers and signing identities. Approve the app icon (`mobile/icon/icon.svg`), complete and publish the privacy policy (`docs/PRIVACY.md`), and approve the store texts and privacy answers (`docs/STORE.md`). DeepSeek's terms make the owner responsible for telling users about it and having their consent. Android release signing reads environment variables; iOS signing uses the owner's Xcode team. Review native SDK diagnostics and disclosures.
 5. Invite five testers for three days. Resolve critical issues, then expand to 25 for the remaining two-week beta. Recheck latency and source support before declaring the beta gate complete.
 
 No cloud infrastructure, developer-account registration, external publication, reviewer endorsement or validated numerical suitability predictions are implied by a successful local build.
