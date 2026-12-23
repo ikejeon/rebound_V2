@@ -13,20 +13,36 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Shows the change at once, and takes it back if it cannot be stored.
   Future<void> updateProfile(SkinProfile value) async {
-    await store.saveProfile(value);
+    final previous = profile;
     profile = value;
     notifyListeners();
+    try {
+      await store.saveProfile(value);
+    } catch (_) {
+      profile = previous;
+      notifyListeners();
+      rethrow;
+    }
   }
 
   Future<void> save(AssessmentResult result) async {
     await store.save(result);
-    saved = await store.saved();
-    notifyListeners();
+    await _reloadSaved();
   }
 
-  Future<void> remove(String id) async {
-    await store.delete(id);
+  /// Removes a saved result and returns a way to undo that.
+  Future<Future<void> Function()> remove(String id) async {
+    final restore = await store.delete(id);
+    await _reloadSaved();
+    return () async {
+      await restore();
+      await _reloadSaved();
+    };
+  }
+
+  Future<void> _reloadSaved() async {
     saved = await store.saved();
     notifyListeners();
   }

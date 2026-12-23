@@ -1,223 +1,330 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../api.dart';
 import '../app_state.dart';
+import '../label_text.dart';
 import '../models.dart';
 import '../widgets.dart';
 
-class ProfileScreen extends StatefulWidget {
+/// Edits the skin profile. Every change is stored as it is made.
+class ProfileScreen extends StatelessWidget {
+  /// Whether this is a tab of the home screen instead of a page of its own.
   final bool embedded;
   const ProfileScreen({super.key, this.embedded = false});
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
 
-class _ProfileScreenState extends State<ProfileScreen> {
-  late String skinType;
-  late Set<String> goals;
-  late TextEditingController avoids;
-  bool reactive = false;
-  bool busy = false;
-  @override
-  void initState() {
-    super.initState();
-    final profile = context.read<AppState>().profile;
-    skinType = profile.skinType;
-    goals = profile.goals.toSet();
-    avoids = TextEditingController(text: profile.avoidIngredients.join('\n'));
-    reactive = profile.observations.any(isFrequentReactivity);
-  }
-
-  static bool isFrequentReactivity(Json observation) =>
+  static bool _isReactive(Json observation) =>
       observation['kind'] == 'reactivity' && observation['value'] == 'frequent';
 
-  @override
-  void dispose() {
-    avoids.dispose();
-    super.dispose();
-  }
-
-  Future<void> save() async {
-    final avoidIngredients = avoids.text
-        .split('\n')
-        .map((v) => v.trim())
-        .where((v) => v.isNotEmpty)
-        .toSet()
-        .toList();
-    if (avoidIngredients.length > 40 ||
-        avoidIngredients.any((name) => name.length > 100)) {
-      showMessage(
-        context,
-        'Use at most 40 ingredient names, each up to 100 characters.',
-      );
-      return;
-    }
-    setState(() => busy = true);
+  /// Applies [change] to the current profile, which can be newer than the one
+  /// that is on the screen.
+  Future<void> _update(
+    BuildContext context,
+    SkinProfile Function(SkinProfile profile) change,
+  ) async {
+    final state = context.read<AppState>();
     try {
-      final state = context.read<AppState>();
-      // Keep the original observation time while the answer is unchanged.
-      final reactivity =
-          state.profile.observations.where(isFrequentReactivity).firstOrNull ??
-          {
-            'kind': 'reactivity',
-            'value': 'frequent',
-            'source': 'self_report',
-            'observedAt': DateTime.now().toUtc().toIso8601String(),
-          };
-      await state.updateProfile(
-        SkinProfile(
-          skinType: skinType,
-          goals: goals.toList()..sort(),
-          avoidIngredients: avoidIngredients,
-          observations: [if (reactive) reactivity],
-        ),
-      );
-      if (!mounted) return;
-      if (!widget.embedded) {
-        Navigator.pop(context, true);
-      } else {
-        showMessage(context, 'Profile saved on this device.');
-      }
+      await state.updateProfile(change(state.profile));
     } catch (_) {
-      if (mounted) {
-        showMessage(context, 'Could not save your profile. Please retry.');
+      if (context.mounted) {
+        showMessage(context, 'That change couldn\'t be saved. Try again.');
       }
-    } finally {
-      if (mounted) setState(() => busy = false);
     }
   }
 
-  Future<void> clear() async {
+  Future<void> _clear(BuildContext context) async {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear your local data?'),
+        title: const Text('Delete everything?'),
         content: const Text(
-          'This removes your profile and all saved assessments from this device.',
+          'This deletes your skin profile and all saved products from this phone. It can\'t be undone.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep data'),
+            child: const Text('Keep'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clear data'),
+            child: const Text('Delete'),
           ),
         ],
       ),
     );
-    if (yes != true || !mounted) return;
+    if (yes != true || !context.mounted) return;
     try {
       await context.read<AppState>().clear();
-      if (mounted) {
-        setState(() {
-          skinType = 'unknown';
-          goals = {};
-          avoids.clear();
-          reactive = false;
-        });
-      }
+      if (context.mounted) showMessage(context, 'Everything was deleted.');
     } catch (_) {
-      if (mounted) {
-        showMessage(context, 'Could not clear local data. Please retry.');
+      if (context.mounted) {
+        showMessage(context, 'Your data couldn\'t be deleted. Try again.');
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final profile = context.watch<AppState>().profile;
     final body = ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [
-        Text(
-          'Your skin, your context.',
-          style: Theme.of(context).textTheme.headlineLarge,
-        ),
-        const SizedBox(height: 12),
+        Text('Your skin', style: Theme.of(context).textTheme.headlineLarge),
+        const SizedBox(height: 8),
         const Text(
-          'Personalization is optional. Tell us what you know about your skin; we keep unknowns visible.',
+          'Tell us what to look out for. Everything here is optional and is saved on this phone as you go.',
         ),
-        const SizedBox(height: 24),
-        LabelDropdown(
-          key: ValueKey(skinType),
-          label: 'Skin type',
-          options: skinTypeLabels,
-          value: skinType,
-          onChanged: (value) => setState(() => skinType = value),
+        const Heading(
+          'Ingredients you avoid',
+          hint: 'We\'ll tell you when a label lists one of them.',
         ),
-        const SizedBox(height: 24),
-        Text(
-          'What would you like to understand?',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: goalLabels.entries
-              .map(
-                (e) => FilterChip(
-                  label: Text(e.value),
-                  selected: goals.contains(e.key),
-                  onSelected: (value) => setState(() {
-                    if (value) {
-                      goals.add(e.key);
-                    } else {
-                      goals.remove(e.key);
-                    }
-                  }),
-                ),
-              )
-              .toList(),
-        ),
-        const SizedBox(height: 16),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('My skin often feels reactive'),
-          subtitle: const Text('A self-reported observation, not a diagnosis.'),
-          value: reactive,
-          onChanged: (value) => setState(() => reactive = value),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: avoids,
-          minLines: 3,
-          maxLines: 6,
-          maxLength: 2000,
-          decoration: const InputDecoration(
-            labelText: 'Named ingredients you avoid',
-            hintText:
-                'One ingredient per line, e.g.\nFragrance\nPhenoxyethanol',
-            alignLabelWithHint: true,
+        AvoidedIngredients(
+          names: profile.avoidIngredients,
+          onAdd: (names) async {
+            final updated = context.read<AppState>().profile.avoiding(names);
+            if (updated == null) {
+              showMessage(
+                context,
+                'You can list up to ${SkinProfile.maxAvoided} ingredients, each up to ${SkinProfile.maxNameLength} characters long.',
+              );
+              return false;
+            }
+            await _update(context, (_) => updated);
+            return true;
+          },
+          onRemove: (name) => _update(
+            context,
+            (profile) => profile.copyWith(
+              avoidIngredients: [
+                for (final other in profile.avoidIngredients)
+                  if (other != name) other,
+              ],
+            ),
           ),
         ),
-        const Text(
-          'Use up to 40 ingredient names, one per line and up to 100 characters each. Unrecognized entries will need clarification, not be treated as absent.',
+        const Heading('Skin type'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final MapEntry(:key, value: label) in skinTypeLabels.entries)
+              ChoiceChip(
+                label: Text(label),
+                selected: profile.skinType == key,
+                onSelected: (_) =>
+                    _update(context, (now) => now.copyWith(skinType: key)),
+              ),
+          ],
         ),
-        const SizedBox(height: 20),
-        FilledButton(
-          onPressed: busy ? null : save,
-          child: const Text('Save skin profile'),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('My skin often reacts to products'),
+          value: profile.observations.any(_isReactive),
+          onChanged: (reactive) => _update(
+            context,
+            (profile) => profile.copyWith(
+              observations: [
+                if (reactive)
+                  {
+                    'kind': 'reactivity',
+                    'value': 'frequent',
+                    'source': 'self_report',
+                    'observedAt': DateTime.now().toUtc().toIso8601String(),
+                  },
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: 16),
-        const Text(
-          'Suitability estimates need reviewed evidence. They do not predict with certainty whether your skin will respond well.',
+        const Heading(
+          'What you care about',
+          hint: 'AI explanations focus on these.',
         ),
-        if (widget.embedded) ...[
-          const SizedBox(height: 24),
-          TextButton.icon(
-            onPressed: clear,
-            icon: const Icon(Icons.delete_outline),
-            label: const Text('Clear profile and saved assessments'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final MapEntry(:key, value: label) in goalLabels.entries)
+              FilterChip(
+                label: Text(label),
+                selected: profile.goals.contains(key),
+                onSelected: (selected) => _update(
+                  context,
+                  (profile) => profile.copyWith(
+                    goals: [
+                      for (final goal in profile.goals)
+                        if (goal != key) goal,
+                      if (selected) key,
+                    ]..sort(),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 32),
+        if (embedded)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _clear(context),
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Delete my profile and saved products'),
+            ),
+          )
+        else
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Done'),
+          ),
+      ],
+    );
+    return embedded
+        ? body
+        : Scaffold(
+            appBar: AppBar(),
+            body: SafeArea(child: body),
+          );
+  }
+}
+
+/// The avoided ingredients as chips, and a field that suggests names to add.
+class AvoidedIngredients extends StatefulWidget {
+  final List<String> names;
+
+  /// Whether the names were accepted.
+  final Future<bool> Function(List<String> names) onAdd;
+  final ValueChanged<String> onRemove;
+  const AvoidedIngredients({
+    super.key,
+    required this.names,
+    required this.onAdd,
+    required this.onRemove,
+  });
+  @override
+  State<AvoidedIngredients> createState() => _AvoidedIngredientsState();
+}
+
+class _AvoidedIngredientsState extends State<AvoidedIngredients> {
+  static const _common = [
+    'Fragrance',
+    'Parabens',
+    'Sulfates',
+    'Silicones',
+    'Alcohol Denat.',
+    'Retinol',
+  ];
+  final input = TextEditingController();
+  final focus = FocusNode();
+  Timer? waiting;
+  List<String> suggestions = const [];
+
+  @override
+  void dispose() {
+    waiting?.cancel();
+    input.dispose();
+    focus.dispose();
+    super.dispose();
+  }
+
+  void onChanged(String text) {
+    waiting?.cancel();
+    final typed = text.trim();
+    if (typed.length < 2) {
+      setState(() => suggestions = const []);
+      return;
+    }
+    setState(() {}); // Shows how to add what has been typed.
+    waiting = Timer(const Duration(milliseconds: 250), () => suggest(typed));
+  }
+
+  /// Suggestions only save typing, so a failed request is not reported.
+  Future<void> suggest(String typed) async {
+    List<String> found;
+    try {
+      found = await context.read<ReboundApi>().suggestIngredients(typed);
+    } on ApiFailure {
+      found = const [];
+    }
+    if (mounted && input.text.trim() == typed) {
+      setState(() => suggestions = found);
+    }
+  }
+
+  Future<void> add(List<String> names) async {
+    if (names.isEmpty || !await widget.onAdd(names) || !mounted) return;
+    waiting?.cancel();
+    setState(() {
+      input.clear();
+      suggestions = const [];
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final listed = {for (final name in widget.names) name.toLowerCase()};
+    final offers = [
+      for (final name in input.text.trim().isEmpty ? _common : suggestions)
+        if (!listed.contains(name.toLowerCase())) name,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.names.isNotEmpty) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final name in widget.names)
+                InputChip(
+                  label: Text(name),
+                  onDeleted: () => widget.onRemove(name),
+                  deleteButtonTooltipMessage: 'Stop avoiding $name',
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        TextField(
+          key: const Key('avoid-input'),
+          controller: input,
+          focusNode: focus,
+          autocorrect: false,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.done,
+          onChanged: onChanged,
+          onSubmitted: (text) {
+            add(splitNames(text));
+            focus.requestFocus();
+          },
+          decoration: InputDecoration(
+            labelText: 'Add an ingredient',
+            helperText: input.text.trim().isEmpty
+                ? null
+                : 'Choose a name below, or press + to add yours.',
+            helperMaxLines: 2,
+            suffixIcon: IconButton(
+              tooltip: 'Add',
+              icon: const Icon(Icons.add),
+              onPressed: () => add(splitNames(input.text)),
+            ),
+          ),
+        ),
+        if (offers.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final name in offers)
+                ActionChip(
+                  avatar: const Icon(Icons.add, size: 18),
+                  label: Text(name),
+                  onPressed: () => add([name]),
+                ),
+            ],
           ),
         ],
       ],
     );
-    return widget.embedded
-        ? body
-        : Scaffold(
-            appBar: AppBar(title: const Text('Personalize')),
-            body: SafeArea(child: body),
-          );
   }
 }

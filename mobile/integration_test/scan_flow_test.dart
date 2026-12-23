@@ -51,23 +51,16 @@ void main() {
     await tester.tap(find.byKey(const Key('confirm-label')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('See assessment'),
+      find.text('See my result'),
       250,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('See assessment'));
+    await tester.tap(find.text('See my result'));
     await tester.pumpAndSettle();
     expect(find.byType(ResultScreen), findsOneWidget);
-    expect(find.text('An ingredient you avoid is listed'), findsOneWidget);
-    expect(find.text('Not established'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Save assessment'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Save assessment'));
+    expect(find.text('Has an ingredient you avoid'), findsOneWidget);
+    await tester.tap(find.text('Save this result'));
     await tester.pumpAndSettle();
     expect(state.saved, hasLength(1));
     expect(state.saved.single.hasConflict, isTrue);

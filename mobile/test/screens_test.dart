@@ -1,0 +1,470 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:provider/provider.dart';
+import 'package:rebound_v2/api.dart';
+import 'package:rebound_v2/app_state.dart';
+import 'package:rebound_v2/local_store.dart';
+import 'package:rebound_v2/main.dart';
+import 'package:rebound_v2/models.dart';
+import 'package:rebound_v2/screens/about.dart';
+import 'package:rebound_v2/screens/compare.dart';
+import 'package:rebound_v2/screens/formula.dart';
+import 'package:rebound_v2/screens/profile.dart';
+import 'package:rebound_v2/screens/result.dart';
+import 'package:rebound_v2/theme.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// A result for [names], in which every name in [avoided] is a conflict.
+Json assessed(
+  String id,
+  List<String> names, {
+  List<String> avoided = const [],
+  List<String> avoids = const ['Fragrance'],
+  String name = 'Cream',
+}) => {
+  'id': id,
+  'assessedAt': '2026-09-22T12:00:00Z',
+  'status': 'insufficient_information',
+  'overallScore': null,
+  'profile': {'avoidIngredients': avoids},
+  'formula': {
+    'formulaId': null,
+    'name': name,
+    'brand': '',
+    'rawText': names.join(', '),
+    'category': 'serum',
+    'useType': 'leave_on',
+    'confirmed': true,
+    'market': 'US',
+    'ingredients': [
+      for (final raw in names)
+        {'raw': raw, 'ingredientId': raw.toLowerCase(), 'name': raw},
+    ],
+    'unresolved': <String>[],
+  },
+  'goals': <Json>[],
+  'findings': [
+    for (final raw in avoided)
+      {
+        'kind': 'avoidance_conflict',
+        'title': 'Listed',
+        'detail': '“$raw” is on this label, and you asked to avoid it.',
+        'ingredientId': raw.toLowerCase(),
+        'evidenceIds': <String>[],
+      },
+  ],
+};
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  sqfliteFfiInit();
+  late LocalStore store;
+  late AppState state;
+  setUp(() async {
+    store = await LocalStore.open(
+      factory: databaseFactoryFfiNoIsolate,
+      databasePath: inMemoryDatabasePath,
+    );
+    state = AppState(store);
+    await state.load();
+  });
+  tearDown(() async {
+    state.dispose();
+    await store.close();
+  });
+
+  ReboundApi api(Object? Function(String path, http.Request request) respond) {
+    final api = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      client: MockClient((request) async {
+        final body = respond(
+          request.url.path.replaceFirst('/api/v1', ''),
+          request,
+        );
+        return body == null
+            ? http.Response('', 503)
+            : http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
+      }),
+    );
+    addTearDown(api.close);
+    return api;
+  }
+
+  Future<void> show(
+    WidgetTester tester,
+    Widget home, {
+    ReboundApi? service,
+    Size size = const Size(800, 3000),
+    Brightness brightness = Brightness.light,
+    double textScale = 1,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: state),
+          Provider.value(value: service ?? api((_, _) => null)),
+        ],
+        child: MaterialApp(
+          key: UniqueKey(),
+          theme: reboundTheme(brightness),
+          home: home,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  const profileTab = Scaffold(body: ProfileScreen(embedded: true));
+  final avoidField = find.byKey(const Key('avoid-input'));
+
+  testWidgets('profile changes are stored as they are made', (tester) async {
+    await show(tester, profileTab);
+    await tester.tap(find.widgetWithText(ActionChip, 'Fragrance'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Dry'));
+    await tester.tap(find.widgetWithText(FilterChip, 'Texture'));
+    await tester.tap(find.widgetWithText(FilterChip, 'Hydration'));
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    // Names can be pasted together, with commas inside a name left alone.
+    await tester.enterText(avoidField, 'Retinol, 1,2-Hexanediol, fragrance');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    final stored = await store.profile();
+    expect(stored.skinType, 'dry');
+    expect(stored.goals, ['hydration', 'texture']);
+    expect(stored.observations.single['value'], 'frequent');
+    expect(stored.avoidIngredients, ['Fragrance', 'Retinol', '1,2-Hexanediol']);
+    expect(find.widgetWithText(ActionChip, 'Fragrance'), findsNothing);
+
+    await tester.tap(find.byTooltip('Stop avoiding Fragrance'));
+    await tester.pumpAndSettle();
+    expect(
+      (await store.profile()).avoidIngredients,
+      isNot(contains('Fragrance')),
+    );
+  });
+
+  testWidgets('names the API cannot accept are refused and left to correct', (
+    tester,
+  ) async {
+    await show(tester, profileTab);
+    for (final invalid in [
+      List.generate(41, (index) => 'Ingredient $index').join('\n'),
+      'A' * 101,
+    ]) {
+      await tester.enterText(avoidField, invalid);
+      await tester.tap(find.byTooltip('Add'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('You can list up to 40'), findsOne);
+      expect(state.profile.avoidIngredients, isEmpty);
+      expect(tester.widget<TextField>(avoidField).controller!.text, isNotEmpty);
+    }
+  });
+
+  testWidgets('names are suggested for the latest text only', (tester) async {
+    final queries = <String>[];
+    await show(
+      tester,
+      profileTab,
+      service: api((path, request) {
+        final typed = request.url.queryParameters['query']!;
+        queries.add(typed);
+        return typed == 'gone' ? null : ['${typed}ol'];
+      }),
+    );
+    await tester.enterText(avoidField, 'reti');
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.enterText(avoidField, 'retin');
+    await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    expect(queries, ['retin']);
+    await tester.tap(find.widgetWithText(ActionChip, 'retinol'));
+    await tester.pumpAndSettle();
+    expect(state.profile.avoidIngredients, ['retinol']);
+    expect(tester.widget<TextField>(avoidField).controller!.text, isEmpty);
+
+    // Without suggestions, a name can still be added as typed.
+    await tester.enterText(avoidField, 'gone');
+    await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    expect(find.byType(SnackBar), findsNothing);
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    expect(state.profile.avoidIngredients, ['retinol', 'gone']);
+  });
+
+  testWidgets('deleting everything asks first', (tester) async {
+    await state.updateProfile(const SkinProfile(skinType: 'dry'));
+    await state.save(AssessmentResult(assessed('one', ['Water'])));
+    await show(tester, profileTab);
+    final delete = find.text('Delete my profile and saved products');
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep'));
+    await tester.pumpAndSettle();
+    expect(state.saved, hasLength(1));
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(state.saved, isEmpty);
+    expect((await store.profile()).skinType, 'unknown');
+  });
+
+  testWidgets('tapping an ingredient avoids it and checks the label again', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      ResultScreen(
+        result: AssessmentResult(assessed('one', ['Water', 'Retinol'])),
+      ),
+      service: api((path, request) {
+        expect(path, '/assessments');
+        final body = jsonDecode(request.body) as Map;
+        expect(body['profile']['avoidIngredients'], ['Retinol']);
+        return assessed('two', ['Water', 'Retinol'], avoided: ['Retinol']);
+      }),
+    );
+    expect(find.text('Nothing you avoid is listed'), findsOne);
+    await tester.tap(find.text('Retinol'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Avoid it'));
+    await tester.pumpAndSettle();
+    expect(find.text('Has an ingredient you avoid'), findsOne);
+    expect(find.text('You avoid this'), findsOne);
+    expect(state.profile.avoidIngredients, ['Retinol']);
+  });
+
+  testWidgets('a failed check keeps the result that is shown', (tester) async {
+    await show(
+      tester,
+      ResultScreen(
+        result: AssessmentResult(assessed('one', ['Water'])),
+        saved: true,
+      ),
+    );
+    await tester.tap(find.text('Check again with my current profile'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('isn\'t available right now'), findsOne);
+    expect(find.text('Nothing you avoid is listed'), findsOne);
+    expect(find.text('Save changes'), findsNothing);
+  });
+
+  testWidgets('a photographed label is named once and saved once', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      ResultScreen(
+        result: AssessmentResult(
+          assessed('one', ['Water'], name: 'Your product'),
+        ),
+        draft: const {'labelName': '', 'ingredientsText': 'Water'},
+      ),
+      service: api(
+        (path, _) => {
+          'status': 'available',
+          'assessmentId': 'one',
+          'explanationId': 'explained',
+          'summary': 'Water is water.',
+        },
+      ),
+    );
+    await tester.tap(find.text('Save this result'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), ' Night cream ');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(state.saved.single.name, 'Night cream');
+
+    // The explanation changes the result, but it is still the same product.
+    await tester.tap(find.text('Explain the ingredients'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(state.saved.single.name, 'Night cream');
+    expect(state.saved.single.explanation?['summary'], 'Water is water.');
+  });
+
+  testWidgets('claims are grouped by ingredient with only their sources', (
+    tester,
+  ) async {
+    Json claim(String ingredient, String text, String source) => {
+      'ingredient': ingredient,
+      'text': text,
+      'sourceIds': [source],
+    };
+    await show(
+      tester,
+      ResultScreen(
+        result: AssessmentResult({
+          ...assessed('one', ['Retinol', 'Glycerin']),
+          'explanation': {
+            'status': 'available',
+            'summary': 'Two ingredients.',
+            'claims': [
+              claim('Retinol', 'Retinol fact one.', 'a'),
+              claim('Glycerin', 'Glycerin fact.', 'b'),
+              claim('Retinol', 'Retinol fact two.', 'a'),
+            ],
+            'uncovered': ['Mica'],
+            'sources': [
+              for (final id in ['a', 'b'])
+                {
+                  'id': id,
+                  'title': 'Study $id',
+                  'url': 'https://example.test/$id',
+                  'excerpt': 'Text $id',
+                },
+            ],
+          },
+        }),
+      ),
+    );
+    // Once as a heading over its facts, and once in the ingredient list.
+    expect(find.text('Retinol'), findsNWidgets(2));
+    expect(find.textContaining('nothing reliable yet for Mica'), findsOne);
+    await tester.tap(find.text('1 source').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Study a'), findsOne);
+    expect(find.text('Study b'), findsNothing);
+  });
+
+  testWidgets('a long label shows what needs attention before it is opened', (
+    tester,
+  ) async {
+    final names = [for (var i = 1; i <= 30; i++) 'Name $i'];
+    await show(
+      tester,
+      ResultScreen(
+        result: AssessmentResult(assessed('one', names, avoided: ['Name 27'])),
+      ),
+    );
+    expect(find.text('Name 27'), findsOne);
+    expect(find.text('Name 26'), findsNothing);
+    await tester.tap(find.text('Show all 30'));
+    await tester.pumpAndSettle();
+    expect(find.text('Name 26'), findsOne);
+  });
+
+  Future<void> openShelf(WidgetTester tester) async {
+    await tester.pumpWidget(
+      ReboundApp(state: state, api: api((_, _) => <Object>[])),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Saved'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a removed product can be put back where it was', (tester) async {
+    for (final id in ['one', 'two', 'three']) {
+      await state.save(AssessmentResult(assessed(id, ['Water'], name: id)));
+    }
+    final order = [for (final result in state.saved) result.id];
+    await openShelf(tester);
+    await tester.tap(find.byTooltip('Remove two'));
+    await tester.pumpAndSettle();
+    expect(state.saved, hasLength(2));
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect([for (final result in state.saved) result.id], order);
+  });
+
+  testWidgets('two saved products are compared by ingredient identity', (
+    tester,
+  ) async {
+    final cream = assessed('one', ['Aqua', 'Retinol'], name: 'Cream');
+    (cream['formula']['ingredients'] as List).first['ingredientId'] = 'water';
+    await state.save(AssessmentResult(cream));
+    await state.save(
+      AssessmentResult(assessed('two', ['Water', 'Mica'], name: 'Serum')),
+    );
+    await openShelf(tester);
+    await tester.tap(find.text('Compare two products'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cream'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Serum'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CompareScreen), findsOne);
+    expect(find.text('Aqua'), findsOne);
+    expect(find.text('Only in Cream'), findsOne);
+    expect(find.text('Retinol'), findsOne);
+    expect(find.text('Mica'), findsOne);
+    expect(find.textContaining('check it again'), findsNothing);
+  });
+
+  test('every tone is readable in both themes', () {
+    double contrast(Color a, Color b) {
+      final [dark, light] = [a.computeLuminance(), b.computeLuminance()]
+        ..sort();
+      return (light + 0.05) / (dark + 0.05);
+    }
+
+    for (final brightness in Brightness.values) {
+      final theme = reboundTheme(brightness);
+      final tones = theme.extension<ReboundTones>()!;
+      for (final tone in [
+        tones.avoid,
+        tones.check,
+        tones.clear,
+        tones.neutral,
+      ]) {
+        expect(contrast(tone.text, tone.surface), greaterThan(4.5));
+      }
+      for (final surface in [
+        theme.scaffoldBackgroundColor,
+        theme.cardTheme.color!,
+      ]) {
+        expect(contrast(tones.mutedText, surface), greaterThan(4.5));
+        expect(contrast(tones.avoid.text, surface), greaterThan(4.5));
+        expect(contrast(tones.check.text, surface), greaterThan(4.5));
+        expect(contrast(theme.colorScheme.primary, surface), greaterThan(4.5));
+      }
+    }
+  });
+
+  final long = AssessmentResult(
+    assessed(
+      'one',
+      ['Water', 'Acrylates/C10-30 Alkyl Acrylate Crosspolymer', 'Fragrance'],
+      avoided: ['Fragrance'],
+    ),
+  );
+  final screens = <String, Widget>{
+    'formula': const FormulaScreen(),
+    'result': ResultScreen(result: long),
+    'saved result': ResultScreen(result: long, saved: true),
+    'compare': CompareScreen(results: [long, long]),
+    'profile': const ProfileScreen(),
+    'about': const AboutScreen(),
+  };
+  for (final MapEntry(key: name, value: screen) in screens.entries) {
+    testWidgets('$name fits a small phone with double-size text', (
+      tester,
+    ) async {
+      for (final brightness in Brightness.values) {
+        await show(
+          tester,
+          screen,
+          size: const Size(320, 6000),
+          brightness: brightness,
+          textScale: 2,
+        );
+        expect(tester.takeException(), isNull);
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      }
+    });
+  }
+}

@@ -29,26 +29,26 @@ class _ResultScreenState extends State<ResultScreen> {
   late AssessmentResult result = AssessmentResult(
     Json.from(widget.result.data),
   );
+  late bool saved = widget.saved;
+
+  /// Whether this result differs from the saved one.
+  bool changed = false;
+  bool renamed = false;
   bool busy = false;
   bool aiBusy = false;
   int generation = 0;
-  String? error;
   String? aiError;
 
   @override
   void initState() {
     super.initState();
-    if (widget.requestAi) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          if (widget.saved) {
-            refresh(requestExplanation: true);
-          } else {
-            explain();
-          }
-        }
-      });
-    }
+    // A saved result keeps its place on the shelf whatever changes in it.
+    if (saved) result.data['snapshotId'] = result.id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      fetchEvidence();
+      if (widget.requestAi) explain();
+    });
   }
 
   Json currentDraft() {
@@ -84,9 +84,11 @@ class _ResultScreenState extends State<ResultScreen> {
           assessmentId == result.coreId &&
           explanation['assessmentId'] == assessmentId) {
         setState(() {
-          result.data['explanation'] = explanation;
           if (explanation['status'] == 'unavailable') {
             aiError = explanation['summary'] as String;
+          } else {
+            result.data['explanation'] = explanation;
+            changed = true;
           }
         });
       }
@@ -101,218 +103,308 @@ class _ResultScreenState extends State<ResultScreen> {
     }
   }
 
+  /// Checks the same label again with the current profile and data.
   Future<void> refresh({bool requestExplanation = false}) async {
     generation++;
-    final previouslyExplained = result.explanation != null || widget.requestAi;
+    final explained = result.explanation != null || aiBusy;
     setState(() {
       busy = true;
       aiBusy = false;
-      error = null;
+      aiError = null;
     });
     try {
       final updated = await context.read<ReboundApi>().assess(
         currentDraft(),
         context.read<AppState>().profile,
       );
-      if (mounted) setState(() => result = updated);
-    } catch (e) {
-      if (mounted) setState(() => error = '$e');
-    } finally {
-      if (mounted) {
-        setState(() => busy = false);
-        if ((previouslyExplained || requestExplanation) && error == null) {
-          explain();
-        }
+      if (!mounted) return;
+      if (result.data['snapshotId'] case final String id) {
+        updated.data['snapshotId'] = id;
       }
+      setState(() {
+        result = updated;
+        changed = true;
+      });
+      fetchEvidence();
+      if (explained || requestExplanation) explain();
+    } catch (e) {
+      if (mounted) showMessage(context, '$e');
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
+
+  /// A saved result can predate the current profile, so it is updated first.
+  void requestExplanation() =>
+      widget.saved ? refresh(requestExplanation: true) : explain();
 
   Future<void> personalize() async {
-    final saved = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(builder: (_) => const ProfileScreen()),
-    );
-    if (saved == true && mounted) await refresh();
-  }
-
-  Future<void> save() async {
     final state = context.read<AppState>();
-    final api = context.read<ReboundApi>();
-    try {
-      final cached = result.evidenceDetails;
-      final ids = {
-        for (final item in [...result.findings, ...result.goals])
-          ...List<String>.from(item['evidenceIds'] ?? []),
-      };
-      final details = <String, dynamic>{};
-      for (final id in ids) {
-        try {
-          details[id] = await api.evidence(id);
-        } catch (_) {
-          // Preserve the result during outages. Previously fetched details remain.
-          if (cached[id] is Map) details[id] = cached[id];
-        }
-      }
-      result.data['evidenceDetails'] = details;
-      await state.save(result);
-      if (mounted) showMessage(context, 'Assessment saved on this device.');
-    } catch (_) {
-      if (mounted) {
-        setState(() => error = 'Could not save this assessment. Please retry.');
-      }
-    }
+    final before = state.profile;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+    );
+    if (mounted && !identical(before, state.profile)) await refresh();
   }
 
-  Future<void> showEvidence(String id) async {
-    try {
-      final details = result.evidenceDetails;
-      final data = Json.from(
-        details[id] as Map? ?? await context.read<ReboundApi>().evidence(id),
-      );
-      result.data['evidenceDetails'] = {...details, id: data};
-      if (!mounted) return;
-      await showSourceSheet(
-        context,
-        title: data['title'] as String,
-        details: [
-          data['summary'] as String,
-          'Applicability: ${(data['applicability'] as Map).values.join(' · ')}',
-          data['reviewedBy'] == null
-              ? 'Reference material; not a reviewed scoring rule.'
-              : 'Reviewed by ${data['reviewedBy']}',
-        ],
-        onOpen: () => open(data['url'] as String?),
-      );
-    } catch (e) {
-      if (mounted) setState(() => error = '$e');
-    }
-  }
-
-  Future<void> showAiSource(Json source) => showSourceSheet(
-    context,
-    title: source['title'] as String,
-    details: [
-      source['excerpt'] as String,
-      'Retrieved ${source['retrievedAt']} · Web source; AI explanation is not human-reviewed.',
-    ],
-    onOpen: () => open(source['url'] as String?),
-  );
-
-  Future<void> open(String? url) async {
-    if (!await openSource(url) && mounted) {
-      setState(() => error = 'Could not open the source.');
-    }
-  }
-
-  Future<void> confirmAndExplain() async {
-    final approved = await showDialog<bool>(
+  Future<void> avoid(String name) async {
+    final yes = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Generate an AI explanation?'),
+      builder: (context) => AlertDialog(
+        title: Text('Avoid $name?'),
         content: const Text(
-          'Rebound will search trusted sources using ingredient names. DeepSeek will receive this formula and your current skin profile to write a personal explanation.',
+          'We\'ll tell you whenever a label lists it. You can change this under “Your skin”.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
+            onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Continue'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Avoid it'),
           ),
         ],
       ),
     );
-    if (approved == true && mounted) {
-      if (widget.saved) {
-        await refresh(requestExplanation: true);
-      } else {
-        explain();
+    if (yes != true || !mounted) return;
+    final state = context.read<AppState>();
+    final updated = state.profile.avoiding([name]);
+    if (updated == null) {
+      showMessage(context, 'Your list of avoided ingredients is full.');
+      return;
+    }
+    try {
+      await state.updateProfile(updated);
+      if (mounted) await refresh();
+    } catch (_) {
+      if (mounted) {
+        showMessage(context, 'That change couldn\'t be saved. Try again.');
       }
+    }
+  }
+
+  /// Asks for a name; null when the user cancels or leaves it empty.
+  Future<String?> askName({String current = ''}) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _NameDialog(current: current),
+    );
+    return name == null || name.isEmpty ? null : name;
+  }
+
+  Future<void> rename() async {
+    final name = await askName(current: result.name);
+    if (name == null || name == result.name || !mounted) return;
+    setState(() {
+      result.data['formula'] = {...result.formula, 'name': name};
+      renamed = changed = true;
+    });
+  }
+
+  Future<void> save() async {
+    // A photographed label has no name, and would be hard to find again.
+    if (!saved && widget.draft?['labelName'] == '' && !renamed) {
+      final name = await askName();
+      if (!mounted) return;
+      if (name != null) {
+        result.data['formula'] = {...result.formula, 'name': name};
+      }
+    }
+    result.data['snapshotId'] = result.id;
+    try {
+      await context.read<AppState>().save(result);
+      if (!mounted) return;
+      setState(() {
+        saved = true;
+        changed = false;
+      });
+      showMessage(context, 'Saved on this phone.');
+    } catch (_) {
+      if (mounted) {
+        showMessage(context, 'This couldn\'t be saved. Try again.');
+      }
+    }
+  }
+
+  /// Loads the sources behind this result so that they can be read offline.
+  Future<void> fetchEvidence() async {
+    final api = context.read<ReboundApi>();
+    final target = result;
+    final ids = {
+      for (final item in [...target.findings, ...target.goals])
+        ...List<String>.from(item['evidenceIds'] ?? []),
+    }.difference(target.evidenceDetails.keys.toSet());
+    for (final id in ids) {
+      try {
+        final evidence = await api.evidence(id);
+        target.data['evidenceDetails'] = {
+          ...target.evidenceDetails,
+          id: evidence,
+        };
+      } on ApiFailure {
+        // The result is useful without it, and opening it tries again.
+      }
+    }
+    if (mounted && ids.isNotEmpty) setState(() {});
+  }
+
+  Future<void> showEvidence(List<String> ids) async {
+    if (!ids.every(result.evidenceDetails.containsKey)) await fetchEvidence();
+    if (!mounted) return;
+    final found = [
+      for (final id in ids)
+        if (result.evidenceDetails[id] case final Map evidence)
+          <String, dynamic>{
+            'title': evidence['title'],
+            'url': evidence['url'],
+            'excerpt': evidence['summary'],
+          },
+    ];
+    if (found.isEmpty) {
+      showMessage(context, 'This source couldn\'t be loaded. Try again.');
+    } else {
+      await showSources(context, found);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final explanation = result.explanation;
-    final explained =
-        explanation != null && explanation['status'] != 'unavailable';
     final textTheme = Theme.of(context).textTheme;
+    final explanation = result.explanation;
+    final checked = formatDate(result.data['assessedAt']);
+    final scoredGoals = result.goals.where((goal) => goal['score'] != null);
     return Scaffold(
-      appBar: AppBar(title: const Text('Your assessment')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            if (result.brand.isNotEmpty)
-              Text(result.brand.toUpperCase(), style: textTheme.labelLarge),
-            const SizedBox(height: 6),
-            Text(result.name, style: textTheme.headlineSmall),
-            const SizedBox(height: 20),
-            SuitabilityCard(result: result),
-            const SizedBox(height: 12),
-            if (explained)
-              ExplanationCard(
-                explanation: explanation,
-                onOpenSource: showAiSource,
-              ),
-            if (aiBusy) const ExplanationProgressCard(),
-            if (!aiBusy && !explained)
-              OutlinedButton(
-                onPressed: busy ? null : confirmAndExplain,
-                child: const Text('Generate AI explanation'),
-              ),
-            if (aiError != null) ErrorText(aiError!),
-            if (result.goals.isEmpty)
-              OutlinedButton.icon(
-                onPressed: busy ? null : personalize,
-                icon: const Icon(Icons.person_outline),
-                label: const Text('Add your skin goals'),
-              ),
-            const SizedBox(height: 16),
-            Text('Findings to review', style: textTheme.titleLarge),
-            const SizedBox(height: 12),
-            for (final finding in result.findings)
-              FindingCard(finding: finding, onOpenEvidence: showEvidence),
-            if (result.goals.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text('Your goals', style: textTheme.titleLarge),
-              const SizedBox(height: 12),
-              for (final goal in result.goals)
-                GoalCard(goal: goal, onOpenEvidence: showEvidence),
-            ],
-            const SizedBox(height: 16),
-            DeclarationCard(formula: result.formula),
-            ProvenanceCard(result: result, onOpenSource: open),
-            if (widget.saved)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  'Saved snapshot. Your current profile or the available evidence may have changed.',
+      appBar: AppBar(title: const Text('Your result')),
+      bottomNavigationBar: saved && !changed
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: FilledButton.icon(
+                  onPressed: busy ? null : save,
+                  icon: const Icon(Icons.bookmark_border),
+                  label: Text(saved ? 'Save changes' : 'Save this result'),
                 ),
               ),
-            if (error != null) ErrorText(error!),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: busy ? null : save,
-              icon: const Icon(Icons.bookmark_border),
-              label: const Text('Save assessment'),
             ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            if (result.brand.isNotEmpty) Hint(result.brand),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(result.name, style: textTheme.headlineSmall),
+                ),
+                if (result.formula['formulaId'] == null)
+                  IconButton(
+                    tooltip: 'Change the name',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: busy ? null : rename,
+                  ),
+              ],
+            ),
+            if (saved && !changed && checked != null) ...[
+              const SizedBox(height: 4),
+              Hint('Saved · checked $checked'),
+            ],
+            const SizedBox(height: 16),
+            if (busy)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 16),
+                child: Working('Checking again…'),
+              ),
+            VerdictCard(
+              result: result,
+              onAddAvoided: busy ? null : personalize,
+            ),
+            const Heading('What the ingredients do'),
+            if (explanation != null && explanation['status'] != 'unavailable')
+              ExplanationCard(explanation: explanation)
+            else if (aiBusy)
+              const SectionCard(
+                children: [
+                  Working(
+                    'Reading trusted sources and writing. This can take up to a minute.',
+                  ),
+                ],
+              )
+            else
+              ExplanationOffer(
+                error: aiError,
+                onRequest: busy ? null : requestExplanation,
+              ),
+            if (scoredGoals.isNotEmpty) ...[
+              const Heading('Your goals'),
+              for (final goal in scoredGoals)
+                GoalCard(goal: goal, onShowEvidence: showEvidence),
+            ],
+            Heading(
+              'All ${count(result.ingredients.length, 'ingredient')}',
+              hint: 'In the order of the label. Tap one to avoid it.',
+            ),
+            IngredientList(result: result, onAvoid: busy ? null : avoid),
             const SizedBox(height: 8),
+            AboutResultCard(result: result, onShowEvidence: showEvidence),
+            const SizedBox(height: 12),
             OutlinedButton(
               onPressed: busy ? null : personalize,
-              child: const Text('Update profile and reassess'),
+              child: const Text('Change my skin profile'),
             ),
-            TextButton(
-              onPressed: busy ? null : refresh,
-              child: Text(
-                busy ? 'Updating…' : 'Reassess with current evidence',
+            if (widget.saved) ...[
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: busy ? null : refresh,
+                child: const Text('Check again with my current profile'),
               ),
-            ),
+            ],
           ],
         ),
       ),
     );
   }
+}
+
+class _NameDialog extends StatefulWidget {
+  final String current;
+  const _NameDialog({required this.current});
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final controller = TextEditingController(text: widget.current);
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  void submit() => Navigator.pop(context, controller.text.trim());
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Name this product'),
+    content: TextField(
+      controller: controller,
+      autofocus: true,
+      maxLength: 200,
+      textCapitalization: TextCapitalization.words,
+      onSubmitted: (_) => submit(),
+      decoration: const InputDecoration(
+        labelText: 'Product name',
+        counterText: '',
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(widget.current.isEmpty ? 'Skip' : 'Cancel'),
+      ),
+      FilledButton(onPressed: submit, child: const Text('Save')),
+    ],
+  );
 }

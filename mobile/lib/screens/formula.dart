@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 import '../api.dart';
 import '../app_state.dart';
 import '../label_text.dart';
 import '../models.dart';
+import '../theme.dart';
 import '../widgets.dart';
 import 'result.dart';
 
+enum _Task { photo, names, assess }
+
+/// Collects an ingredient list and has the user confirm it before it is used.
 class FormulaScreen extends StatefulWidget {
   final Json? candidate;
   const FormulaScreen({super.key, this.candidate});
@@ -17,40 +21,32 @@ class FormulaScreen extends StatefulWidget {
 }
 
 class _FormulaScreenState extends State<FormulaScreen> {
-  late final TextEditingController ingredients;
-  late final TextEditingController labelName;
-  late String category;
-  late String useType;
+  late final ingredients = TextEditingController(
+    text: widget.candidate?['ingredientsText'] as String? ?? '',
+  );
+  late String category = widget.candidate?['category'] as String? ?? 'unknown';
+  late String useType = widget.candidate?['useType'] as String? ?? 'unknown';
   bool confirmed = false;
+  bool fromPhoto = false;
   bool useAi = false;
-  bool busy = false;
+  _Task? task;
   int draftRevision = 0;
   String? error;
   Json? resolved;
   Json? identity;
-  @override
-  void initState() {
-    super.initState();
-    ingredients = TextEditingController(
-      text: widget.candidate?['ingredientsText'] as String? ?? '',
-    );
-    labelName = TextEditingController(
-      text: widget.candidate?['name'] as String? ?? '',
-    );
-    category = widget.candidate?['category'] as String? ?? 'unknown';
-    useType = widget.candidate?['useType'] as String? ?? 'unknown';
-  }
+
+  bool get busy => task != null;
+  bool get empty => ingredients.text.trim().isEmpty;
 
   @override
   void dispose() {
     ingredients.dispose();
-    labelName.dispose();
     super.dispose();
   }
 
   Json draft() => {
     'formulaId': widget.candidate?['id'],
-    'labelName': labelName.text.trim(),
+    'labelName': widget.candidate?['name'] as String? ?? '',
     'ingredientsText': ingredients.text.trim(),
     'category': category,
     'useType': useType,
@@ -66,10 +62,14 @@ class _FormulaScreenState extends State<FormulaScreen> {
     draftRevision++;
   }
 
-  /// Runs one action at a time and shows [failure], or the error itself.
-  Future<void> run(Future<void> Function() action, {String? failure}) async {
+  /// Runs one task at a time and shows [failure], or the error itself.
+  Future<void> run(
+    _Task next,
+    Future<void> Function() action, {
+    String? failure,
+  }) async {
     setState(() {
-      busy = true;
+      task = next;
       error = null;
     });
     try {
@@ -77,13 +77,14 @@ class _FormulaScreenState extends State<FormulaScreen> {
     } catch (e) {
       if (mounted) setState(() => error = failure ?? '$e');
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) setState(() => task = null);
     }
   }
 
   Future<void> photo(ImageSource source) => run(
+    _Task.photo,
     failure:
-        'Could not read the photo. Check camera/photo permissions, try again, or enter the ingredients.',
+        'We couldn\'t read that photo. Check that Rebound may use the camera and photos, or type the ingredients.',
     () async {
       final image = await ImagePicker().pickImage(
         source: source,
@@ -101,12 +102,14 @@ class _FormulaScreenState extends State<FormulaScreen> {
           recognized.blocks.map((block) => block.text),
         );
         setState(() {
-          ingredients.text = label;
-          invalidateDraft();
           if (label.trim().isEmpty) {
             error =
-                'No readable text found. Try a clearer photo or enter the label manually.';
+                'We couldn\'t find any text in that photo. Try again closer, in good light, with the label flat.';
+            return;
           }
+          ingredients.text = label;
+          fromPhoto = true;
+          invalidateDraft();
         });
       } finally {
         await recognizer.close();
@@ -114,26 +117,27 @@ class _FormulaScreenState extends State<FormulaScreen> {
     },
   );
 
-  Future<void> identify() => run(() async {
+  Future<void> checkNames() => run(_Task.names, () async {
     final requestRevision = draftRevision;
     bool current() => mounted && requestRevision == draftRevision;
     final api = context.read<ReboundApi>();
     final result = await api.resolve(draft());
     if (!current()) return;
     setState(() => resolved = result);
-    if (!useAi) return;
+    if (!useAi || (result['unresolved'] as List).isEmpty) return;
     final suggestions = await api.identify(draft());
     if (current()) setState(() => identity = suggestions);
   });
 
-  Future<void> assess() => run(() async {
+  Future<void> assess() => run(_Task.assess, () async {
     final submitted = draft();
     final profile = context.read<AppState>().profile;
     final result = await context.read<ReboundApi>().assess(submitted, profile);
     if (!mounted) return;
+    setState(() => task = null);
     await Navigator.push(
       context,
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => ResultScreen(
           result: result,
           draft: submitted,
@@ -144,19 +148,7 @@ class _FormulaScreenState extends State<FormulaScreen> {
     );
   });
 
-  Json? sourceFor(Json suggestion) {
-    final cited = suggestion['sourceIds'] as List;
-    return List<Json>.from(
-      identity!['sources'] as List,
-    ).where((source) => cited.contains(source['id'])).firstOrNull;
-  }
-
-  Future<void> reviewSource(Json source) async {
-    if (!await openSource(source['url'] as String?) && mounted) {
-      setState(() => error = 'Could not open the source.');
-    }
-  }
-
+  /// Replaces only the suggested entry, even if its text occurs elsewhere.
   void applySuggestion(Json suggestion) {
     if (resolved == null) return;
     final index = suggestion['tokenIndex'] as int;
@@ -182,201 +174,225 @@ class _FormulaScreenState extends State<FormulaScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Confirm the ingredient label')),
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            widget.candidate?['name'] as String? ?? 'Start with the label',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Photograph the English / INCI ingredient panel, or paste its text. Remove headings and directions. Check every ingredient before continuing.',
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed: busy ? null : () => photo(ImageSource.camera),
-                icon: const Icon(Icons.camera_alt_outlined),
-                label: const Text('Take photo'),
-              ),
-              OutlinedButton.icon(
-                onPressed: busy ? null : () => photo(ImageSource.gallery),
-                icon: const Icon(Icons.photo_outlined),
-                label: const Text('Choose photo'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (widget.candidate == null) ...[
-            TextField(
-              controller: labelName,
-              enabled: !busy,
-              maxLength: 200,
-              onChanged: (_) => draftRevision++,
-              decoration: const InputDecoration(
-                labelText: 'Product name (optional)',
-                helperText: 'Give this label a name for your saved shelf.',
-              ),
+  Widget build(BuildContext context) {
+    final candidate = widget.candidate;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Check a product')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            Text(
+              candidate?['name'] as String? ?? 'Add the ingredient list',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              candidate == null
+                  ? 'Photograph the list on the package, or paste it. You can fix anything the camera misreads.'
+                  : 'Recipes change, so compare this list with the one on your package.',
             ),
             const SizedBox(height: 16),
-          ],
-          TextField(
-            key: const Key('ingredient-input'),
-            enabled: !busy,
-            controller: ingredients,
-            minLines: 5,
-            maxLines: 12,
-            maxLength: 12000,
-            decoration: const InputDecoration(
-              labelText: 'Complete ingredient declaration',
-              alignLabelWithHint: true,
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: busy ? null : () => photo(ImageSource.camera),
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: const Text('Take photo'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: busy ? null : () => photo(ImageSource.gallery),
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: const Text('My photos'),
+                  ),
+                ),
+              ],
             ),
-            onChanged: (_) => setState(invalidateDraft),
-          ),
-          LabelDropdown(
-            label: 'Product category',
-            options: categoryLabels,
-            value: category,
-            onChanged: busy
-                ? null
-                : (value) => setState(() {
-                    category = value;
-                    invalidateDraft();
-                  }),
-          ),
-          const SizedBox(height: 16),
-          LabelDropdown(
-            label: 'How is it used?',
-            options: useTypeLabels,
-            value: useType,
-            onChanged: busy
-                ? null
-                : (value) => setState(() {
-                    useType = value;
-                    invalidateDraft();
-                  }),
-          ),
-          const SizedBox(height: 16),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            value: useAi,
-            onChanged: busy
-                ? null
-                : (value) => setState(() {
-                    useAi = value ?? false;
-                    identity = null;
-                  }),
-            title: const Text('Add an AI explanation'),
-            subtitle: const Text(
-              'Rebound sends ingredient text to trusted-source search. DeepSeek receives the ingredient information and your skin profile to write the explanation.',
+            const SizedBox(height: 16),
+            if (task == _Task.photo)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 16),
+                child: Working('Reading the photo…'),
+              ),
+            TextField(
+              key: const Key('ingredient-input'),
+              enabled: !busy,
+              controller: ingredients,
+              minLines: 5,
+              maxLines: 12,
+              maxLength: 12000,
+              inputFormatters: const [PastedLabelFormatter()],
+              decoration: InputDecoration(
+                labelText: 'Ingredients',
+                hintText: 'Water, Glycerin, Niacinamide…',
+                alignLabelWithHint: true,
+                counterText: '',
+                helperMaxLines: 3,
+                helperText: fromPhoto
+                    ? 'Cameras misread small print. Compare this with your package and remove anything that isn\'t an ingredient.'
+                    : null,
+              ),
+              onChanged: (_) => setState(invalidateDraft),
             ),
-            controlAffinity: ListTileControlAffinity.leading,
-          ),
-          OutlinedButton(
-            onPressed: busy || ingredients.text.trim().isEmpty
-                ? null
-                : identify,
-            child: const Text('Check ingredient names'),
-          ),
-          if (resolved != null)
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: busy || empty ? null : checkNames,
+                icon: const Icon(Icons.spellcheck),
+                label: const Text('Check the spelling'),
+              ),
+            ),
+            if (task == _Task.names)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Working('Checking the names…'),
+              ),
+            if (resolved case final resolved?)
+              _NamesCard(
+                unresolved: List<String>.from(resolved['unresolved'] as List),
+                identity: identity,
+                onAccept: applySuggestion,
+              ),
+            const Heading(
+              'About the product',
+              hint: 'Optional. It makes explanations more useful.',
+            ),
+            LabelDropdown(
+              label: 'Kind of product',
+              options: categoryLabels,
+              value: category,
+              onChanged: busy
+                  ? null
+                  : (value) => setState(() {
+                      category = value;
+                      invalidateDraft();
+                    }),
+            ),
+            const SizedBox(height: 12),
+            LabelDropdown(
+              label: 'How it is used',
+              options: useTypeLabels,
+              value: useType,
+              onChanged: busy
+                  ? null
+                  : (value) => setState(() {
+                      useType = value;
+                      invalidateDraft();
+                    }),
+            ),
+            const SizedBox(height: 20),
             Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  (resolved!['unresolved'] as List).isEmpty
-                      ? 'All listed names were identified. Please still confirm that the full label was captured.'
-                      : 'Names needing review: ${(resolved!['unresolved'] as List).join(', ')}. These will remain unknown until clarified.',
+              child: SwitchListTile(
+                contentPadding: const EdgeInsets.fromLTRB(18, 8, 12, 12),
+                value: useAi,
+                onChanged: busy
+                    ? null
+                    : (value) => setState(() {
+                        useAi = value;
+                        identity = null;
+                      }),
+                title: const Text('Explain the ingredients with AI'),
+                subtitle: const Text(aiDisclosure),
+              ),
+            ),
+            CheckboxListTile(
+              key: const Key('confirm-label'),
+              contentPadding: EdgeInsets.zero,
+              value: confirmed,
+              onChanged: busy || empty
+                  ? null
+                  : (value) => setState(() => confirmed = value ?? false),
+              title: const Text(
+                'This list matches the one on my package, from the first ingredient to the last.',
+              ),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+            if (error case final error?) ErrorText(error),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: busy || !confirmed || empty ? null : assess,
+              child: task == _Task.assess
+                  ? const Working('Checking…')
+                  : const Text('See my result'),
+            ),
+            if (!busy && !confirmed)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Hint(
+                  empty
+                      ? 'Add the ingredients to continue.'
+                      : 'Tick the box once you have compared the list.',
                 ),
               ),
-            ),
-          if (identity != null)
-            for (final suggestion in List<Json>.from(
-              identity!['suggestions'] as List,
-            ))
-              SuggestionCard(
-                suggestion: suggestion,
-                source: sourceFor(suggestion),
-                onAccept: () => applySuggestion(suggestion),
-                onReview: reviewSource,
-              ),
-          CheckboxListTile(
-            key: const Key('confirm-label'),
-            contentPadding: EdgeInsets.zero,
-            value: confirmed,
-            onChanged: busy
-                ? null
-                : (value) => setState(() => confirmed = value ?? false),
-            title: const Text(
-              'I checked this against the complete ingredient label on my product.',
-            ),
-            controlAffinity: ListTileControlAffinity.leading,
-          ),
-          if (error != null) ErrorText(error!),
-          FilledButton(
-            onPressed: busy || !confirmed || ingredients.text.trim().isEmpty
-                ? null
-                : assess,
-            child: busy
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('See assessment'),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Photos stay on this device. Rebound processes the confirmed text and profile for the assessment. Shared ingredient and formula research is cached; personal explanations stay on this device. DeepSeek handles personal explanation input under its own terms.',
-            style: TextStyle(fontSize: 12),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-/// A proposed correction. It changes the label only when the user accepts it.
-class SuggestionCard extends StatelessWidget {
-  final Json suggestion;
-  final Json? source;
-  final VoidCallback onAccept;
-  final ValueChanged<Json> onReview;
-  const SuggestionCard({
-    super.key,
-    required this.suggestion,
-    required this.source,
+/// Which names were recognized, and corrections the user may accept.
+class _NamesCard extends StatelessWidget {
+  final List<String> unresolved;
+  final Json? identity;
+  final ValueChanged<Json> onAccept;
+  const _NamesCard({
+    required this.unresolved,
+    required this.identity,
     required this.onAccept,
-    required this.onReview,
   });
+
   @override
-  Widget build(BuildContext context) => Card(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final tones = ReboundTones.of(context);
+    final known = unresolved.isEmpty;
+    final suggestions = List<Json>.from(
+      identity?['suggestions'] as List? ?? [],
+    );
+    final sources = List<Json>.from(identity?['sources'] as List? ?? []);
+    return SectionCard(
       children: [
-        ListTile(
-          title: Text(
-            'Could “${suggestion['raw']}” mean “${suggestion['proposedName']}”?',
-          ),
-          subtitle: Text(
-            source?['title'] as String? ?? 'Check the label before accepting.',
-          ),
-          isThreeLine: true,
-          onTap: onAccept,
-          trailing: const Icon(Icons.edit_outlined),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              known ? Icons.check_circle_outline : Icons.help_outline,
+              color: known ? tones.clear.text : tones.check.text,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                known
+                    ? 'We recognize every name.'
+                    : 'We don\'t recognize ${unresolved.join(', ')}. Check the spelling, or continue and we\'ll leave ${unresolved.length == 1 ? 'it' : 'them'} out.',
+              ),
+            ),
+          ],
         ),
-        if (source case final source?)
-          TextButton(
-            onPressed: () => onReview(source),
-            child: const Text('Review suggested source'),
+        for (final suggestion in suggestions) ...[
+          const Divider(height: 32),
+          Text(
+            'Did you mean “${suggestion['proposedName']}”?',
+            style: Theme.of(context).textTheme.titleMedium,
           ),
+          const SizedBox(height: 4),
+          Hint('Your list says “${suggestion['raw']}”.'),
+          SourcesButton(
+            ids: List<String>.from(suggestion['sourceIds'] as List),
+            sources: sources,
+          ),
+          const SizedBox(height: 4),
+          OutlinedButton(
+            onPressed: () => onAccept(suggestion),
+            child: const Text('Use this name'),
+          ),
+        ],
       ],
-    ),
-  );
+    );
+  }
 }

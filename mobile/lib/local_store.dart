@@ -64,8 +64,23 @@ class LocalStore {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<void> delete(String id) async {
+  /// Deletes a result and returns a way to put it back where it was.
+  Future<Future<void> Function()> delete(String id) async {
+    final rows = await db.query(
+      'saved_assessments',
+      where: 'id=?',
+      whereArgs: [id],
+    );
     await db.delete('saved_assessments', where: 'id=?', whereArgs: [id]);
+    return () async {
+      for (final row in rows) {
+        await db.insert(
+          'saved_assessments',
+          row,
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+    };
   }
 
   Future<void> clear() async {

@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import '../widgets.dart';
+
+/// What Rebound does, what it does with personal data, and its sources.
+class AboutScreen extends StatelessWidget {
+  const AboutScreen({super.key});
+
+  static const _glossary = 'http://data.europa.eu/eli/dec_impl/2022/677/oj';
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('How Rebound works')),
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        children: [
+          const Heading('What it checks'),
+          const SectionCard(
+            children: [
+              Text(
+                'Rebound reads an ingredient list, recognizes the names, and tells you if any of them is one you avoid.',
+              ),
+              SizedBox(height: 10),
+              Text(
+                'If you ask, it also explains what the ingredients are known for. AI writes these explanations from pages by health agencies and research libraries, and each one links to its sources. They can still be wrong.',
+              ),
+              SizedBox(height: 10),
+              Text(
+                'Rebound doesn\'t give medical advice and can\'t tell you how your skin will react. If you have an allergy or a skin condition, check the product itself and ask a doctor or pharmacist.',
+              ),
+            ],
+          ),
+          const Heading('Why there is no score'),
+          const SectionCard(
+            children: [
+              Text(
+                'We won\'t rate a product until scientists have reviewed how the rating is worked out. An ingredient list doesn\'t show amounts, so a number today would be a guess.',
+              ),
+            ],
+          ),
+          const Heading('Your privacy'),
+          const SectionCard(
+            children: [
+              _Point(
+                Icons.phone_iphone,
+                'Your skin profile, saved products and photos stay on this phone. You can delete the profile and saved products under “Your skin”.',
+              ),
+              _Point(
+                Icons.cloud_outlined,
+                'To check a label, its text and your skin profile are sent to Rebound. They are used for that check and not kept.',
+              ),
+              _Point(
+                Icons.auto_awesome_outlined,
+                'Only if you ask for an explanation: ingredient names go to a search service (Tavily), and the ingredients and your skin profile go to an AI service (DeepSeek), which handles them under its own terms.',
+              ),
+              _Point(
+                Icons.inventory_2_outlined,
+                'General ingredient research is kept to answer the next person faster. It never includes your profile or the product name.',
+              ),
+            ],
+          ),
+          const Heading('Where names come from'),
+          SectionCard(
+            children: [
+              const Text(
+                'Ingredient names come from the European Union\'s glossary of common ingredient names (© European Union, CC BY 4.0, adapted) and the US FDA\'s substance registry.',
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () => openPage(context, _glossary),
+                child: const Text('Open the EU glossary'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () =>
+                showLicensePage(context: context, applicationName: 'Rebound'),
+            child: const Text('Open-source licenses'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Point extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _Point(this.icon, this.text);
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 22, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(width: 14),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
+}

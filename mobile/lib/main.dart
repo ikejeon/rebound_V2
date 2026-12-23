@@ -23,6 +23,7 @@ Future<void> main() async {
     runApp(
       MaterialApp(
         theme: reboundTheme(),
+        darkTheme: reboundTheme(Brightness.dark),
         scrollBehavior: const ReboundScrollBehavior(),
         home: const Scaffold(
           body: SafeArea(
@@ -30,7 +31,8 @@ Future<void> main() async {
               padding: EdgeInsets.all(24),
               child: Center(
                 child: Text(
-                  'Rebound could not open its local data or service configuration. Restart the app; if this continues, contact the beta maintainer.',
+                  'Rebound couldn\'t start. Close the app and open it again. If that doesn\'t help, tell the person who invited you.',
+                  textAlign: TextAlign.center,
                 ),
               ),
             ),
@@ -55,6 +57,7 @@ class ReboundApp extends StatelessWidget {
       title: 'Rebound',
       debugShowCheckedModeBanner: false,
       theme: reboundTheme(),
+      darkTheme: reboundTheme(Brightness.dark),
       scrollBehavior: const ReboundScrollBehavior(),
       home: const HomeScreen(),
     ),

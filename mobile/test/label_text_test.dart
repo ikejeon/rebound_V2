@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rebound_v2/label_text.dart';
 
@@ -33,4 +34,35 @@ void main() {
     'Distributed by Example, NY',
   ], 'Water, Fragrance\nDistributed by Example, NY');
   joins('no recognized text gives no text', [], '');
+
+  test('names pasted together are separated, and their own commas kept', () {
+    expect(splitNames('Fragrance, 1,2-Hexanediol;\n Retinol\n\n'), [
+      'Fragrance',
+      '1,2-Hexanediol',
+      'Retinol',
+    ]);
+    expect(splitNames('  '), isEmpty);
+  });
+
+  test('a pasted label is tidied where it is pasted, and typing is not', () {
+    TextEditingValue value(String text, int start, [int? end]) =>
+        TextEditingValue(
+          text: text,
+          selection: TextSelection(
+            baseOffset: start,
+            extentOffset: end ?? start,
+          ),
+        );
+    const formatter = PastedLabelFormatter();
+    // Pastes over "x" between "Water, " and ", Silica".
+    final pasted = formatter.formatEditUpdate(
+      value('Water, x, Silica', 7, 8),
+      value('Water, Sodium\nHyaluronate, Mica, Silica', 31),
+    );
+    expect(pasted.text, 'Water, Sodium Hyaluronate, Mica, Silica');
+    expect(pasted.selection, const TextSelection.collapsed(offset: 31));
+
+    final typed = value('Water,\n', 7);
+    expect(formatter.formatEditUpdate(value('Water,', 6), typed), typed);
+  });
 }

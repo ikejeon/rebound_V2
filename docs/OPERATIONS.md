@@ -12,7 +12,7 @@ java -jar backend/target/rebound-v2-0.1.0.jar --rebound.pack=reviewed-data/ident
 
 Stop that process before rebuilding the same JAR. For deployment, use immutable container images so a running classloader never reads a replaced artifact.
 
-Configuration: `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD`, `PORT`, `REBOUND_PACK`, `ASSESSMENT_MODEL_VERSION`, `REQUESTS_PER_MINUTE`. Compose's `.env` controls `DB_PORT`, `API_PORT`, `DB_PASSWORD`, `ASSESSMENT_MODEL_VERSION`, `REQUESTS_PER_MINUTE`, and the beta and AI settings in `.env.example`. The deployment image includes the reviewed pack at `/data/bootstrap.json`.
+Configuration: `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD`, `PORT`, `REBOUND_PACK`, `ASSESSMENT_MODEL_VERSION`, `REQUESTS_PER_MINUTE`. Compose's `.env` controls `DB_PORT`, `API_PORT`, `DB_PASSWORD`, `ASSESSMENT_MODEL_VERSION`, `REQUESTS_PER_MINUTE`, and the beta and AI settings in `.env.example`. The deployment image includes the reviewed pack at `/data/identity.json`.
 
 For the private beta, set `REBOUND_ENVIRONMENT=production`, `BETA_AUTH_ENABLED=true`, `AI_ENABLED=true`, `DEEPSEEK_API_KEY`, and `TAVILY_API_KEY` at runtime. `AI_BUDGET_USD=50` is the UTC calendar-month spending limit for DeepSeek and Tavily; configure external provider billing caps too. Keep `AI_ENABLED=false` until the keys and monitoring are ready. Production fails startup if beta authentication is disabled or enabled AI lacks keys. The Render Blueprint supplies `RENDER_DATABASE_URL`; the application converts it to JDBC properties at startup without logging credentials.
 

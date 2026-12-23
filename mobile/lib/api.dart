@@ -62,18 +62,18 @@ class ReboundApi {
               .timeout(Duration(seconds: ai ? 70 : 15));
       if (response.statusCode == 401) {
         throw const ApiFailure(
-          'Enter a valid beta access key to continue.',
+          'This invitation key isn\'t active. Check it, or ask for a new one.',
           unauthorized: true,
         );
       }
       if (response.statusCode == 429) {
         throw const ApiFailure(
-          'Too many requests. Try again in a minute, or later if the beta AI budget is exhausted. Basic findings remain available.',
+          'Rebound is busy. Try again in a minute. If this keeps happening, explanations have reached today\'s limit, and label checks still work.',
         );
       }
       if (response.statusCode >= 500) {
         throw const ApiFailure(
-          'The assessment service is unavailable. Your saved results remain on this device.',
+          'Rebound isn\'t available right now. Your saved products are still on this phone.',
         );
       }
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -89,17 +89,23 @@ class ReboundApi {
       rethrow;
     } on TimeoutException {
       throw const ApiFailure(
-        'The request timed out. Check your connection and retry.',
+        'That took too long. Check your connection and try again.',
       );
     } on Exception {
       throw const ApiFailure(
-        'Could not reach Rebound. Check your connection. Saved results are available offline.',
+        'Rebound couldn\'t be reached. Check your connection. Saved products still open offline.',
       );
     }
   }
 
   Future<List<Json>> catalog() async =>
       List<Json>.from(await _request('/products'));
+
+  /// Ingredient names that match what the user has typed so far.
+  Future<List<String>> suggestIngredients(String typed) async =>
+      List<String>.from(
+        await _request('/ingredients?query=${Uri.encodeQueryComponent(typed)}'),
+      );
   Future<List<Json>> lookup(String barcode) async {
     final data = await _request(
       '/products/lookup?barcode=${Uri.encodeQueryComponent(barcode)}&market=US',

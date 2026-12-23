@@ -13,7 +13,6 @@ import 'package:rebound_v2/main.dart';
 import 'package:rebound_v2/models.dart';
 import 'package:rebound_v2/screens/home.dart';
 import 'package:rebound_v2/screens/lookup.dart';
-import 'package:rebound_v2/screens/profile.dart';
 import 'package:rebound_v2/screens/result.dart';
 import 'package:provider/provider.dart';
 
@@ -26,6 +25,7 @@ final fixture = <String, dynamic>{
   'modelVersion': 'pending-review-v1',
   'evidenceVersion': 'sources-v1',
   'formula': {
+    'formulaId': null,
     'name': 'Test formula',
     'brand': 'Test brand',
     'market': 'US',
@@ -53,11 +53,15 @@ final fixture = <String, dynamic>{
     {
       'kind': 'avoidance_conflict',
       'title': 'An ingredient you avoid is listed',
-      'detail': 'Fragrance conflicts with your saved preference.',
+      'detail': '“Fragrance” is on this label, and you asked to avoid it.',
       'evidenceIds': [],
     },
   ],
 };
+
+/// Like the API, which answers in UTF-8.
+http.Response reply(Object body) =>
+    http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -110,7 +114,7 @@ void main() {
           final body = jsonDecode(r.body) as Map;
           expect(body['profile']['skinType'], 'dry');
           expect(body.containsKey('userId'), false);
-          return http.Response(jsonEncode(fixture), 200);
+          return reply(fixture);
         }),
       );
       final result = await api.assess(
@@ -187,12 +191,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('A sourced personal explanation.'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Save assessment'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save assessment'));
+    await tester.tap(find.text('Save this result'));
     await tester.pumpAndSettle();
     expect(state.saved.single.id, 'explanation-one');
     expect(state.saved.single.explanation?['sources'], [source]);
@@ -208,7 +207,7 @@ void main() {
       baseUrl: 'https://example.test/api/v1',
       client: MockClient((request) async {
         if (request.url.path == '/api/v1/assessments') {
-          return http.Response(jsonEncode(fixture), 200);
+          return reply(fixture);
         }
         expect(request.url.path, '/api/v1/assessments/explanation');
         return http.Response(
@@ -239,18 +238,18 @@ void main() {
       ),
     );
     await tester.scrollUntilVisible(
-      find.text('Generate AI explanation'),
+      find.text('Explain the ingredients'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Generate AI explanation'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
+    await tester.tap(find.text('Explain the ingredients'));
     await tester.pumpAndSettle();
     expect(find.text('A new explanation.'), findsOneWidget);
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
     expect(state.saved.single.id, 'snapshot-one');
-    await state.remove(state.saved.single.id);
-    expect(state.saved, isEmpty);
+    expect(state.saved.single.explanation?['explanationId'], 'new-explanation');
+    expect(find.text('Save changes'), findsNothing);
     api.close();
   });
   testWidgets(
@@ -272,7 +271,7 @@ void main() {
             expect(body['profile']['skinType'], 'oily');
             final updated = Json.from(jsonDecode(jsonEncode(fixture)) as Map);
             updated['id'] = 'new-profile-assessment';
-            return http.Response(jsonEncode(updated), 200);
+            return reply(updated);
           }
           expect(request.url.path, '/api/v1/assessments/explanation');
           expect(body['assessment']['profile']['skinType'], 'oily');
@@ -304,13 +303,11 @@ void main() {
         ),
       );
       await tester.scrollUntilVisible(
-        find.text('Generate AI explanation'),
+        find.text('Explain the ingredients'),
         400,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.text('Generate AI explanation'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Continue'));
+      await tester.tap(find.text('Explain the ingredients'));
       await tester.pumpAndSettle();
       expect(routes, [
         '/api/v1/assessments',
@@ -368,16 +365,16 @@ void main() {
     await tester.pumpWidget(ReboundApp(state: state, api: api));
     await tester.pumpAndSettle();
     expect(find.text('Scan a barcode'), findsOneWidget);
-    await tester.tap(find.text('Photograph or enter ingredients'));
+    await tester.tap(find.text('Check an ingredient list'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('ingredient-input')), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('See assessment'),
+      find.text('See my result'),
       300,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.byType(Scrollable).first,
     );
     final button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'See assessment'),
+      find.widgetWithText(FilledButton, 'See my result'),
     );
     expect(button.onPressed, isNull);
     api.close();
@@ -401,15 +398,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Not established'), findsOneWidget);
-    expect(find.text('An ingredient you avoid is listed'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Save assessment'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
+    expect(find.text('Has an ingredient you avoid'), findsOneWidget);
+    expect(find.textContaining('score'), findsNothing);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save assessment'));
+    await tester.tap(find.text('Save this result'));
     for (var attempt = 0; attempt < 50 && state.saved.isEmpty; attempt++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -443,6 +435,9 @@ void main() {
   testWidgets('skin tab reflects profile saved from another route', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final api = ReboundApi(
       baseUrl: 'https://example.test/api/v1',
       client: MockClient((_) async => http.Response('[]', 200)),
@@ -453,9 +448,14 @@ void main() {
     state.profile = const SkinProfile(skinType: 'dry', goals: ['hydration']);
     state.notifyListeners();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Your skin'));
+    await tester.tap(find.text('Your skin').last);
     await tester.pumpAndSettle();
-    expect(find.text('Dry'), findsOneWidget);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Dry'))
+          .selected,
+      isTrue,
+    );
     expect(
       tester
           .widget<FilterChip>(find.widgetWithText(FilterChip, 'Hydration'))
@@ -463,42 +463,6 @@ void main() {
       isTrue,
     );
     api.close();
-  });
-  testWidgets('profile rejects avoidance entries the API cannot accept', (
-    tester,
-  ) async {
-    for (final invalid in [
-      List.generate(41, (index) => 'Ingredient $index').join('\n'),
-      'A' * 101,
-    ]) {
-      await tester.pumpWidget(
-        ChangeNotifierProvider.value(
-          value: state,
-          child: MaterialApp(
-            key: ValueKey(invalid.length),
-            home: const Scaffold(body: ProfileScreen(embedded: true)),
-          ),
-        ),
-      );
-      await tester.scrollUntilVisible(
-        find.byType(TextField),
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.enterText(find.byType(TextField), invalid);
-      await tester.scrollUntilVisible(
-        find.text('Save skin profile'),
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('Save skin profile'));
-      await tester.pump();
-      expect(
-        find.textContaining('Use at most 40 ingredient names'),
-        findsOneWidget,
-      );
-      expect(state.profile.avoidIngredients, isEmpty);
-    }
   });
   testWidgets('home boundary drags clamp instead of stretching content', (
     tester,
@@ -552,16 +516,21 @@ void main() {
     );
     await tester.pumpWidget(ReboundApp(state: state, api: api));
     await tester.pumpAndSettle();
+    // The dialog stays open until a key works.
+    await tester.tap(find.text('Enter invitation key'));
+    await tester.pumpAndSettle();
     Future<void> enter(String text) async {
-      await tester.tap(find.text('Enter beta access key'));
-      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), text);
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
     }
 
+    expect(find.text('Check an ingredient list'), findsNothing);
     await enter('too short');
-    expect(find.text('Check the access key and try again.'), findsOne);
+    expect(
+      find.textContaining('doesn\'t look like an invitation key'),
+      findsOne,
+    );
     await enter('x' * 43);
     expect(api.betaToken, isNull);
     expect(await BetaKey.read(), isNull);
@@ -593,12 +562,7 @@ void main() {
         ),
       ),
     );
-    await tester.scrollUntilVisible(
-      find.text('Save assessment'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save assessment'));
+    await tester.tap(find.text('Save this result'));
     await tester.pumpAndSettle();
     expect(state.saved.single.evidenceDetails, {
       'known': {'title': 'Fetched earlier'},
@@ -630,9 +594,9 @@ void main() {
     );
     await tester.pumpWidget(ReboundApp(state: state, api: api));
     await tester.pumpAndSettle();
-    expect(find.text('Enter beta access key'), findsNothing);
+    expect(find.text('Enter invitation key'), findsNothing);
     online = true;
-    await tester.tap(find.text('Retry catalog'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Shelf item'), findsOne);
 
@@ -644,7 +608,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     online = true;
-    await tester.tap(find.text('Try lookup again'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Shelf item'), findsOne);
     api.close();

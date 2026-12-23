@@ -81,7 +81,7 @@ void main() {
   }
 
   FilledButton assessButton(WidgetTester tester) =>
-      tester.widget(find.widgetWithText(FilledButton, 'See assessment'));
+      tester.widget(find.widgetWithText(FilledButton, 'See my result'));
 
   testWidgets('only an unchanged, confirmed label can be assessed', (
     tester,
@@ -95,10 +95,10 @@ void main() {
     expect(assessButton(tester).onPressed, isNull);
 
     // Opting in to AI is not a label confirmation.
-    await tester.tap(find.text('Add an AI explanation'));
+    await tester.tap(find.byType(Switch));
     await tester.pump();
     expect(assessButton(tester).onPressed, isNull);
-    await tester.tap(find.text('Add an AI explanation'));
+    await tester.tap(find.byType(Switch));
 
     await tester.tap(find.byKey(const Key('confirm-label')));
     await tester.pump();
@@ -113,7 +113,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('confirm-label')));
     await tester.pump();
-    await tester.tap(find.text('See assessment'));
+    await tester.tap(find.text('See my result'));
     await tester.pumpAndSettle();
     expect(find.byType(ResultScreen), findsOne);
     expect(submitted?['confirmed'], isTrue);
@@ -157,20 +157,25 @@ void main() {
         ],
       };
     });
-    await tester.tap(find.text('Add an AI explanation'));
+    await tester.tap(find.byType(Switch));
     await tester.pump();
-    await tester.tap(find.text('Check ingredient names'));
+    await tester.tap(find.text('Check the spelling'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Names needing review: Glycerol X'), findsOne);
+    expect(find.textContaining('We don\'t recognize Glycerol X'), findsOne);
 
-    await tester.tap(find.text('Review suggested source'));
+    await tester.tap(find.text('1 source'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open the page'));
     await tester.pumpAndSettle();
     expect(launched, ['https://fda.gov/gly']);
+    Navigator.pop(tester.element(find.text('Open the page')));
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Could “Glycerol X” mean “Glycerin”?'));
+    expect(find.text('Did you mean “Glycerin”?'), findsOne);
+    await tester.tap(find.text('Use this name'));
     await tester.pumpAndSettle();
     expect(find.text('Aqua, Glycerin'), findsOne);
-    expect(find.textContaining('Names needing review'), findsNothing);
+    expect(find.textContaining('We don\'t recognize'), findsNothing);
     expect(assessButton(tester).onPressed, isNull);
   });
 

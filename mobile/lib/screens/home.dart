@@ -6,6 +6,7 @@ import '../beta_key.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'about.dart';
 import 'capture.dart';
 import 'formula.dart';
 import 'lookup.dart';
@@ -23,31 +24,26 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text(
-        'rebound',
-        style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: -1),
-      ),
+      title: const _Wordmark(),
       actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: Chip(
-            label: const Text('PRIVATE PREVIEW'),
-            labelStyle: Theme.of(context).textTheme.labelSmall,
-            visualDensity: VisualDensity.compact,
+        IconButton(
+          tooltip: 'How Rebound works',
+          icon: const Icon(Icons.info_outline),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
           ),
         ),
+        const SizedBox(width: 8),
       ],
     ),
     body: SafeArea(
       child: IndexedStack(
         index: index,
         children: [
-          const ScanHome(),
+          ScanHome(onEditAvoided: () => setState(() => index = 2)),
           const SavedScreen(),
-          ProfileScreen(
-            key: ValueKey(context.watch<AppState>().profile),
-            embedded: true,
-          ),
+          const ProfileScreen(embedded: true),
         ],
       ),
     ),
@@ -57,14 +53,17 @@ class _HomeScreenState extends State<HomeScreen> {
       destinations: const [
         NavigationDestination(
           icon: Icon(Icons.document_scanner_outlined),
-          label: 'Discover',
+          selectedIcon: Icon(Icons.document_scanner),
+          label: 'Check',
         ),
         NavigationDestination(
           icon: Icon(Icons.bookmark_border),
+          selectedIcon: Icon(Icons.bookmark),
           label: 'Saved',
         ),
         NavigationDestination(
           icon: Icon(Icons.person_outline),
+          selectedIcon: Icon(Icons.person),
           label: 'Your skin',
         ),
       ],
@@ -72,8 +71,48 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 }
 
+class _Wordmark extends StatelessWidget {
+  const _Wordmark();
+  @override
+  Widget build(BuildContext context) {
+    final tone = ReboundTones.of(context).neutral;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Flexible(
+          child: Text(
+            'rebound',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -1,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: tone.surface,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            'Beta',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: tone.text,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class ScanHome extends StatefulWidget {
-  const ScanHome({super.key});
+  final VoidCallback onEditAvoided;
+  const ScanHome({super.key, required this.onEditAvoided});
   @override
   State<ScanHome> createState() => _ScanHomeState();
 }
@@ -86,15 +125,10 @@ class _ScanHomeState extends State<ScanHome> {
     catalog = loading;
   });
 
-  Future<void> enterBetaKey() async {
-    final key = await showDialog<String>(
-      context: context,
-      builder: (_) => const BetaKeyDialog(),
-    );
-    if (key == null || !mounted) return;
+  /// Tries [key] and keeps it if the service accepts it; else says why not.
+  Future<String?> tryKey(String key) async {
     if (!BetaKey.isWellFormed(key)) {
-      showMessage(context, 'Check the access key and try again.');
-      return;
+      return 'That doesn\'t look like an invitation key. Copy all of it.';
     }
     final api = context.read<ReboundApi>();
     final old = api.betaToken;
@@ -103,9 +137,10 @@ class _ScanHomeState extends State<ScanHome> {
       final loaded = await api.catalog();
       await BetaKey.write(key);
       if (mounted) showCatalog(Future.value(loaded));
+      return null;
     } catch (e) {
       api.betaToken = old;
-      if (mounted) showMessage(context, '$e');
+      return '$e';
     }
   }
 
@@ -115,148 +150,201 @@ class _ScanHomeState extends State<ScanHome> {
     catalog ??= context.read<ReboundApi>().catalog();
   }
 
-  void edit([Json? product]) => Navigator.of(
+  void edit([Json? product]) => Navigator.push(
     context,
-  ).push(MaterialPageRoute(builder: (_) => FormulaScreen(candidate: product)));
+    MaterialPageRoute<void>(builder: (_) => FormulaScreen(candidate: product)),
+  );
+
   Future<void> barcode() async {
-    final code = await Navigator.of(
+    final code = await Navigator.push<String>(
       context,
-    ).push<String>(MaterialPageRoute(builder: (_) => const BarcodeScreen()));
+      MaterialPageRoute(builder: (_) => const BarcodeScreen()),
+    );
     if (code == null || !mounted) return;
-    await Navigator.of(
+    await Navigator.push(
       context,
-    ).push(MaterialPageRoute(builder: (_) => LookupScreen(barcode: code)));
+      MaterialPageRoute<void>(builder: (_) => LookupScreen(barcode: code)),
+    );
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-    children: [
-      Text(
-        'Meet your skincare.\nUnderstand your choices.',
-        style: Theme.of(context).textTheme.headlineLarge,
-      ),
-      const SizedBox(height: 12),
-      const Text(
-        'Start with a product. Explore its ingredients, see what needs a closer look, and make it personal.',
-        style: TextStyle(fontSize: 16, color: ReboundColors.mutedText),
-      ),
-      const SizedBox(height: 26),
-      FilledButton.icon(
-        onPressed: barcode,
-        icon: const Icon(Icons.qr_code_scanner),
-        label: const Text('Scan a barcode'),
-      ),
-      const SizedBox(height: 12),
-      OutlinedButton.icon(
-        onPressed: () => edit(),
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-        icon: const Icon(Icons.photo_camera_outlined),
-        label: const Text('Photograph or enter ingredients'),
-      ),
-      const SizedBox(height: 22),
-      const Card(
-        child: Padding(
-          padding: EdgeInsets.all(18),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.auto_awesome_outlined),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Beta access uses an invitation key. Your skin profile and saved results are stored on this device.',
-                ),
-              ),
-            ],
+  Widget build(BuildContext context) => FutureBuilder<List<Json>>(
+    future: catalog,
+    builder: (context, snapshot) {
+      final error = snapshot.error;
+      final needsKey = error is ApiFailure && error.unauthorized;
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        children: [
+          Text(
+            'Know what\'s in your skincare.',
+            style: Theme.of(context).textTheme.headlineLarge,
           ),
-        ),
-      ),
-      const SizedBox(height: 12),
-      Text(
-        'Explore source-checked formulas',
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-      const SizedBox(height: 6),
-      const Text(
-        'A starting collection. Always compare with the label on your own product.',
-      ),
-      const SizedBox(height: 16),
-      FutureBuilder<List<Json>>(
-        future: catalog,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            final error = snapshot.error;
-            return SectionCard(
+          const SizedBox(height: 12),
+          Text(
+            'Photograph an ingredient list. Rebound finds the ingredients you avoid and explains the rest in plain words.',
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 24),
+          if (needsKey)
+            SectionCard(
               children: [
-                Text('$error'),
-                if (error is ApiFailure && error.unauthorized)
-                  TextButton(
-                    onPressed: enterBetaKey,
-                    child: const Text('Enter beta access key'),
+                Text(
+                  'Welcome to the beta',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Rebound is open to invited testers for now. Enter the key from your invitation to start.',
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => InvitationDialog(tryKey: tryKey),
                   ),
-                TextButton(
-                  onPressed: () =>
-                      showCatalog(context.read<ReboundApi>().catalog()),
-                  child: const Text('Retry catalog'),
+                  child: const Text('Enter invitation key'),
                 ),
               ],
-            );
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          return Column(
-            children: snapshot.data!
-                .map(
-                  (p) => Card(
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.all(16),
-                      leading: const CircleAvatar(
-                        child: Icon(Icons.spa_outlined),
-                      ),
-                      title: Text(p['name'] as String),
-                      subtitle: Text('${p['brand']} · label information'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => edit(p),
-                    ),
-                  ),
-                )
-                .toList(),
-          );
-        },
+            )
+          else ...[
+            FilledButton.icon(
+              onPressed: edit,
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: const Text('Check an ingredient list'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: barcode,
+              icon: const Icon(Icons.qr_code_scanner),
+              label: const Text('Scan a barcode'),
+            ),
+            const SizedBox(height: 16),
+            _AvoidedCard(onEdit: widget.onEditAvoided),
+            const Heading(
+              'Try an example',
+              hint: 'These lists were checked against the maker\'s website.',
+            ),
+            if (snapshot.hasError)
+              RetryCard(
+                error: error,
+                onRetry: () =>
+                    showCatalog(context.read<ReboundApi>().catalog()),
+              )
+            else if (!snapshot.hasData)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else
+              for (final product in snapshot.data!)
+                ProductCard(product: product, onTap: () => edit(product)),
+          ],
+          const SizedBox(height: 16),
+          const _PrivacyNote(),
+        ],
+      );
+    },
+  );
+}
+
+/// Shows what labels are checked for, which is what makes a result useful.
+class _AvoidedCard extends StatelessWidget {
+  final VoidCallback onEdit;
+  const _AvoidedCard({required this.onEdit});
+  @override
+  Widget build(BuildContext context) {
+    final avoided = context.watch<AppState>().profile.avoidIngredients;
+    final textTheme = Theme.of(context).textTheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        leading: VerdictBadge(avoided.isEmpty ? Verdict.noList : Verdict.avoid),
+        title: Text(avoided.isEmpty ? 'What do you avoid?' : 'Looking out for'),
+        titleTextStyle: textTheme.titleMedium,
+        subtitle: Text(
+          avoided.isEmpty
+              ? 'Add fragrance, parabens or anything else, and every label is checked for it.'
+              : avoided.join(', '),
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onEdit,
       ),
-      const SizedBox(height: 8),
-      const Text(
-        'Suitability numbers will appear after scientific review. Ingredient identification and your explicit avoidance checks are available now.',
-        style: TextStyle(color: ReboundColors.mutedText),
+    );
+  }
+}
+
+class _PrivacyNote extends StatelessWidget {
+  const _PrivacyNote();
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(
+        Icons.lock_outline,
+        size: 18,
+        color: ReboundTones.of(context).mutedText,
+      ),
+      const SizedBox(width: 10),
+      const Expanded(
+        child: Hint(
+          'Your photos, skin profile and saved products stay on this phone.',
+        ),
       ),
     ],
   );
 }
 
-class BetaKeyDialog extends StatefulWidget {
-  const BetaKeyDialog({super.key});
+/// Asks for an invitation key and stays open until one works.
+class InvitationDialog extends StatefulWidget {
+  final Future<String?> Function(String key) tryKey;
+  const InvitationDialog({super.key, required this.tryKey});
   @override
-  State<BetaKeyDialog> createState() => _BetaKeyDialogState();
+  State<InvitationDialog> createState() => _InvitationDialogState();
 }
 
-class _BetaKeyDialogState extends State<BetaKeyDialog> {
+class _InvitationDialogState extends State<InvitationDialog> {
   final controller = TextEditingController();
+  bool busy = false;
+  String? problem;
   @override
   void dispose() {
     controller.dispose();
     super.dispose();
   }
 
+  Future<void> submit() async {
+    setState(() => busy = true);
+    final result = await widget.tryKey(controller.text.trim());
+    if (!mounted) return;
+    if (result == null) {
+      Navigator.pop(context);
+    } else {
+      setState(() {
+        busy = false;
+        problem = result;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Enter beta access key'),
+    title: const Text('Invitation key'),
     content: TextField(
       controller: controller,
       autofocus: true,
       autocorrect: false,
-      decoration: const InputDecoration(labelText: 'Access key'),
+      enableSuggestions: false,
+      enabled: !busy,
+      onSubmitted: (_) => submit(),
+      decoration: InputDecoration(
+        labelText: 'Paste your key',
+        errorText: problem,
+        errorMaxLines: 4,
+      ),
     ),
     actions: [
       TextButton(
@@ -264,8 +352,8 @@ class _BetaKeyDialogState extends State<BetaKeyDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(
-        onPressed: () => Navigator.pop(context, controller.text.trim()),
-        child: const Text('Continue'),
+        onPressed: busy ? null : submit,
+        child: Text(busy ? 'Checking…' : 'Continue'),
       ),
     ],
   );

@@ -63,7 +63,7 @@ class _BarcodeScreenState extends State<BarcodeScreen>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Scan the barcode')),
+    appBar: AppBar(title: const Text('Scan a barcode')),
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(20),
@@ -87,7 +87,8 @@ class _BarcodeScreenState extends State<BarcodeScreen>
                   child: Padding(
                     padding: EdgeInsets.all(20),
                     child: Text(
-                      'Camera unavailable. Enable camera access in Settings, or enter the barcode below.',
+                      'The camera isn\'t available. Allow camera access in Settings, or type the number below.',
+                      textAlign: TextAlign.center,
                     ),
                   ),
                 ),
@@ -96,7 +97,7 @@ class _BarcodeScreenState extends State<BarcodeScreen>
           ),
           const SizedBox(height: 16),
           const Text(
-            'Keep the full barcode in view. We will ask you to confirm the product and its ingredient label.',
+            'Fit the whole barcode in the frame. We know few barcodes so far, so you may be asked for the ingredient list.',
           ),
           const SizedBox(height: 20),
           TextField(
@@ -104,13 +105,15 @@ class _BarcodeScreenState extends State<BarcodeScreen>
             keyboardType: TextInputType.number,
             maxLength: 14,
             decoration: const InputDecoration(
-              labelText: 'Or enter the barcode',
+              labelText: 'Or type the number',
+              counterText: '',
             ),
             onSubmitted: accept,
           ),
+          const SizedBox(height: 12),
           FilledButton(
             onPressed: () => accept(manual.text),
-            child: const Text('Look up barcode'),
+            child: const Text('Look up'),
           ),
         ],
       ),
