@@ -73,7 +73,7 @@ flutter build ios --simulator --debug --no-codesign
 
 Backend integration tests use a disposable PostgreSQL container. The native integration test needs a running local API and uses a separate `integration-rebound.db` on the simulator. It exercises live lookup, confirmation, conflict presentation, saving and database reopening. It does not validate physical-camera OCR or barcode accuracy.
 
-The original local camera flows were exercised on the iOS 26.2 simulator and Android API 36 emulator. The new AI and beta paths have mocked-provider integration coverage. Physical-device capture, signed distribution, hosted operations, and scientific validation are release gates; automated checks do not substitute for them.
+The original local camera flows were exercised on the iOS 26.2 simulator and Android API 36 emulator. The new AI and beta paths have mocked-provider integration coverage; the prompts were also checked against the real DeepSeek model (see [docs/OPERATIONS.md](docs/OPERATIONS.md)). Physical-device capture, signed distribution, hosted operations, and scientific validation are release gates; automated checks do not substitute for them.
 
 On Apple Silicon, the pinned Google ML Kit dependencies have an iOS simulator architecture limitation; use a physical iPhone or resolve the upstream simulator compatibility before claiming simulator coverage. The Intel iOS simulator is the locally exercised path.
 

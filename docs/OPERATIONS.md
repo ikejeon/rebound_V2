@@ -29,7 +29,7 @@ docker compose exec -T database pg_restore -U rebound -d rebound_restore_check <
 docker compose exec -T database psql -U rebound -d rebound_restore_check -c 'select version from assessment_models;'
 ```
 
-Restore into a new database first, inspect its model/formula/import counts, then configure an API instance against it and run the smoke check. Backups do not contain device-local profiles or saved results. Keep the original database until recovery has been verified. Store production backups with encryption and retention appropriate to the chosen host.
+Restore into a new database first, inspect its model/formula/import counts, then configure an API instance against it and run `python3 scripts/smoke.py` (`REBOUND_SMOKE_URL` sets the address and `REBOUND_BETA_KEY` the access key). Backups do not contain device-local profiles or saved results. Keep the original database until recovery has been verified. Store production backups with encryption and retention appropriate to the chosen host.
 
 Render's paid PostgreSQL plan provides point-in-time recovery. Before each schema migration, create a logical export from the Render Recovery page, retain an encrypted owner copy, and restore it into a separate database. Check restored table counts and API startup before deleting any prior instance. Roll back to a previous image only after checking schema compatibility.
 
@@ -39,12 +39,18 @@ Render's paid PostgreSQL plan provides point-in-time recovery. Before each schem
 
 Signed TestFlight and Play internal builds require owner-managed developer accounts and release credentials. Set `API_BASE_URL=https://<service>/api/v1` in each release build; all provider/database secrets stay server-side. Store Android signing values in CI secrets and configure the iOS signing team in Xcode. Open saved results offline on physical iPhone and Android devices before inviting testers.
 
+## Checked before the beta
+
+On 2026-12-22, with production settings in local containers: an upgrade from the previous image, rejected missing, wrong and revoked keys, a valid invitation, backup and restore with matching row counts, and rollback to the previous image. CI builds the Android and iOS release apps without signing them.
+
+The prompts were checked against the real DeepSeek model, with PubMed abstracts in place of Tavily results: all 24 explanation requests for 12 formulas succeeded, each within 7 seconds. The Tavily API itself has not been called. Mock providers always follow the rules in `AiOutput`, so repeat a check with the real model after changing a prompt, a model or those rules.
+
 ## Before external beta distribution
 
 1. Collect a consented 100-photo/50-label OCR set and 100 formula/profile explanation cases, recorded with `scripts/record_beta.py`, then run the evaluation gate; `eval/README.md` explains both. Obtain independent cosmetic-science or dermatology review of claim/source support and consequential conclusions. The pending numerical scoring model remains outside this beta gate.
 2. Validate physical devices: camera permission denial/recovery, barcode detection, OCR under glare and on curved labels, incomplete or foreign-language labels, backgrounding, offline saved results, slow AI, and accessibility. Automated native tests bypass optical capture.
-3. Provision the Render Blueprint and provider accounts, configure provider billing caps, rehearse backup restoration and deployment rollback, set aggregate alerts, and compare local spending with provider dashboards.
-4. Provide owner-controlled bundle identifiers, signing identities, privacy disclosures, app icons, and store metadata for TestFlight / Play internal testing. Android release signing reads environment variables; iOS signing uses the owner's Xcode team. Review native SDK diagnostics and disclosures.
+3. Provision the Render Blueprint and provider accounts, configure provider billing caps, repeat the backup and rollback rehearsal there, set aggregate alerts, and compare local spending with provider dashboards.
+4. Provide owner-controlled bundle identifiers, signing identities, privacy disclosures, app icons (the current ones are the Flutter defaults), and store metadata for TestFlight / Play internal testing. Android release signing reads environment variables; iOS signing uses the owner's Xcode team. Review native SDK diagnostics and disclosures.
 5. Invite five testers for three days. Resolve critical issues, then expand to 25 for the remaining two-week beta. Recheck latency and source support before declaring the beta gate complete.
 
 No cloud infrastructure, developer-account registration, external publication, reviewer endorsement or validated numerical suitability predictions are implied by a successful local build.
