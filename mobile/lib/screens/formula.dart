@@ -4,6 +4,7 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'package:image_picker/image_picker.dart';
 import '../api.dart';
 import '../app_state.dart';
+import '../label_text.dart';
 import '../models.dart';
 import '../widgets.dart';
 import 'result.dart';
@@ -96,10 +97,13 @@ class _FormulaScreenState extends State<FormulaScreen> {
           InputImage.fromFilePath(image.path),
         );
         if (!mounted) return;
+        final label = joinWrappedLines(
+          recognized.blocks.map((block) => block.text),
+        );
         setState(() {
-          ingredients.text = recognized.text;
+          ingredients.text = label;
           invalidateDraft();
-          if (recognized.text.trim().isEmpty) {
+          if (label.trim().isEmpty) {
             error =
                 'No readable text found. Try a clearer photo or enter the label manually.';
           }

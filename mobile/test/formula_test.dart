@@ -173,4 +173,43 @@ void main() {
     expect(find.textContaining('Names needing review'), findsNothing);
     expect(assessButton(tester).onPressed, isNull);
   });
+
+  testWidgets('a photographed label is joined, then needs confirmation', (
+    tester,
+  ) async {
+    void answer(String channel, Object? Function(MethodCall call) reply) {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final target = MethodChannel(channel);
+      messenger.setMockMethodCallHandler(target, (call) async => reply(call));
+      addTearDown(() => messenger.setMockMethodCallHandler(target, null));
+    }
+
+    Json block(String text) => {
+      'text': text,
+      'rect': {'left': 0, 'top': 0, 'right': 1, 'bottom': 1},
+      'recognizedLanguages': <String>[],
+      'points': <Object>[],
+      'lines': <Object>[],
+    };
+    const lines = ['Aqua, Sodium\nHyaluronate', 'Directions: apply daily'];
+    answer('plugins.flutter.io/image_picker', (_) => 'label.jpg');
+    answer(
+      'google_mlkit_text_recognizer',
+      (call) => call.method == 'vision#startTextRecognizer'
+          ? {'text': lines.join('\n'), 'blocks': lines.map(block).toList()}
+          : null,
+    );
+    await open(tester, (path, body) => fail('Nothing is sent yet'));
+    await tester.tap(find.byKey(const Key('confirm-label')));
+    await tester.pump();
+    expect(assessButton(tester).onPressed, isNotNull);
+
+    await tester.tap(find.text('Take photo'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Aqua, Sodium Hyaluronate\nDirections: apply daily'),
+      findsOne,
+    );
+    expect(assessButton(tester).onPressed, isNull);
+  });
 }
