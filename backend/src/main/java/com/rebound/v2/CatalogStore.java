@@ -5,6 +5,7 @@ import static com.rebound.v2.Contracts.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -27,6 +28,7 @@ public class CatalogStore implements ApplicationRunner {
   private final TransactionTemplate transactions;
   private final String packPath;
   private final String activeVersion;
+  private final Map<String, Normalizer> dictionaries = new ConcurrentHashMap<>();
 
   public CatalogStore(
       JdbcClient db,
@@ -71,7 +73,7 @@ public class CatalogStore implements ApplicationRunner {
         throw new IllegalArgumentException("Data packs are immutable; publish a new version");
       return;
     }
-    for (Ingredient i : pack.ingredients()) publishIngredient(pack.version(), i);
+    publishIngredients(pack.version(), pack.ingredients());
     for (Evidence e : pack.evidence()) publishEvidence(e);
     for (Formula f : pack.formulas()) publishFormula(f);
     publishModel(pack.model());
@@ -81,15 +83,15 @@ public class CatalogStore implements ApplicationRunner {
         .update();
   }
 
-  private void publishIngredient(String version, Ingredient i) {
+  /** One statement for the whole list: a pack can hold tens of thousands of names. */
+  private void publishIngredients(String version, List<Ingredient> ingredients) {
     db.sql(
             "INSERT INTO ingredients(version,id,canonical_name,aliases,identity_source)"
-                + " VALUES (:v,:id,:name,CAST(:aliases AS jsonb),:source)")
+                + " SELECT :v,id,\"canonicalName\",aliases,\"identitySource\""
+                + " FROM jsonb_to_recordset(CAST(:rows AS jsonb))"
+                + " AS row(id text,\"canonicalName\" text,aliases jsonb,\"identitySource\" text)")
         .param("v", version)
-        .param("id", i.id())
-        .param("name", i.canonicalName())
-        .param("aliases", Json.MAPPER.writeValueAsString(i.aliases()))
-        .param("source", i.identitySource())
+        .param("rows", Json.MAPPER.writeValueAsString(ingredients))
         .update();
   }
 
@@ -153,7 +155,12 @@ public class CatalogStore implements ApplicationRunner {
         .orElseThrow(() -> new NoSuchElementException("Assessment model not found"));
   }
 
-  public List<Ingredient> ingredients(String version) {
+  /** Published names never change, so each version is read once. */
+  Normalizer dictionary(String version) {
+    return dictionaries.computeIfAbsent(version, v -> new Normalizer(ingredients(v), v));
+  }
+
+  private List<Ingredient> ingredients(String version) {
     return db.sql("SELECT * FROM ingredients WHERE version=:v ORDER BY id")
         .param("v", version)
         .query(

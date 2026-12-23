@@ -39,8 +39,8 @@ public class ApiController {
   }
 
   @GetMapping("/ingredients")
-  public List<Ingredient> ingredients() {
-    return store.ingredients(store.currentModel().normalizationVersion());
+  public List<String> ingredients(@RequestParam String query) {
+    return store.dictionary(store.currentModel().normalizationVersion()).suggest(query);
   }
 
   @PostMapping("/formulas/resolve")

@@ -24,7 +24,7 @@ public class AssessmentService {
   }
 
   public FormulaSnapshot resolve(ResolveRequest request) {
-    return resolve(request, dictionary(store.currentModel()));
+    return resolve(request, store.dictionary(store.currentModel().normalizationVersion()));
   }
 
   private FormulaSnapshot resolve(ResolveRequest request, Normalizer dictionary) {
@@ -32,17 +32,12 @@ public class AssessmentService {
     return dictionary.resolve(request, custom ? null : store.formula(request.formulaId()));
   }
 
-  private Normalizer dictionary(Model model) {
-    return new Normalizer(
-        store.ingredients(model.normalizationVersion()), model.normalizationVersion());
-  }
-
   public Assessment assess(AssessmentRequest request) {
     if (!GOALS.containsAll(request.goals()))
       throw new IllegalArgumentException("Unknown skin goal");
     Model model =
         request.modelVersion() == null ? store.currentModel() : store.model(request.modelVersion());
-    Normalizer dictionary = dictionary(model);
+    Normalizer dictionary = store.dictionary(model.normalizationVersion());
     FormulaSnapshot formula = resolve(request.formula(), dictionary);
     Profile profile = normalizeProfile(request.profile(), dictionary);
     Set<String> present =
@@ -51,16 +46,17 @@ public class AssessmentService {
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
 
-    List<Finding> findings = new ArrayList<>(avoidanceFindings(profile, present, dictionary));
+    List<Finding> findings =
+        new ArrayList<>(avoidanceFindings(request.profile(), formula, dictionary));
     boolean conflict = findings.stream().anyMatch(f -> f.kind().equals("avoidance_conflict"));
-    boolean unmatchedAvoid =
-        findings.stream().anyMatch(f -> f.kind().equals("unresolved_preference"));
+    // Every avoidance finding except a conflict is a question the user still has to answer.
+    boolean unclearAvoid = findings.stream().anyMatch(f -> !f.kind().equals("avoidance_conflict"));
     findings.addAll(labelFindings(formula, model));
 
     List<String> goals = request.goals().stream().distinct().sorted().toList();
     List<GoalAssessment> results =
         goals.stream()
-            .map(goal -> assessGoal(goal, formula, profile, model, unmatchedAvoid))
+            .map(goal -> assessGoal(goal, formula, profile, model, unclearAvoid))
             .toList();
     long scored = results.stream().filter(r -> r.score() != null).count();
     boolean complete = !results.isEmpty() && scored == results.size();
@@ -90,31 +86,56 @@ public class AssessmentService {
             "scientificReview", model.status()));
   }
 
+  /** Checks each avoided name as the user typed it, which also matches names not in the pack. */
   private static List<Finding> avoidanceFindings(
-      Profile profile, Set<String> present, Normalizer dictionary) {
-    List<Finding> findings = new ArrayList<>();
-    for (String avoid : profile.avoidIngredients()) {
-      Ingredient ingredient = dictionary.identify(avoid);
-      if (ingredient == null)
-        findings.add(
-            new Finding(
-                "unresolved_preference",
-                "Avoidance needs clarification",
-                "We could not identify “" + avoid + "”. Its absence cannot be established.",
-                null,
-                List.of()));
-      else if (present.contains(ingredient.id()))
-        findings.add(
-            new Finding(
-                "avoidance_conflict",
-                "An ingredient you avoid is listed",
-                ingredient.canonicalName()
-                    + " is on the confirmed ingredient declaration. This conflicts with your saved"
-                    + " preference.",
-                ingredient.id(),
-                List.of()));
+      Profile profile, FormulaSnapshot formula, Normalizer dictionary) {
+    if (profile == null || profile.avoidIngredients() == null) return List.of();
+    Map<String, Finding> findings = new LinkedHashMap<>();
+    for (String avoided : profile.avoidIngredients()) {
+      Ingredient ingredient = dictionary.identify(avoided);
+      findings.computeIfAbsent(
+          dictionary.identity(avoided),
+          id -> avoidanceFinding(avoided.strip(), ingredient, formula, dictionary));
     }
-    return findings;
+    return List.copyOf(findings.values());
+  }
+
+  /** Null when the ingredient is recognized and nothing on the label resembles it. */
+  private static Finding avoidanceFinding(
+      String avoided, Ingredient ingredient, FormulaSnapshot formula, Normalizer dictionary) {
+    String id = ingredient == null ? null : ingredient.id();
+    String name = Normalizer.key(avoided);
+    List<String> mentions = new ArrayList<>();
+    for (IngredientToken token : formula.ingredients()) {
+      boolean sameName = Normalizer.key(token.raw()).equals(name);
+      if (sameName || (id != null && id.equals(token.ingredientId())))
+        return new Finding(
+            "avoidance_conflict",
+            "An ingredient you avoid is listed",
+            sameName
+                ? "“" + token.raw() + "” is on this label, and you asked to avoid it."
+                : "“" + token.raw() + "” is on this label. It is another way to write “" + avoided
+                    + "”, which you asked to avoid.",
+            id,
+            List.of());
+      if (dictionary.mentions(token.raw(), avoided)) mentions.add("“" + token.raw() + "”");
+    }
+    if (!mentions.isEmpty())
+      return new Finding(
+          "possible_avoidance",
+          "Check for an ingredient you avoid",
+          "You avoid “" + avoided + "”. This label lists " + String.join(", ", mentions)
+              + ", which may be related or may be a different ingredient.",
+          id,
+          List.of());
+    if (ingredient != null) return null;
+    return new Finding(
+        "unresolved_preference",
+        "We couldn't check one of your avoided ingredients",
+        "“" + avoided + "” isn't an ingredient name we recognize, so we can't say whether it is on"
+            + " this label. Try the name printed on product labels.",
+        null,
+        List.of());
   }
 
   private static List<Finding> labelFindings(FormulaSnapshot formula, Model model) {
@@ -123,7 +144,7 @@ public class AssessmentService {
       findings.add(
           new Finding(
               "incomplete_identity",
-              "Some ingredient names need review",
+              "Some names weren't recognized",
               String.join(", ", formula.unresolved()),
               null,
               List.of()));
@@ -131,32 +152,32 @@ public class AssessmentService {
       findings.add(
           new Finding(
               "confirmation_required",
-              "Confirm the complete label",
-              "Review the ingredient declaration before interpreting an assessment.",
+              "Check the label first",
+              "Compare the list with your product before relying on this result.",
               null,
               List.of()));
     findings.add(
         new Finding(
             "evidence_limit",
-            "A label does not describe the entire formulation",
-            "Ingredient order does not establish exact concentrations. Formulation and use affect"
-                + " which conclusions apply.",
+            "What a label can't tell you",
+            "The order of ingredients doesn't show exact amounts. How a product feels and works"
+                + " also depends on the whole formula and how you use it.",
             null,
             List.of("fda-labeling-2026-09")));
     if (!model.approved())
       findings.add(
           new Finding(
               "review_pending",
-              "Suitability scores are awaiting scientific review",
-              "Ingredient identification and explicit avoidance checks are available. No approved"
-                  + " suitability model has been published.",
+              "There is no suitability score yet",
+              "Rebound won't score a product until scientists have reviewed how the score is worked"
+                  + " out. Until then it checks names and the ingredients you avoid.",
               null,
               List.of()));
     return findings;
   }
 
   private static GoalAssessment assessGoal(
-      String goal, FormulaSnapshot formula, Profile profile, Model model, boolean unmatchedAvoid) {
+      String goal, FormulaSnapshot formula, Profile profile, Model model, boolean unclearAvoid) {
     if (outsideScope(formula))
       return new GoalAssessment(
           goal,
@@ -166,7 +187,7 @@ public class AssessmentService {
           List.of());
     if (!formula.confirmed()
         || !formula.unresolved().isEmpty()
-        || unmatchedAvoid
+        || unclearAvoid
         || formula.category().equals("unknown")
         || formula.useType().equals("unknown")
         || formula.provenance().equals("candidate"))
@@ -250,11 +271,7 @@ public class AssessmentService {
     List<String> avoids =
         (input.avoidIngredients() == null ? List.<String>of() : input.avoidIngredients())
             .stream()
-                .map(
-                    a -> {
-                      Ingredient i = dictionary.identify(a);
-                      return i == null ? Normalizer.key(a) : i.id();
-                    })
+                .map(dictionary::identity)
                 .distinct()
                 .sorted()
                 .toList();

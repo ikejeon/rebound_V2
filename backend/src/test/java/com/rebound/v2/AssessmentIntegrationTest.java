@@ -22,11 +22,13 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
-      "rebound.pack=../reviewed-data/bootstrap.json",
+      "rebound.pack=../reviewed-data/identity-2026-12-22.json",
       "rebound.requests-per-minute=10000"
     })
 @Testcontainers
 class AssessmentIntegrationTest {
+  static final Path PACK = Path.of("../reviewed-data/identity-2026-12-22.json");
+
   @Container static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17.11");
 
   @DynamicPropertySource
@@ -89,6 +91,66 @@ class AssessmentIntegrationTest {
   void unknownAvoidanceIsNotTreatedAsAbsence() {
     var a = assessments.assess(request(profile("Peanut family")));
     assertTrue(a.findings().stream().anyMatch(f -> f.kind().equals("unresolved_preference")));
+  }
+
+  List<Finding> findings(String label, String... avoids) {
+    var formula = new ResolveRequest(null, label, "serum", "leave_on", true, "US");
+    return assessments
+        .assess(new AssessmentRequest(formula, profile(avoids), List.of(), null))
+        .findings()
+        .stream()
+        .filter(f -> !Set.of("evidence_limit", "review_pending").contains(f.kind()))
+        .toList();
+  }
+
+  @Test
+  void avoidedNamesMatchHoweverTheLabelWritesThem() {
+    for (String[] pair :
+        new String[][] {
+          {"Water (Aqua, Eau), Parfum/Fragrance", "fragrance"},
+          {"Water, Retinol*", "Retinol"},
+          {"Water, Cocos Nucifera (Coconut) Oil", "Coconut oil"},
+          {"Water, Yellow 5 (CI 19140)", "Tartrazine"},
+          {"Water, Benzophenone-3", "oxybenzone"},
+          {"Water, Zyxmollient", "zyxmollient"}, // Not a known name, but the same text.
+        }) {
+      var found = findings(pair[0], pair[1]).getFirst();
+      assertEquals("avoidance_conflict", found.kind(), pair[0]);
+    }
+    assertEquals(List.of(), findings("Water, Glycerin", "Fragrance", "Retinol"));
+  }
+
+  @Test
+  void relatedNamesAreRaisedAsQuestionsNotConflicts() {
+    for (String[] pair :
+        new String[][] {
+          {"Water, Natural Fragrance", "Fragrance"},
+          {"Water, Alcohol Denat., Cetearyl Alcohol", "Alcohol"},
+          {"Water, Methylparaben", "parabens"},
+          {"Water, Sodium Laureth Sulfate", "Sulfates"},
+          {"Water, Cocos Nucifera (Coconut) Oil", "coconut"},
+          {"Water, Fragrance (Limonene)", "Limonene"},
+        }) {
+      var found = findings(pair[0], pair[1]);
+      assertTrue(found.stream().anyMatch(f -> f.kind().equals("possible_avoidance")), pair[0]);
+      assertTrue(found.stream().noneMatch(f -> f.kind().equals("avoidance_conflict")), pair[0]);
+    }
+  }
+
+  @Test
+  void ingredientNamesAreSuggestedWhileTyping() throws Exception {
+    var client = HttpClient.newHttpClient();
+    var request =
+        HttpRequest.newBuilder(
+            URI.create("http://localhost:" + port + "/api/v1/ingredients?query=shea%20b"));
+    var response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    assertEquals(200, response.statusCode());
+    assertEquals("Shea Butter", json.readTree(response.body()).get(0).asString());
+    var tooShort =
+        HttpRequest.newBuilder(
+            URI.create("http://localhost:" + port + "/api/v1/ingredients?query=s"));
+    assertEquals(
+        400, client.send(tooShort.build(), HttpResponse.BodyHandlers.ofString()).statusCode());
   }
 
   @Test
@@ -219,7 +281,7 @@ class AssessmentIntegrationTest {
 
   @Test
   void publicationsAreImmutableAndApprovalRequiresReview() throws Exception {
-    String content = Files.readString(Path.of("../reviewed-data/bootstrap.json"));
+    String content = Files.readString(PACK);
     store.importPack(content); // Repeated boot/publication is idempotent.
     assertThrows(
         IllegalArgumentException.class,
@@ -287,7 +349,7 @@ class AssessmentIntegrationTest {
     // Synthetic implementation fixture, never bundled with app/catalog data.
     var baseline = assessments.assess(request(profile()));
     var pack =
-        json.readValue(Files.readString(Path.of("../reviewed-data/bootstrap.json")), Pack.class);
+        json.readValue(Files.readString(PACK), Pack.class);
     var evidence =
         new Evidence(
             "test-evidence-only",
@@ -344,6 +406,6 @@ class AssessmentIntegrationTest {
             new AssessmentRequest(
                 formula(), profile("Phenoxyethanol"), List.of("hydration"), model.version()));
     assertNull(changed.overallScore());
-    assertEquals("pending-review-v1", store.currentModel().version());
+    assertEquals("pending-review-v2", store.currentModel().version());
   }
 }

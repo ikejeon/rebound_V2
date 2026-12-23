@@ -1,6 +1,19 @@
 # Product sources, review and model publication
 
-`bootstrap.json` contains manufacturer label facts and ingredient identities, not scientific approval of product suitability. Its immutable pack is `identity-2026-09-22`, model `pending-review-v1`. Do not change a published version in place; publish a new version.
+These packs contain manufacturer label facts and ingredient names, not scientific approval of product suitability. Do not change a published version in place; publish a new version.
+
+| File | Pack / model | Ingredient names |
+| --- | --- | --- |
+| `identity-2026-12-22.json` (current) | `identity-2026-12-22` / `pending-review-v2` | 29,728 |
+| `bootstrap.json` (first pack, and the seed for the current one) | `identity-2026-09-22` / `pending-review-v1` | 15 |
+
+## Ingredient names
+
+Most names come from the EU glossary of common ingredient names, [Commission Implementing Decision (EU) 2022/677](http://data.europa.eu/eli/dec_impl/2022/677/oj). Source: EUR-Lex, © European Union, reused under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); names were converted from capitals, and those over 100 characters left out. A name in the glossary is only a recognized name. It says nothing about safety or effect.
+
+`label-names.json` adds everyday and US names. Each was accepted only when the FDA's substance registry files both names under one record (checked 2026-12-22), except beeswax, which follows 21 CFR 184.1973, and plain wording variants of water, fragrance, tocopheryl acetate and denatured alcohol. The check rejected plausible pairs such as Kaolin and CI 77004 (registered as bentonite) and Retinol and Vitamin A (separate records).
+
+Measured on 3,376 US labels from Open Beauty Facts, the current pack recognizes 85% of entries; the first pack recognized 7.5%. Much of the rest is not an ingredient: addresses, directions and scanning errors. Rebuild the pack with `scripts/build_identity_pack.py`, which documents the download.
 
 ## Source coverage
 
@@ -28,13 +41,13 @@ Run commands from the workspace root after `cd backend && mvn package`:
 
 ```sh
 java -jar backend/target/rebound-v2-0.1.0.jar \
-  --rebound.pack=reviewed-data/bootstrap.json \
+  --rebound.pack=reviewed-data/identity-2026-12-22.json \
   --rebound.command=import-candidates \
   --source=openbeautyfacts \
   --input=.local/openbeautyfacts-products-2026-09-22.jsonl.gz
 
 java -jar backend/target/rebound-v2-0.1.0.jar \
-  --rebound.pack=reviewed-data/bootstrap.json \
+  --rebound.pack=reviewed-data/identity-2026-12-22.json \
   --rebound.command=export-review-queue \
   --output=.local/review-queue.jsonl
 ```
@@ -53,7 +66,7 @@ Do not publish fabricated reviews to switch on the UI. A general predictive scor
 
 ```sh
 java -jar backend/target/rebound-v2-0.1.0.jar \
-  --rebound.pack=reviewed-data/bootstrap.json \
+  --rebound.pack=reviewed-data/identity-2026-12-22.json \
   --rebound.command=publish-pack \
   --input=reviewed-data/next-reviewed-pack.json
 ```
