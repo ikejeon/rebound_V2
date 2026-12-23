@@ -52,8 +52,15 @@ class IdentityPackTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             build(names, SEED, [{"name": "Unknown", "aliases": [], "source": "x"}], "new", "m2")
 
+    def test_a_name_outside_the_glossary_must_be_marked(self):
+        red = {"name": "D&C Red No. 7", "aliases": ["Red 7"], "source": "x", "addition": True}
+        pack = build(["AQUA"], SEED, [red], "new", "m2")
+        self.assertEqual(pack["ingredients"][1]["canonicalName"], "D&C Red No. 7")
+        with self.assertRaises(SystemExit):
+            build(["D&C RED NO. 7"], SEED, [red], "new", "m2")
+
     def test_published_pack_has_one_owner_per_name(self):
-        pack = json.loads((DATA / "identity-2026-12-22.json").read_text(encoding="utf-8"))
+        pack = json.loads((DATA / "identity-2026-12-23.json").read_text(encoding="utf-8"))
         owner = {}
         for item in pack["ingredients"]:
             for name in {item["id"], item["canonicalName"], *item["aliases"]}:

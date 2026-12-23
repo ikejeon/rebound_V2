@@ -22,12 +22,12 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
-      "rebound.pack=../reviewed-data/identity-2026-12-22.json",
+      "rebound.pack=../reviewed-data/identity-2026-12-23.json",
       "rebound.requests-per-minute=10000"
     })
 @Testcontainers
 class AssessmentIntegrationTest {
-  static final Path PACK = Path.of("../reviewed-data/identity-2026-12-22.json");
+  static final Path PACK = Path.of("../reviewed-data/identity-2026-12-23.json");
 
   @Container static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17.11");
 
@@ -112,6 +112,10 @@ class AssessmentIntegrationTest {
           {"Water, Cocos Nucifera (Coconut) Oil", "Coconut oil"},
           {"Water, Yellow 5 (CI 19140)", "Tartrazine"},
           {"Water, Benzophenone-3", "oxybenzone"},
+          {"Water, Natural Fragrance", "Parfum"},
+          {"Mica (CI 77019)", "Mica"},
+          {"Talc, Red 7 Lake (CI 15850)", "D&C Red No. 7"},
+          {"White Petrolatum USP (100%)", "Petroleum Jelly"},
           {"Water, Zyxmollient", "zyxmollient"}, // Not a known name, but the same text.
         }) {
       var found = findings(pair[0], pair[1]).getFirst();
@@ -124,7 +128,10 @@ class AssessmentIntegrationTest {
   void relatedNamesAreRaisedAsQuestionsNotConflicts() {
     for (String[] pair :
         new String[][] {
-          {"Water, Natural Fragrance", "Fragrance"},
+          {"Water, Musk Fragrance Blend", "Fragrance"},
+          {"Mica, Iron Oxides", "CI 77491"}, // The label doesn't say which ones.
+          {"Mica, Red 7 Lake", "CI 15850"},
+          {"Water, Aloe Barbadensis Leaf Juice", "Aloe Vera"},
           {"Water, Alcohol Denat., Cetearyl Alcohol", "Alcohol"},
           {"Water, Zinc Sulfate", "Sulfates"},
           {"Water, Cocos Nucifera (Coconut) Oil", "coconut"},
@@ -161,6 +168,7 @@ class AssessmentIntegrationTest {
           {"Water, Sodium Laureth Sulfate", "Sulfates", "It is a sulfate"},
           {"Water, Sodium Coco-Sulfate", "sulphates", "It is a sulfate"},
           {"Water, Cyclopentasiloxane, PEG-10 Dimethicone", "Silicones", "They are silicones"},
+          {"Mica, CI 77491, CI 77499", "Iron oxides", "They are iron oxides"},
           {"Propylparaben, Ethylparaben", "Paraben", "“Propylparaben”, “Ethylparaben” are on"},
         }) {
       var found = findings(pair[0], pair[1]);
@@ -447,6 +455,6 @@ class AssessmentIntegrationTest {
             new AssessmentRequest(
                 formula(), profile("Phenoxyethanol"), List.of("hydration"), model.version()));
     assertNull(changed.overallScore());
-    assertEquals("pending-review-v2", store.currentModel().version());
+    assertEquals("pending-review-v3", store.currentModel().version());
   }
 }

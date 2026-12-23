@@ -22,7 +22,7 @@ import org.testcontainers.junit.jupiter.*;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "rebound.pack=../reviewed-data/identity-2026-12-22.json", "rebound.ai-enabled=true",
+    "rebound.pack=../reviewed-data/identity-2026-12-23.json", "rebound.ai-enabled=true",
     "rebound.deepseek-key=mock", "rebound.tavily-key=mock",
     "rebound.beta-auth-enabled=true", "rebound.requests-per-minute=10000"})
 @Testcontainers

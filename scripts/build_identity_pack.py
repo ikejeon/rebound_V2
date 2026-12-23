@@ -5,8 +5,8 @@ The glossary is Commission Implementing Decision (EU) 2022/677. Download it once
 
     curl -L -H 'Accept: application/xhtml+xml' -H 'Accept-Language: eng' \\
       -o glossary.xhtml http://publications.europa.eu/resource/celex/32022D0677
-    python3 scripts/build_identity_pack.py glossary.xhtml --version identity-2026-12-22 \\
-      --model pending-review-v2 --output reviewed-data/identity-2026-12-22.json
+    python3 scripts/build_identity_pack.py glossary.xhtml --version identity-2026-12-23 \\
+      --model pending-review-v3 --output reviewed-data/identity-2026-12-23.json
 
 The output depends only on the inputs, so a published pack can be rebuilt and compared.
 """
@@ -100,8 +100,11 @@ def build(names, seed, synonyms, version, model):
     known = {key(name): name for name in names}
     grouped = set()
     for group in synonyms:
-        if key(group["name"]) not in owner and key(group["name"]) not in known:
-            raise SystemExit(f"{group['name']} is in neither the glossary nor the earlier pack")
+        # "addition" marks a name that only US labels use, such as D&C Red No. 7.
+        listed = key(group["name"]) in owner or key(group["name"]) in known
+        if listed == group.get("addition", False):
+            raise SystemExit(f"{group['name']} is " + (
+                "already listed" if listed else "in neither the glossary nor the earlier pack"))
         item = add(known.get(key(group["name"]), group["name"]), group["source"])
         if item["id"] in grouped:
             raise SystemExit(f"Two synonym groups both name {item['canonicalName']}")

@@ -52,8 +52,12 @@ class NormalizerTest {
           Aqua / Water / Eau                 | water
           Organic Eau*                       | water
           Butyrospermum Parkii (Shea) Butter | shea
+          Butyrospermum (Limonene) Parkii Butter (Shea Butter) | shea
           1,2-Hexanediol (2%)                | hex
           1,2-Hexanediol 2.5%                | hex
+          2% w/w 1,2-Hexanediol              | hex
+          Shea Butter USP 100%               | shea
+          Shea Butter, NF (2%)               | shea
           1.2 Hexane Diol.                   | hex
           Butyrospermum-Parkii (Shea) Butter | shea
           Parfum [Fragrance]                 | fragrance
@@ -102,6 +106,7 @@ class NormalizerTest {
           Active ingredient: Talc Inactive ingredients Water, Eau | Talc/Water/Eau
           INGREDIENTS/INGRÉDIENTS: Water [+/- May Contain/Peut Contenir: Mica, Talc] | Water/Mica/Talc]
           Water, Mica (+/-): Talc                        | Water/Mica/Talc
+          Water*, **, Eau, †                             | Water*/Eau
           """)
   void labelsAreSplitAsBrandsPrintAndCamerasReadThem(String label, String names) {
     assertEquals(List.of(names.split("/")), Normalizer.splitIngredients(label));
@@ -140,6 +145,42 @@ class NormalizerTest {
       nullValues = "none",
       textBlock =
           """
+          FD&C Yellow No. 5            | yellow
+          FD & C Yellow #5             | yellow
+          Yellow 5 Lake                | yellow
+          D&C Red No. 7 (CI 15850)     | red
+          Red 7 Calcium Lake           | red
+          Mica (CI 77019)              | mica
+          CI 77019 (Mica)              | mica
+          Mica/CI 77019                | mica
+          Iron Oxides (CI 77491, CI 77492) | oxides
+          Pearl (CI 77019)             | ci 77019
+          Red 5                        | none
+          Ext. Yellow 5                | none
+          Mica (Iron Oxides, CI 77019) | none
+          """)
+  void aColorIsKnownByItsUsNameOrNumber(String entry, String id) {
+    var colors =
+        new Normalizer(
+            List.of(
+                new Ingredient("yellow", "CI 19140", List.of("Yellow 5"), "x"),
+                new Ingredient("red", "D&C Red No. 7", List.of("Red 7", "CI 15850:1"), "x"),
+                new Ingredient("ci 15850", "CI 15850", List.of(), "x"),
+                new Ingredient("mica", "Mica", List.of(), "x"),
+                new Ingredient("ci 77019", "CI 77019", List.of(), "x"),
+                new Ingredient("ci 77491", "CI 77491", List.of(), "x"),
+                new Ingredient("oxides", "Iron Oxides", List.of(), "x")),
+            "v");
+    Ingredient found = colors.identify(entry);
+    assertEquals(id, found == null ? null : found.id());
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      nullValues = "none",
+      textBlock =
+          """
           Limonerne                  | Limonene
           Llmonene                   | Limonene
           Fragrancel                 | Fragrance
@@ -151,6 +192,10 @@ class NormalizerTest {
           Parkii Limonene            | none
           Shea Limonene              | none
           Aqa                        | none
+          Parfum/Senteur             | Fragrance
+          Parkii (Shea Butter)       | Butyrospermum Parkii Butter
+          Colour: Limonene           | Limonene
+          Parfum (Limonene) Mystery  | none
           """)
   void aNearNameIsOfferedButNeverAssumed(String entry, String proposal) {
     var resolved = normalizer.resolve(request("Water; " + entry), null);

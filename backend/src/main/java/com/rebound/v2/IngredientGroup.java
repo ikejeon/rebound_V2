@@ -20,25 +20,31 @@ enum IngredientGroup {
       "a silicone",
       "silicones",
       "silicones?",
-      "methicon(?:e|ol)\\b|siloxanes?\\b|silicone\\b|siloxysilicate\\b|silsesquioxane\\b");
+      "methicon(?:e|ol)\\b|siloxanes?\\b|silicone\\b|siloxysilicate\\b|silsesquioxane\\b"),
+  /** US labels name them together, others by the number of each color. */
+  IRON_OXIDES(
+      "an iron oxide",
+      "iron oxides",
+      "iron oxides?",
+      "\\biron oxides?\\b|\\bci ?77(?:489|491|492|499)\\b");
 
   final String one;
   final String many;
-  private final Pattern avoided;
+  private final Pattern name;
   private final Pattern member;
 
-  IngredientGroup(String one, String many, String avoided, String member) {
+  IngredientGroup(String one, String many, String name, String member) {
     this.one = one;
     this.many = many;
-    this.avoided = Pattern.compile(avoided);
+    this.name = Pattern.compile(name);
     this.member = Pattern.compile(member);
   }
 
-  /** The group a user means by an avoided name, or null if it is a single ingredient. */
-  static IngredientGroup named(String avoided) {
-    String name = Normalizer.key(avoided);
+  /** The group that a name on a list or a label means, or null if it is a single ingredient. */
+  static IngredientGroup named(String text) {
+    String name = Normalizer.key(text);
     return Arrays.stream(values())
-        .filter(group -> group.avoided.matcher(name).matches())
+        .filter(group -> group.name.matcher(name).matches())
         .findFirst()
         .orElse(null);
   }

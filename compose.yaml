@@ -26,7 +26,7 @@ services:
       DATABASE_PASSWORD: ${DB_PASSWORD:-local-rebound-only}
       PORT: 8080
       REBOUND_PACK: /data/identity.json
-      ASSESSMENT_MODEL_VERSION: ${ASSESSMENT_MODEL_VERSION:-pending-review-v2}
+      ASSESSMENT_MODEL_VERSION: ${ASSESSMENT_MODEL_VERSION:-pending-review-v3}
       REQUESTS_PER_MINUTE: ${REQUESTS_PER_MINUTE:-120}
       BETA_AUTH_ENABLED: ${BETA_AUTH_ENABLED:-false}
       AI_ENABLED: ${AI_ENABLED:-false}

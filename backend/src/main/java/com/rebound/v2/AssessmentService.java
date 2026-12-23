@@ -123,7 +123,10 @@ public class AssessmentService {
                     + "”, which you asked to avoid.",
             id,
             List.of());
-      if (dictionary.mentions(token.raw(), avoided)) mentions.add("“" + token.raw() + "”");
+      IngredientGroup listed = IngredientGroup.named(token.raw());
+      if (dictionary.mentions(token.raw(), avoided)
+          || (listed != null && dictionary.namesFor(avoided).stream().anyMatch(listed::includes)))
+        mentions.add("“" + token.raw() + "”");
     }
     if (!mentions.isEmpty())
       return new Finding(

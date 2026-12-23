@@ -10,18 +10,22 @@ import java.util.stream.Stream;
 final class Normalizer {
   static final String WATER = "water";
 
-  // What a label adds around a name: footnote marks, "organic" and a trailing percentage.
+  // What a label adds around a name: footnote marks, "organic", an amount or a drug standard.
   private static final Pattern ANNOTATION =
       Pattern.compile(
-          "[*†‡°¹²³]|^\\s*organic\\s|\\s\\d+(\\.\\d+)?\\s*%\\s*$",
+          "[*†‡°¹²³]|^\\s*organic\\s|(?:^|\\s)\\d+(\\.\\d+)?\\s*%(?:\\s*w/[wv])?(?=\\s|\\(|$)"
+              + "|,?\\s(?:usp|nf)(?=\\s*(?:\\(|\\d|$))",
           Pattern.CASE_INSENSITIVE);
   // The closing bracket can be missing, as in "Water (Aqua".
   private static final Pattern PARENTHETICAL =
       Pattern.compile("[(\\[]([^()\\[\\]]*)(?:[)\\]]|$)");
   // "CI 77891" is a color index number; small print is often read as "Cl" or without the space.
   private static final Pattern COLOR_INDEX = Pattern.compile("\\bc[il1]\\s?(\\d{5})\\b");
-  private static final Pattern COLOR_IN_BRACKETS =
-      Pattern.compile("[(\\[,/&\\s](ci \\d{5})\\b(?=[^()]*(?:[)\\]]|$))");
+  // US labels write a certified color as "FD&C Yellow No. 5", "Yellow #5" or "Yellow 5 Lake".
+  private static final Pattern US_COLOR =
+      Pattern.compile(
+          "(ext\\.? )?(?:f?d ?(?:&|and) ?c )?(black|blue|brown|green|orange|red|violet|yellow)"
+              + " ?(?:no\\.? ?|number |#)?(\\d{1,2})(?: (?:(?:aluminum|barium|calcium) )?lake)?");
   // A comma between digits is part of a name, as in 1,2-Hexanediol.
   private static final String FORM_SEPARATOR = "[/\\\\]|,(?!\\d)|(?<!\\d),";
   private static final Pattern NOT_IN_A_WORD = Pattern.compile("[^\\p{L}\\p{N}]+");
@@ -107,9 +111,13 @@ final class Normalizer {
 
   private Ingredient lookup(String name) {
     Ingredient exact = dictionary.get(key(name));
-    return exact != null
-        ? exact
-        : spellings.getOrDefault(spelling(name), Optional.empty()).orElse(null);
+    if (exact != null) return exact;
+    var color = US_COLOR.matcher(key(name));
+    if (color.matches()) {
+      String series = color.group(1) == null ? "" : "ext. ";
+      return dictionary.get(series + color.group(2) + " " + color.group(3));
+    }
+    return spellings.getOrDefault(spelling(name), Optional.empty()).orElse(null);
   }
 
   static List<String> allNames(Ingredient i) {
@@ -122,28 +130,55 @@ final class Normalizer {
   /**
    * Finds the ingredient that a label entry names. Labels repeat a name in other forms, such as
    * "Water (Aqua)", "Parfum/Fragrance" or "Cocos Nucifera (Coconut) Oil". Every form that is
-   * recognized must mean the same ingredient; otherwise the entry stays unidentified.
+   * recognized must mean the same ingredient; otherwise the entry stays unidentified. A color index
+   * number only repeats which color is meant, as in "Mica (CI 77019)".
    */
   Ingredient identify(String text) {
     Ingredient exact = lookup(text);
     if (exact != null) return exact;
-    String entry =
-        COLOR_INDEX
-            .matcher(key(ANNOTATION.matcher(text).replaceAll(" ")))
-            .replaceAll("ci $1");
-    String outer = key(PARENTHETICAL.matcher(entry).replaceAll(" "));
-    Ingredient found = lookup(outer);
-    if (found == null) {
-      List<Ingredient> forms = forms(outer);
-      if (forms.stream().allMatch(Objects::isNull)) return colorIn(entry);
-      if (forms.contains(null) || Set.copyOf(forms).size() != 1) return null;
-      found = forms.getFirst();
+    String entry = plain(text);
+    List<Ingredient> outer = forms(PARENTHETICAL.matcher(entry).replaceAll(" "));
+    Set<Ingredient> meant = new HashSet<>(outer);
+    if (outer.stream().allMatch(Objects::isNull)) {
+      meant.clear();
+      COLOR_INDEX.matcher(entry).results().forEach(m -> meant.add(lookup(m.group())));
+      return only(meant);
     }
-    var parentheticals = PARENTHETICAL.matcher(entry);
-    while (parentheticals.find())
-      for (Ingredient form : forms(parentheticals.group(1)))
-        if (form != null && !form.equals(found)) return null;
-    return found;
+    if (meant.contains(null)) return null;
+    PARENTHETICAL
+        .matcher(entry)
+        .results()
+        // One inside a name explains a part of it: "Aloe Barbadensis (Aloe Vera) Leaf Juice".
+        .filter(m -> PARENTHETICAL.matcher(entry.substring(m.end())).replaceAll("").isBlank())
+        .forEach(m -> meant.addAll(forms(m.group(1))));
+    meant.remove(null);
+    if (meant.size() > 1) meant.removeIf(i -> COLOR_INDEX.matcher(i.id()).matches());
+    return only(meant);
+  }
+
+  private static Ingredient only(Collection<Ingredient> found) {
+    return found.size() == 1 ? found.iterator().next() : null;
+  }
+
+  /** The entry without what labels add to names, and with color index numbers written one way. */
+  private static String plain(String text) {
+    return COLOR_INDEX
+        .matcher(key(ANNOTATION.matcher(text).replaceAll(" ")))
+        .replaceAll("ci $1");
+  }
+
+  /**
+   * A name to offer for an entry that is not identified: the known name it is closest to, or else
+   * the only known name in it, as in "Beeswax/Cire d'abeille" and "Colour: Mica".
+   */
+  private String suggestion(String entry) {
+    String close = near.find(entry);
+    if (close != null) return close;
+    Set<Ingredient> known =
+        new HashSet<>(forms(plain(entry).replaceAll("[()\\[\\]]|:\\s", "/")));
+    known.remove(null);
+    Ingredient found = only(known);
+    return found == null ? null : found.canonicalName();
   }
 
   /** The ingredient's ID, or the comparable form of a name that is not in this version. */
@@ -157,18 +192,6 @@ final class Normalizer {
     return Arrays.stream(names.split(FORM_SEPARATOR))
         .map(this::lookup)
         .toList();
-  }
-
-  /** A color index number says which color it is, as in "Red 7 Lake (CI 15850)". */
-  private Ingredient colorIn(String entry) {
-    List<Ingredient> colors =
-        COLOR_IN_BRACKETS
-            .matcher(entry)
-            .results()
-            .map(match -> lookup(match.group(1)))
-            .distinct()
-            .toList();
-    return colors.size() == 1 ? colors.getFirst() : null;
   }
 
   private record Match(String name, int rank) {}
@@ -261,7 +284,7 @@ final class Normalizer {
     if (text.isBlank()) throw new IllegalArgumentException("An ingredient declaration is required");
     if (!"US".equals(request.market()))
       throw new IllegalArgumentException("The current assessment market is US");
-    // A misspelled name stays unknown. It gets a suggestion, which only the user can accept.
+    // An unclear name stays unknown. It gets a suggestion, which only the user can accept.
     List<String> raw = splitIngredients(text);
     List<IngredientToken> tokens = new ArrayList<>();
     List<String> unknown = new ArrayList<>();
@@ -275,7 +298,7 @@ final class Normalizer {
               found == null ? token : found.canonicalName()));
       if (found != null) continue;
       unknown.add(token);
-      String name = suggestions.size() < MAX_CORRECTIONS ? near.find(token) : null;
+      String name = suggestions.size() < MAX_CORRECTIONS ? suggestion(token) : null;
       if (name != null) suggestions.add(new NameSuggestion(tokens.size() - 1, token, name));
     }
     if (tokens.isEmpty() || tokens.size() > 300)
@@ -350,7 +373,7 @@ final class Normalizer {
       if (i < text.length() && (inBrackets.get(i) || !isSeparator(text, i))) continue;
       String name = text.substring(start, i).strip();
       if (i == text.length()) name = name.replaceFirst("\\.$", "");
-      if (!name.isEmpty()) result.add(name);
+      if (name.chars().anyMatch(Character::isLetterOrDigit)) result.add(name);
       start = i + 1;
     }
     return result;

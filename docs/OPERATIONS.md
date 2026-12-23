@@ -7,7 +7,7 @@ The Compose database is isolated from older Rebound databases. Flyway applies fo
 The API can also run from the built JAR at the workspace root:
 
 ```sh
-java -jar backend/target/rebound-v2-0.1.0.jar --rebound.pack=reviewed-data/identity-2026-12-22.json
+java -jar backend/target/rebound-v2-0.1.0.jar --rebound.pack=reviewed-data/identity-2026-12-23.json
 ```
 
 Stop that process before rebuilding the same JAR. For deployment, use immutable container images so a running classloader never reads a replaced artifact.

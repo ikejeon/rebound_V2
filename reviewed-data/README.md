@@ -4,16 +4,19 @@ These packs contain manufacturer label facts and ingredient names, not scientifi
 
 | File | Pack / model | Ingredient names |
 | --- | --- | --- |
-| `identity-2026-12-22.json` (current) | `identity-2026-12-22` / `pending-review-v2` | 29,728 |
+| `identity-2026-12-23.json` (current) | `identity-2026-12-23` / `pending-review-v3` | 29,727 |
+| `identity-2026-12-22.json` | `identity-2026-12-22` / `pending-review-v2` | 29,728 |
 | `bootstrap.json` (first pack, and the seed for the current one) | `identity-2026-09-22` / `pending-review-v1` | 15 |
 
 ## Ingredient names
 
 Most names come from the EU glossary of common ingredient names, [Commission Implementing Decision (EU) 2022/677](http://data.europa.eu/eli/dec_impl/2022/677/oj). Source: EUR-Lex, © European Union, reused under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); names were converted from capitals, and those over 100 characters left out. A name in the glossary is only a recognized name. It says nothing about safety or effect.
 
-`label-names.json` adds everyday and US names. Each was accepted only when the FDA's substance registry files both names under one record (checked 2026-12-22), except beeswax, which follows 21 CFR 184.1973, and plain wording variants of water, fragrance, tocopheryl acetate and denatured alcohol. The check rejected plausible pairs such as Kaolin and CI 77004 (registered as bentonite) and Retinol and Vitamin A (separate records).
+`label-names.json` adds everyday and US names. Each was accepted only when the FDA's substance registry files both names under one record (checked 2026-12-22 and 2026-12-23), with these exceptions, each with its own source: beeswax (21 CFR 184.1973), white petrolatum (21 CFR 172.880), flavor and fragrance (21 CFR 701.3), ultramarines (21 CFR 73.2725), carmine and the single iron oxides (Annex IV of Regulation (EC) No 1223/2009), and plain wording variants of water, glycerin, fragrance, flavor, tocopheryl acetate and denatured alcohol. The check rejected plausible pairs such as Kaolin and CI 77004 (registered as bentonite), and Retinol and Vitamin A (separate records). "Vitamin E" has a record of its own and can mean tocopherol or its acetate, so it stays unrecognized.
 
-Measured on 3,376 US labels from Open Beauty Facts, the current pack recognizes 85% of entries; the first pack recognized 7.5%. Much of the rest is not an ingredient: addresses, directions and scanning errors. Rebuild the pack with `scripts/build_identity_pack.py`, which documents the download.
+Entries marked `"addition": true` are names that US rules use and the EU glossary lacks: "Iron Oxides" and certified colors such as D&C Red No. 7.
+
+Measured on 3,376 US labels from Open Beauty Facts, the current pack recognizes 87% of entries, the previous one 85% and the first 7.5%. On 759 recently updated US products it recognizes 94%. Much of the rest is not an ingredient: addresses, directions and scanning errors. Rebuild the pack with `scripts/build_identity_pack.py`, which documents the download.
 
 ## Source coverage
 
@@ -41,13 +44,13 @@ Run commands from the workspace root after `cd backend && mvn package`:
 
 ```sh
 java -jar backend/target/rebound-v2-0.1.0.jar \
-  --rebound.pack=reviewed-data/identity-2026-12-22.json \
+  --rebound.pack=reviewed-data/identity-2026-12-23.json \
   --rebound.command=import-candidates \
   --source=openbeautyfacts \
   --input=.local/openbeautyfacts-products-2026-09-22.jsonl.gz
 
 java -jar backend/target/rebound-v2-0.1.0.jar \
-  --rebound.pack=reviewed-data/identity-2026-12-22.json \
+  --rebound.pack=reviewed-data/identity-2026-12-23.json \
   --rebound.command=export-review-queue \
   --output=.local/review-queue.jsonl
 ```
@@ -66,7 +69,7 @@ Do not publish fabricated reviews to switch on the UI. A general predictive scor
 
 ```sh
 java -jar backend/target/rebound-v2-0.1.0.jar \
-  --rebound.pack=reviewed-data/identity-2026-12-22.json \
+  --rebound.pack=reviewed-data/identity-2026-12-23.json \
   --rebound.command=publish-pack \
   --input=reviewed-data/next-reviewed-pack.json
 ```
