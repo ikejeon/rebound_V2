@@ -264,6 +264,21 @@ class NormalizerTest {
         List.of(), proteins.resolve(request("Hyirolyzed Silk Protein"), null).suggestions());
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {" ", ".", "( ", "a/", "a - ", "1,", "[+/- ", "ingredients/", "ab ", "x\n"})
+  void repeatedTextTakesNoLongerThanALabel(String part) {
+    String text = "Water" + part.repeat(12000 / part.length()) + "Mica";
+    assertTimeoutPreemptively(
+        java.time.Duration.ofSeconds(5),
+        () -> {
+          try {
+            normalizer.resolve(request(text), null);
+          } catch (IllegalArgumentException tooManyNames) {
+            // A refusal is as good as an answer.
+          }
+        });
+  }
+
   @Test
   void barcodePaddingIsIdentityPreserving() {
     assertEquals("08809416470009", Barcode.normalize("8809416470009"));

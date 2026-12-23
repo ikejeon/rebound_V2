@@ -39,7 +39,10 @@ final class Normalizer {
           "juice", "leaf", "oxide", "peel", "phosphate", "potassium", "powder", "protein", "root",
           "seed", "sodium", "stearate", "sulfate", "vitamin", "water");
   private static final int MAX_SUGGESTIONS = 8;
+  // Unclear entries to look into, and pairs of words in them that can begin and end a name. Both
+  // are more than a badly photographed label needs.
   private static final int MAX_CORRECTIONS = 60;
+  private static final int MAX_EFFORT = 3000;
   private static final int MAX_NAME_LINES = 3;
   // As in "Yellow 5 Aluminum Lake (CI 19140)"; more words are another name run together with it.
   private static final int MAX_COLOR_WORDS = 6;
@@ -51,13 +54,14 @@ final class Normalizer {
   private static final Pattern HEADING =
       Pattern.compile(
           "(?:^|(?<![\\p{L}]))(?:(?:in|non-)?active |non-medicinal |other )?"
-              + "ingr[eé]dient(?:s|es)?(?:\\s*/\\s*ingr[eé]dient(?:s|es)?)*\\s*:\\s*"
+              + "ingr[eé]dient(?:s|es)?(?:\\s*/\\s*ingr[eé]dient(?:s|es)?){0,5}\\s*:\\s*"
               + "|^\\s*ingredients\\s|\\b(?:inactive|other) ingredients\\b",
           Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
   private static final String PLUS_MINUS = "(?:\\+\\s?/\\s?-|±)";
+  // Its first repetitions are limited so that a long row of spaces takes no more time than text.
   private static final Pattern MAY_CONTAIN =
       Pattern.compile(
-          "[.\\s]*[\\[(]?\\s*" + PLUS_MINUS + "?\\s*[\\[(]?\\b(?:may contain|peut contenir)"
+          "[.\\s]{0,9}[\\[(]?\\s{0,3}" + PLUS_MINUS + "?\\s{0,3}[\\[(]?\\b(?:may contain|peut contenir)"
               + "(?:\\s*/\\s*peut contenir)?\\s*[\\[(]?" + PLUS_MINUS + "?[)\\]:\\s]*"
               + "|[\\[(]\\s*" + PLUS_MINUS + "[)\\]:\\s]*",
           Pattern.CASE_INSENSITIVE);
@@ -144,8 +148,8 @@ final class Normalizer {
     if (named != null) return named;
     // "Red Lake (CI 15850)" is not a known name, but its number is.
     String entry = plain(text);
-    if (entry.split(" ").length > MAX_COLOR_WORDS || forms(outer(entry)).stream().anyMatch(Objects::nonNull))
-      return null;
+    if (entry.split(" ").length > MAX_COLOR_WORDS
+        || forms(outer(entry)).stream().anyMatch(Objects::nonNull)) return null;
     Set<Ingredient> colors = new HashSet<>();
     COLOR_INDEX.matcher(entry).results().forEach(m -> colors.add(lookup(m.group())));
     return only(colors);
@@ -329,6 +333,7 @@ final class Normalizer {
     List<IngredientToken> tokens = new ArrayList<>();
     List<String> unknown = new ArrayList<>();
     List<NameSuggestion> suggestions = new ArrayList<>();
+    int effort = 0;
     for (String token : raw) {
       Ingredient found = identify(token);
       List<String> runTogether = found == null ? runOn.split(token) : List.of();
@@ -344,7 +349,10 @@ final class Normalizer {
               found == null ? token : found.canonicalName()));
       if (found != null) continue;
       unknown.add(token);
-      String name = unknown.size() <= MAX_CORRECTIONS ? suggestion(token) : null;
+      int words = token.split("\\s+").length;
+      effort += words * Math.min(words, RunOnNames.LONGEST_NAME);
+      String name =
+          unknown.size() <= MAX_CORRECTIONS && effort <= MAX_EFFORT ? suggestion(token) : null;
       if (name != null) suggestions.add(new NameSuggestion(tokens.size() - 1, token, name));
     }
     if (tokens.isEmpty() || tokens.size() > 300)

@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
  */
 final class RunOnNames {
   private static final int MAX_WORDS = 60;
-  private static final int LONGEST_NAME = 12;
+  static final int LONGEST_NAME = 12;
   // Ingredient names that are also parts of other names or everyday words.
   private static final Set<String> VAGUE =
       Set.of(
