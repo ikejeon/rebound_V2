@@ -37,6 +37,36 @@
     },
     "passage": "Benzyl salicylate 10% c 6 1.9 (0.7‐4.0) 6 (1.9)",
     "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "EU law requires benzyl salicylate to be named on the label above 0.001% in leave-on products or 0.01% in rinse-off products.",
+    "evidenceType": "official",
+    "conditions": "EU Cosmetics Regulation 1223/2009, Annex III, entry 75, text of 18 May 2026. EU law, not US law.",
+    "source": {
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
+     "publisher": "European Union",
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
+    },
+    "passage": "be indicated in the list of ingredients referred to in Article 19(1), point (g), when its concentration exceeds: — 0,001 % in leave-on products — 0,01 % in rinse-off products",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "From 2027, new EU limits cap benzyl salicylate at, for example, 4% in fragrance products, 0.7% in body lotion and 0.2% in face makeup.",
+    "evidenceType": "official",
+    "conditions": "Annex III, entry 75; other product types have their own limits. Applies to products put on the EU market from 1 January 2027 and to everything on sale from 1 July 2028. EU law, not US law.",
+    "source": {
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
+     "publisher": "European Union",
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
+    },
+    "passage": "Benzyl Salicylate 118-58-1 204-262-9 (a) Fragrance products (hydroalcoholic and non-hydroalcoholic, spray and non-spray) (a) 4 %",
+    "checkedAt": "2026-12-24"
    }
   ]
  },
@@ -853,6 +883,36 @@
      "pmid": "31566752"
     },
     "passage": "Frequencies of positive reactions to citral, geranial, and neral were 2.9%, 3.4% and 1.9%, respectively",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "EU law requires citral to be named on the label above 0.001% in leave-on products or 0.01% in rinse-off products.",
+    "evidenceType": "official",
+    "conditions": "EU Cosmetics Regulation 1223/2009, Annex III, entry 70, text of 18 May 2026. EU law, not US law.",
+    "source": {
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
+     "publisher": "European Union",
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
+    },
+    "passage": "indicated as ‘Citral’ in the list of ingredients referred to in Article 19(1), point (g), when the concentration of the substance or substances exceeds: — 0,001 % in leave-on products",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "From 2027, new EU limits cap citral at, for example, 0.6% in fragrance products, 1.2% in rinse-off skin and hair products and 0.11% in lipstick.",
+    "evidenceType": "official",
+    "conditions": "Annex III, entry 70; other product types have their own limits. Applies to products put on the EU market from 1 January 2027 and to everything on sale from 1 July 2028. EU law, not US law.",
+    "source": {
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
+     "publisher": "European Union",
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
+    },
+    "passage": "Citral Geranial 5392-40-5 141-27-5 226-394-6 205-476-5 (a) Lip make-up products, lipstick, lip salves (a) 0,11 %",
     "checkedAt": "2026-12-24"
    }
   ],

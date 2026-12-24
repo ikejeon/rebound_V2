@@ -1718,6 +1718,21 @@
     },
     "passage": "(d) Salicylic acid, 0.5 to 2 percent",
     "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "EU rules say salicylic acid used for purposes other than preserving must not go into cosmetics for children under 3.",
+    "evidenceType": "official",
+    "conditions": "EU law, Annex III entry 98, version of 18 May 2026. Same entry caps it at 3.0% in rinse-off hair products, 0.5% in body lotion and some others, 2.0% in other products.",
+    "source": {
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
+     "publisher": "European Union",
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
+    },
+    "passage": "Not to be used in preparations for children under 3 years of age",
+    "checkedAt": "2026-12-24"
    }
   ]
  },
