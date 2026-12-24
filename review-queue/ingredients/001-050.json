@@ -315,10 +315,10 @@
     "evidenceType": "official",
     "conditions": "EU Cosmetics Regulation 1223/2009, Annex V, entry 29: maximum 1,0 % in ready for use preparation; an EU limit, not a US one",
     "source": {
-     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 1 September 2025",
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
      "publisher": "European Union",
-     "year": 2025,
-     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20250901"
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
     },
     "passage": "2-Phenoxyethanol Phenoxyethanol 122-99-6 204-589-7 1,0 %",
     "checkedAt": "2026-12-24"
@@ -386,10 +386,10 @@
     "evidenceType": "official",
     "conditions": "EU Cosmetics Regulation 1223/2009, Annex V, entry 1; oral products 1.7% (acid); EU limits, not US ones",
     "source": {
-     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 1 September 2025",
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
      "publisher": "European Union",
-     "year": 2025,
-     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20250901"
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
     },
     "passage": "Rinse-off products, except oral products 2,5 % (acid) Oral products 1,7 % (acid) Leave-on products 0,5 % (acid)",
     "checkedAt": "2026-12-24"
@@ -467,10 +467,10 @@
     "evidenceType": "official",
     "conditions": "EU Cosmetics Regulation 1223/2009, Annex III, entry 88; also sets a peroxide value below 20 mmoles/L; an EU rule, not a US one",
     "source": {
-     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 1 September 2025",
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
      "publisher": "European Union",
-     "year": 2025,
-     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20250901"
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
     },
     "passage": "when its concentration exceeds: — 0,001 % in leave-on products — 0,01 % in rinse-off products. The peroxide value for each substance shall be less than 20 mmoles/L",
     "checkedAt": "2026-12-24"
@@ -806,12 +806,12 @@
     "kind": "role",
     "text": "EU cosmetics law lists sodium hydroxide for use as a pH adjuster, a hair straightener and a nail cuticle solvent.",
     "evidenceType": "official",
-    "conditions": "EU Cosmetics Regulation 1223/2009, Annex III entry 15a (potassium or sodium hydroxide), consolidated text of 1 September 2025. As a pH adjuster in products other than hair removers, the pH must be below 11.",
+    "conditions": "EU Cosmetics Regulation 1223/2009, Annex III entry 15a (potassium or sodium hydroxide), consolidated text of 18 May 2026. As a pH adjuster in products other than hair removers, the pH must be below 11.",
     "source": {
-     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 1 September 2025",
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
      "publisher": "European Union",
-     "year": 2025,
-     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20250901"
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
     },
     "passage": "15a Potassium or sodium hydroxide (20) Potassium hydroxide/sodium hydroxide 1310-58-3/1310-73-2 215-181-3/215-185-5 (a) Nail cuticle solvent",
     "checkedAt": "2026-12-24"
@@ -821,12 +821,12 @@
     "kind": "caution",
     "text": "EU law caps sodium hydroxide in hair straighteners at 2% for general use and 4.5% for professional use, and requires a warning that it can cause blindness.",
     "evidenceType": "official",
-    "conditions": "EU law, not US law: Annex III entry 15a(b), hair straighteners; limits are expressed as weight of sodium hydroxide. Consolidated text of 1 September 2025.",
+    "conditions": "EU law, not US law: Annex III entry 15a(b), hair straighteners; limits are expressed as weight of sodium hydroxide. Consolidated text of 18 May 2026.",
     "source": {
-     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 1 September 2025",
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
      "publisher": "European Union",
-     "year": 2025,
-     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20250901"
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
     },
     "passage": "(b) Hair straightener 2 % (4) General use Contains alkali Avoid contact with eyes Can cause blindness Keep out of reach of children 4,5 % (4) Professional use",
     "checkedAt": "2026-12-24"
@@ -1378,12 +1378,12 @@
     "kind": "role",
     "text": "EU law allows benzyl alcohol as a preservative in cosmetics at up to 1%.",
     "evidenceType": "official",
-    "conditions": "EU law, not US law: Cosmetics Regulation 1223/2009, Annex V (allowed preservatives), entry 34, consolidated text of 1 September 2025.",
+    "conditions": "EU law, not US law: Cosmetics Regulation 1223/2009, Annex V (allowed preservatives), entry 34, consolidated text of 18 May 2026.",
     "source": {
-     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 1 September 2025",
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
      "publisher": "European Union",
-     "year": 2025,
-     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20250901"
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
     },
     "passage": "34 Benzyl alcohol (7) Benzyl Alcohol 100-51-6 202-859-9 1,0 %",
     "checkedAt": "2026-12-24"
@@ -1636,10 +1636,10 @@
     "evidenceType": "official",
     "conditions": "EU Cosmetics Regulation, Annex V entry 4 (sorbic acid and its salts): maximum 0.6% (acid). EU law; it does not apply in the US.",
     "source": {
-     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 1 September 2025",
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
      "publisher": "European Union",
-     "year": 2025,
-     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20250901"
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
     },
     "passage": "Hexa-2,4-dienoic acid and its salts Sorbic acid, calcium sorbate, sodium sorbate, potassium sorbate 110-44-1, 7492-55-9, 7757-81-5, 24634-61-5 203-768-7, 231-321-6, 231-819-3, 246-376-1 0,6 % (acid)",
     "checkedAt": "2026-12-24"
@@ -2035,10 +2035,10 @@
     "evidenceType": "official",
     "conditions": "EU Cosmetics Regulation, Annex VI entry 27a, which also sets a 25% maximum. EU law; it does not apply in the US.",
     "source": {
-     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 1 September 2025",
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
      "publisher": "European Union",
-     "year": 2025,
-     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20250901"
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
     },
     "passage": "Titanium Dioxide (nano) 13463-67-7/1317-70-0/1317-80-2 236-675-5/215-280-1/215-282-2 25 % (4) Not to be used in applications that may lead to exposure of the end-user’s lungs by inhalation",
     "checkedAt": "2026-12-24"
@@ -2177,10 +2177,10 @@
     "evidenceType": "official",
     "conditions": "EU Cosmetics Regulation, Annex III entry 87. EU law; it does not apply in the US.",
     "source": {
-     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 1 September 2025",
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
      "publisher": "European Union",
-     "year": 2025,
-     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20250901"
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
     },
     "passage": "Hexyl cinnamal 101-86-0 202-983-3 The presence of the substance must be indicated in the list of ingredients referred to in Article 19(1)(g) when its concentration exceeds: — 0,001 %",
     "checkedAt": "2026-12-24"
@@ -2233,10 +2233,10 @@
     "evidenceType": "official",
     "conditions": "EU Cosmetics Regulation, Annex III entry 86. EU law; it does not apply in the US.",
     "source": {
-     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 1 September 2025",
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
      "publisher": "European Union",
-     "year": 2025,
-     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20250901"
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
     },
     "passage": "Citronellol 106-22-9/ 26489-01-0 203-375-0/ 247-737-6 The presence of the substance shall be indicated in the list of ingredients referred to in Article 19(1), point (g), when its concentration exceeds",
     "checkedAt": "2026-12-24"
@@ -2530,12 +2530,12 @@
     "kind": "role",
     "text": "'Aroma' on a label is a cover term: EU law says perfume and aromatic compositions are listed as 'parfum' or 'aroma'.",
     "evidenceType": "official",
-    "conditions": "EU Cosmetics Regulation 1223/2009, Article 19(1)(g), consolidated text of 1 September 2025. Applies to cosmetics sold in the EU.",
+    "conditions": "EU Cosmetics Regulation 1223/2009, Article 19(1)(g), consolidated text of 18 May 2026. Applies to cosmetics sold in the EU.",
     "source": {
-     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 1 September 2025",
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
      "publisher": "European Union",
-     "year": 2025,
-     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20250901"
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
     },
     "passage": "Perfume and aromatic compositions and their raw materials shall be referred to by the terms ‘parfum’ or ‘aroma’",
     "checkedAt": "2026-12-24"
@@ -3031,12 +3031,12 @@
     "kind": "caution",
     "text": "EU law allows methylisothiazolinone as a preservative only in rinse-off cosmetics, at no more than 0.0015%.",
     "evidenceType": "official",
-    "conditions": "EU Cosmetics Regulation 1223/2009, Annex V entry 57, consolidated text of 1 September 2025. An EU limit, not a US one.",
+    "conditions": "EU Cosmetics Regulation 1223/2009, Annex V entry 57, consolidated text of 18 May 2026. An EU limit, not a US one.",
     "source": {
-     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 1 September 2025",
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
      "publisher": "European Union",
-     "year": 2025,
-     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20250901"
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
     },
     "passage": "2-Methyl-2H-isothiazol-3-one Methylisothiazolinone (18) 2682-20-4 220-239-6 Rinse-off products 0,0015 %",
     "checkedAt": "2026-12-24"
