@@ -32,7 +32,20 @@ Description:
 
 Do not claim that the app finds products that are safe, hypoallergenic, suited to someone, or approved by dermatologists. Leave out "beta" and "test" from the public listing: Apple rejects them.
 
-Screenshots, in this order: a result with an avoided ingredient, a clear result, an explanation with sources, the list of avoided ingredients, and a comparison. Use invented products, not another brand's name or packaging.
+## Pictures
+
+They are in `mobile/store`, numbered in the order to upload them. They show the real screens with real answers about invented products; never use another brand's name or packaging.
+
+| Folder | Where it goes |
+|---|---|
+| `iphone-6.9` | App Store, 6.9-inch iPhone. Apple scales them down for smaller phones. |
+| `ipad-13` | App Store, 13-inch iPad. Apple requires these as long as the app runs on iPad. |
+| `android-phone` | Google Play, phone screenshots |
+| `google-play` | Google Play, app icon and feature graphic |
+
+After changing a screen, draw them again: start the "Store pictures" workflow on GitHub, whose Mac has Apple's font, and put its artifact in `mobile/store`. `mobile/store/render.sh` does the same on your own computer. If the API's answers changed, first run `mobile/store/answers.py` against a local API.
+
+The home screen says "Beta", so no picture shows it. Remove that before the public release.
 
 ## Apple privacy label
 
@@ -60,5 +73,5 @@ Data is encrypted in transit. Users can delete local data in the app, and can as
 
 - Give the reviewers their own invitation key, and revoke it afterwards.
 - "The app needs no account. Enter the key, then press Try an example or paste any ingredient list. The camera is used only to photograph labels and scan barcodes. AI explanations are optional, and the screen names the companies that receive data before the user asks for one."
-- Encryption: the app uses only the system's HTTPS.
+- Encryption: `Info.plist` tells Apple that the app uses only exempt encryption (`ITSAppUsesNonExemptEncryption` is `NO`), so that it doesn't ask at every upload. The app encrypts nothing but its connections, with standard HTTPS. That HTTPS is built into Flutter and isn't Apple's own, so [Apple asks for a French encryption declaration](https://developer.apple.com/help/app-store-connect/manage-app-information/determine-and-upload-app-encryption-documentation) before the app is offered in France; leave France out until then. The US government may also expect [a yearly report](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations).
 - Age rating: no objectionable content. Answer yes to AI-generated content where asked.

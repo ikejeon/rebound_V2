@@ -1,0 +1,449 @@
+{
+ "profile": {
+  "skinType": "combination",
+  "avoidIngredients": [
+   "Fragrance",
+   "Parabens",
+   "Sulfates"
+  ],
+  "observations": [],
+  "goals": [
+   "hydration"
+  ]
+ },
+ "results": {
+  "avoided": {
+   "id": "8cf4ab9b13e6a4a579ac4edc7dbbbaee98e59b1fad1918bf68d499e7d7d7cc8d",
+   "assessedAt": "2026-12-24T15:21:39.607297405Z",
+   "formula": {
+    "formulaId": null,
+    "name": "Evening Serum",
+    "brand": "",
+    "market": "US",
+    "category": "serum",
+    "useType": "leave_on",
+    "rawText": "Water, Glycerin, Niacinamide, Butylene Glycol, Squalane, Panthenol, Tocopherol, Xanthan Gum, Phenoxyethanol, Parfum",
+    "ingredients": [
+     {
+      "raw": "Water",
+      "ingredientId": "water",
+      "name": "Water"
+     },
+     {
+      "raw": "Glycerin",
+      "ingredientId": "glycerin",
+      "name": "Glycerin"
+     },
+     {
+      "raw": "Niacinamide",
+      "ingredientId": "niacinamide",
+      "name": "Niacinamide"
+     },
+     {
+      "raw": "Butylene Glycol",
+      "ingredientId": "butylene_glycol",
+      "name": "Butylene Glycol"
+     },
+     {
+      "raw": "Squalane",
+      "ingredientId": "squalane",
+      "name": "Squalane"
+     },
+     {
+      "raw": "Panthenol",
+      "ingredientId": "panthenol",
+      "name": "Panthenol"
+     },
+     {
+      "raw": "Tocopherol",
+      "ingredientId": "tocopherol",
+      "name": "Tocopherol"
+     },
+     {
+      "raw": "Xanthan Gum",
+      "ingredientId": "xanthan gum",
+      "name": "Xanthan Gum"
+     },
+     {
+      "raw": "Phenoxyethanol",
+      "ingredientId": "phenoxyethanol",
+      "name": "Phenoxyethanol"
+     },
+     {
+      "raw": "Parfum",
+      "ingredientId": "fragrance",
+      "name": "Fragrance"
+     }
+    ],
+    "unresolved": [],
+    "suggestions": [],
+    "confirmed": true,
+    "provenance": "user_confirmed_text",
+    "sourceUrl": null,
+    "retrievedAt": null,
+    "concentrations": {},
+    "normalizationVersion": "identity-2026-12-23",
+    "hash": "846422c9bdf81ac89b4dd01e2ae5ec3471d37d6c0f3fbdde55dec3f7d6797e06"
+   },
+   "profile": {
+    "skinType": "combination",
+    "avoidIngredients": [
+     "fragrance",
+     "parabens",
+     "sulfates"
+    ],
+    "observations": []
+   },
+   "profileHash": "0685b8809872725bdf052533f60247f509e37d4bbf8f2c3ffb17cb24ed6588e4",
+   "modelVersion": "pending-review-v3",
+   "evidenceVersion": "sources-2026-09-22",
+   "status": "conditional",
+   "overallScore": null,
+   "goals": [
+    {
+     "goal": "hydration",
+     "status": "insufficient_information",
+     "score": null,
+     "reason": "Scientific review of the scoring model is pending.",
+     "evidenceIds": []
+    }
+   ],
+   "findings": [
+    {
+     "kind": "avoidance_conflict",
+     "title": "An ingredient you avoid is listed",
+     "detail": "“Parfum” is on this label. It is another way to write “Fragrance”, which you asked to avoid.",
+     "ingredientId": "fragrance",
+     "evidenceIds": []
+    },
+    {
+     "kind": "evidence_limit",
+     "title": "What a label can't tell you",
+     "detail": "The order of ingredients doesn't show exact amounts. How a product feels and works also depends on the whole formula and how you use it.",
+     "ingredientId": null,
+     "evidenceIds": [
+      "fda-labeling-2026-09"
+     ]
+    },
+    {
+     "kind": "review_pending",
+     "title": "There is no suitability score yet",
+     "detail": "Rebound won't score a product until scientists have reviewed how the score is worked out. Until then it checks names and the ingredients you avoid.",
+     "ingredientId": null,
+     "evidenceIds": []
+    }
+   ],
+   "coverage": {
+    "labelEntries": 10,
+    "scoredGoals": 0,
+    "requestedGoals": 1,
+    "unresolvedIngredients": 0,
+    "scientificReview": "pending_review",
+    "identifiedIngredients": 10
+   }
+  },
+  "clear": {
+   "id": "5de9c0072fb4c81376bca52095f34d3021c7a533d198dad0d809af1e178ccb13",
+   "assessedAt": "2026-12-24T15:21:39.622094687Z",
+   "formula": {
+    "formulaId": null,
+    "name": "Daily Niacinamide Serum",
+    "brand": "",
+    "market": "US",
+    "category": "serum",
+    "useType": "leave_on",
+    "rawText": "Aqua, Glycerin, Niacinamide, Zinc PCA, Panthenol, Sodium Hyaluronate, Xanthan Gum, Phenoxyethanol, Chlorphenesin",
+    "ingredients": [
+     {
+      "raw": "Aqua",
+      "ingredientId": "water",
+      "name": "Water"
+     },
+     {
+      "raw": "Glycerin",
+      "ingredientId": "glycerin",
+      "name": "Glycerin"
+     },
+     {
+      "raw": "Niacinamide",
+      "ingredientId": "niacinamide",
+      "name": "Niacinamide"
+     },
+     {
+      "raw": "Zinc PCA",
+      "ingredientId": "zinc pca",
+      "name": "Zinc PCA"
+     },
+     {
+      "raw": "Panthenol",
+      "ingredientId": "panthenol",
+      "name": "Panthenol"
+     },
+     {
+      "raw": "Sodium Hyaluronate",
+      "ingredientId": "sodium_hyaluronate",
+      "name": "Sodium Hyaluronate"
+     },
+     {
+      "raw": "Xanthan Gum",
+      "ingredientId": "xanthan gum",
+      "name": "Xanthan Gum"
+     },
+     {
+      "raw": "Phenoxyethanol",
+      "ingredientId": "phenoxyethanol",
+      "name": "Phenoxyethanol"
+     },
+     {
+      "raw": "Chlorphenesin",
+      "ingredientId": "chlorphenesin",
+      "name": "Chlorphenesin"
+     }
+    ],
+    "unresolved": [],
+    "suggestions": [],
+    "confirmed": true,
+    "provenance": "user_confirmed_text",
+    "sourceUrl": null,
+    "retrievedAt": null,
+    "concentrations": {},
+    "normalizationVersion": "identity-2026-12-23",
+    "hash": "d53a83e3f8d570cc6254c2da56706f843eb24b63c1eb3f6a9dde6e7888b8d8eb"
+   },
+   "profile": {
+    "skinType": "combination",
+    "avoidIngredients": [
+     "fragrance",
+     "parabens",
+     "sulfates"
+    ],
+    "observations": []
+   },
+   "profileHash": "0685b8809872725bdf052533f60247f509e37d4bbf8f2c3ffb17cb24ed6588e4",
+   "modelVersion": "pending-review-v3",
+   "evidenceVersion": "sources-2026-09-22",
+   "status": "insufficient_information",
+   "overallScore": null,
+   "goals": [
+    {
+     "goal": "hydration",
+     "status": "insufficient_information",
+     "score": null,
+     "reason": "Scientific review of the scoring model is pending.",
+     "evidenceIds": []
+    }
+   ],
+   "findings": [
+    {
+     "kind": "evidence_limit",
+     "title": "What a label can't tell you",
+     "detail": "The order of ingredients doesn't show exact amounts. How a product feels and works also depends on the whole formula and how you use it.",
+     "ingredientId": null,
+     "evidenceIds": [
+      "fda-labeling-2026-09"
+     ]
+    },
+    {
+     "kind": "review_pending",
+     "title": "There is no suitability score yet",
+     "detail": "Rebound won't score a product until scientists have reviewed how the score is worked out. Until then it checks names and the ingredients you avoid.",
+     "ingredientId": null,
+     "evidenceIds": []
+    }
+   ],
+   "coverage": {
+    "labelEntries": 9,
+    "scoredGoals": 0,
+    "requestedGoals": 1,
+    "unresolvedIngredients": 0,
+    "scientificReview": "pending_review",
+    "identifiedIngredients": 9
+   }
+  },
+  "explained": {
+   "id": "4d538434a5c1b6c94fe1d4247ff62a6e0fe10054a6706c2942bfc0eb17912bda",
+   "assessedAt": "2026-12-24T15:21:39.627027106Z",
+   "formula": {
+    "formulaId": null,
+    "name": "Soft Comfort Cream",
+    "brand": "",
+    "market": "US",
+    "category": "moisturizer",
+    "useType": "leave_on",
+    "rawText": "Water, Urea, Lactic Acid, Shea Butter, Paraffin",
+    "ingredients": [
+     {
+      "raw": "Water",
+      "ingredientId": "water",
+      "name": "Water"
+     },
+     {
+      "raw": "Urea",
+      "ingredientId": "urea",
+      "name": "Urea"
+     },
+     {
+      "raw": "Lactic Acid",
+      "ingredientId": "lactic acid",
+      "name": "Lactic Acid"
+     },
+     {
+      "raw": "Shea Butter",
+      "ingredientId": "butyrospermum parkii butter",
+      "name": "Butyrospermum Parkii Butter"
+     },
+     {
+      "raw": "Paraffin",
+      "ingredientId": "paraffin",
+      "name": "Paraffin"
+     }
+    ],
+    "unresolved": [],
+    "suggestions": [],
+    "confirmed": true,
+    "provenance": "user_confirmed_text",
+    "sourceUrl": null,
+    "retrievedAt": null,
+    "concentrations": {},
+    "normalizationVersion": "identity-2026-12-23",
+    "hash": "58e883a44f8c2ed4bb12ec6ecb66fe0cb9689dbc23ce6779226f44b61f7d7769"
+   },
+   "profile": {
+    "skinType": "combination",
+    "avoidIngredients": [
+     "fragrance",
+     "parabens",
+     "sulfates"
+    ],
+    "observations": []
+   },
+   "profileHash": "0685b8809872725bdf052533f60247f509e37d4bbf8f2c3ffb17cb24ed6588e4",
+   "modelVersion": "pending-review-v3",
+   "evidenceVersion": "sources-2026-09-22",
+   "status": "insufficient_information",
+   "overallScore": null,
+   "goals": [
+    {
+     "goal": "hydration",
+     "status": "insufficient_information",
+     "score": null,
+     "reason": "Scientific review of the scoring model is pending.",
+     "evidenceIds": []
+    }
+   ],
+   "findings": [
+    {
+     "kind": "evidence_limit",
+     "title": "What a label can't tell you",
+     "detail": "The order of ingredients doesn't show exact amounts. How a product feels and works also depends on the whole formula and how you use it.",
+     "ingredientId": null,
+     "evidenceIds": [
+      "fda-labeling-2026-09"
+     ]
+    },
+    {
+     "kind": "review_pending",
+     "title": "There is no suitability score yet",
+     "detail": "Rebound won't score a product until scientists have reviewed how the score is worked out. Until then it checks names and the ingredients you avoid.",
+     "ingredientId": null,
+     "evidenceIds": []
+    }
+   ],
+   "coverage": {
+    "labelEntries": 5,
+    "scoredGoals": 0,
+    "requestedGoals": 1,
+    "unresolvedIngredients": 0,
+    "scientificReview": "pending_review",
+    "identifiedIngredients": 5
+   }
+  }
+ },
+ "typed": "retin",
+ "suggestions": [
+  "Retinal",
+  "Retinol",
+  "Retinoic Acid",
+  "Retinyl Oleate",
+  "Retinyl Soyate",
+  "Retinyl Acetate",
+  "Retinyl Tallate",
+  "Retinoyl Pullulan"
+ ],
+ "explanation": {
+  "status": "available",
+  "assessmentId": "8a594f911dee5fa7405511b578756da5789a452cffc686aa8d71aaa5434994d8",
+  "explanationId": "071439147f76027342a726c038fc72b8fdb74fdc37dd3cb8caaa9c4973a3c4a0",
+  "knowledgeRevision": "fe80e4c6beac1afe8d322437a059f358044e432449b6f78139eae806becc104a",
+  "summary": "This moisturizer leans on urea, a natural part of your skin's moisture system, to support hydration and softness. Shea butter is a gentle botanical butter that was shown to be skin-compatible.",
+  "summarySourceIds": [
+   "d36c9f792b7ba8cd3a441793bc40f1ed8778e5ce09679eae6795d13db3c13911",
+   "7d380dc570f66ea7e2ffaee40ee26479e3341129e323e0aa74f922079a5e2e99"
+  ],
+  "claims": [
+   {
+    "text": "Urea is a component of the skin's natural moisturizing factor and helps preserve skin hydration and integrity.",
+    "ingredient": "Urea",
+    "sourceIds": [
+     "d36c9f792b7ba8cd3a441793bc40f1ed8778e5ce09679eae6795d13db3c13911"
+    ]
+   },
+   {
+    "text": "Urea is hygroscopic, meaning it is capable of absorbing water, and it supports the hydration and integrity of the stratum corneum.",
+    "ingredient": "Urea",
+    "sourceIds": [
+     "f63b9ba382f439a89fcd07765f24032f531341e4ee85078569974c2491d6d323"
+    ]
+   },
+   {
+    "text": "Urea improves skin barrier function and is a common moisturizer and keratolytic agent in dermatology.",
+    "ingredient": "Urea",
+    "sourceIds": [
+     "f63b9ba382f439a89fcd07765f24032f531341e4ee85078569974c2491d6d323"
+    ]
+   },
+   {
+    "text": "Shea butter was shown to be compatible with skin, with no interference with the skin barrier and no adverse reactions reported.",
+    "ingredient": "Shea Butter",
+    "sourceIds": [
+     "7d380dc570f66ea7e2ffaee40ee26479e3341129e323e0aa74f922079a5e2e99"
+    ]
+   }
+  ],
+  "conflicts": [],
+  "sources": [
+   {
+    "id": "d36c9f792b7ba8cd3a441793bc40f1ed8778e5ce09679eae6795d13db3c13911",
+    "title": "Topical urea in skincare: A review.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/30378232/",
+    "excerpt": "",
+    "retrievedAt": "2026-12-23T02:36:44.789863482Z",
+    "contentHash": "d8423e02a4ce6ce4363613a22eb181a526440b45fec172cd28703c6405286922",
+    "provenance": "web_source"
+   },
+   {
+    "id": "f63b9ba382f439a89fcd07765f24032f531341e4ee85078569974c2491d6d323",
+    "title": "Urea in Dermatology: A Review of its Emollient, Moisturizing, Keratolytic, Skin Barrier Enhancing and Antimicrobial Properties.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/34596890/",
+    "excerpt": "",
+    "retrievedAt": "2026-12-23T02:36:44.789959052Z",
+    "contentHash": "fd97b1599c046789b112dbf7c0c7cbcf022f58a7a733253396a1ecae977bcc7a",
+    "provenance": "web_source"
+   },
+   {
+    "id": "7d380dc570f66ea7e2ffaee40ee26479e3341129e323e0aa74f922079a5e2e99",
+    "title": "Butyrospermum parkii butter increased the photostability and in vivo SPF of a molded sunscreen system.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32385930/",
+    "excerpt": "",
+    "retrievedAt": "2026-12-23T02:36:46.035335437Z",
+    "contentHash": "f86d7f40552e5fafafb1a292f1212e7d0ba6ab57a4f41d91bfaad512fd35b728",
+    "provenance": "web_source"
+   }
+  ],
+  "uncovered": [],
+  "model": "deepseek-flash",
+  "promptVersion": "explanation-v3",
+  "generatedAt": "2026-12-23T02:36:50.690229115Z",
+  "reason": null
+ }
+}

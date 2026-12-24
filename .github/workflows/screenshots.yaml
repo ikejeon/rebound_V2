@@ -1,0 +1,21 @@
+# Draws the store pictures on a Mac, which has the font of the iPhone and iPad.
+# Start it by hand, and put the artifact in mobile/store.
+name: Store pictures
+on: workflow_dispatch
+jobs:
+  render:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.7
+          channel: stable
+          cache: true
+      - run: brew install imagemagick
+      - run: mobile/store/render.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-pictures
+          path: mobile/store/*/*.png
+          if-no-files-found: error
