@@ -8,6 +8,7 @@ from check_ingredient_evidence import (
     comparable,
     is_retracted,
     machine_address,
+    plain,
     problems,
 )
 
@@ -65,6 +66,12 @@ class IngredientEvidenceTest(unittest.TestCase):
         self.assertEqual(comparable("Skin – pH\n5.5"), comparable("skin-pH 5.5"))
         self.assertTrue(is_retracted({"pubTypeList": {"pubType": ["Retracted Publication"]}}))
         self.assertFalse(is_retracted({"pubTypeList": {"pubType": ["Review"]}}))
+
+    def test_keeps_text_after_a_less_than_sign(self):
+        self.assertEqual(
+            plain("Less redness (p < 0.05).<h4>Results</h4>Fewer <i>C. acnes</i>").split(),
+            "Less redness (p < 0.05). Results Fewer C. acnes".split(),
+        )
 
     def test_finds_the_machine_address_of_laws(self):
         self.assertEqual(

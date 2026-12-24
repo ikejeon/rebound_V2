@@ -124,7 +124,8 @@ def is_retracted(record: dict) -> bool:
 def plain(markup: str) -> str:
     text = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", markup)
     text = re.sub(r"(?i)</?(p|h\d|li|tr|td|th|div|sec|title|br)\b[^>]*>", " ", text)
-    return html.unescape(re.sub(r"<[^>]+>", "", text))
+    # A tag starts with a letter: "p < 0.05" is not one.
+    return html.unescape(re.sub(r"</?[a-zA-Z!?][^>]*>", "", text))
 
 
 def comparable(text: str) -> str:
