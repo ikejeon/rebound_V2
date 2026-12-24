@@ -1,0 +1,3163 @@
+[
+ {
+  "rank": 101,
+  "id": "persea gratissima oil",
+  "name": "Persea Gratissima Oil",
+  "labels": 123,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "Reviewers say avocado oil applied to the skin mostly stays on the surface and doesn't penetrate deeply.",
+    "evidenceType": "review",
+    "conditions": "Narrative review citing earlier research on plant oils; almond, jojoba and soybean oils behaved the same way. Number of people not stated in the passage.",
+    "source": {
+     "title": "Anti-Inflammatory and Skin Barrier Repair Effects of Topical Application of Some Plant Oils.",
+     "publisher": "International journal of molecular sciences",
+     "year": 2017,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/29280987/",
+     "pmid": "29280987",
+     "pmcid": "PMC5796020"
+    },
+    "passage": "avocado oils, when applied topically, mostly remain at the surface of skin, without deep penetration into the first upper layers of the SC",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In rats, skin wounds treated with avocado oil closed more by day 14 than wounds treated with petroleum jelly.",
+    "evidenceType": "animal_study",
+    "conditions": "Incisional and excisional wounds in Wistar rats; plain avocado oil or a 50% semisolid formulation; petroleum jelly control; measured on day 14.",
+    "source": {
+     "title": "Effect of semisolid formulation of persea americana mill (avocado) oil on wound healing in rats.",
+     "publisher": "Evidence-based complementary and alternative medicine : eCAM",
+     "year": 2013,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/23573130/",
+     "pmid": "23573130"
+    },
+    "passage": "a significant increase was observed in percentage wound contraction and reepithelialization in the groups treated with 50% SSFAO or avocado oil compared to the petroleum jelly control",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "When people allergic to daisy-family plants were patch tested with cosmetic and herbal product ingredients, avocado oil was unexpectedly found to be one of the sensitizers.",
+    "evidenceType": "human_study",
+    "conditions": "Patients with a known Compositae (daisy family) allergy, including 12 sensitive to chamomile and 6 to arnica; number reacting to avocado oil not stated in the abstract.",
+    "source": {
+     "title": "Cosmetics and herbal remedies with Compositae plant extracts - are they tolerated by Compositae-allergic patients?",
+     "publisher": "Contact dermatitis",
+     "year": 2008,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/18154553/",
+     "pmid": "18154553"
+    },
+    "passage": "avocado oil, and Hamamelis virginiana tincture were unexpectedly detected as sensitizers too",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "Effect: no human study of avocado oil alone on skin or hair; trials found used it mixed with saffron extract or vitamin B12."
+ },
+ {
+  "rank": 102,
+  "id": "isopropyl myristate",
+  "name": "Isopropyl Myristate",
+  "labels": 122,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In lab tests on human cadaver skin, adding 2% isopropyl myristate to a gel brought an 11-fold increase in the rate at which testosterone passed through.",
+    "evidenceType": "lab_study",
+    "conditions": "Covered (occluded) human cadaver skin; testosterone carbopol gels with 0% to 3% isopropyl myristate; ethanol in the gels added to the effect.",
+    "source": {
+     "title": "Effect of Isopropyl Myristate on Transdermal Permeation of Testosterone From Carbopol Gel.",
+     "publisher": "Journal of pharmaceutical sciences",
+     "year": 2017,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/28341597/",
+     "pmid": "28341597"
+    },
+    "passage": "Gels containing 2% IPM exhibited 11-fold increase in flux compared with formulation devoid of IPM",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Isopropyl myristate was one of eight liquid emollients used in cosmetics that a 14-person panel compared for spreading, stickiness, softness and oiliness.",
+    "evidenceType": "human_study",
+    "conditions": "Sensory panel of 14 assessors plus instrument measurements of eight liquid emollients; not a test of skin benefit.",
+    "source": {
+     "title": "Study of sensory properties of emollients used in cosmetics and their correlation with physicochemical properties.",
+     "publisher": "Journal of cosmetic science",
+     "year": 2005,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/16116522/",
+     "pmid": "16116522"
+    },
+    "passage": "Eight liquid emollients (mineral oil, sunflower oil, squalane, decyl oleate, isopropyl myristate, octyldodecanol, dimethicone, and cyclomethicone) were characterized by instrumental and sensory methods",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In patch tests of patients, isopropyl myristate gave positive-looking reactions in only 16 people, or 0.13%, though irritant and questionable reactions were frequent.",
+    "evidenceType": "human_study",
+    "conditions": "8117 patients tested with 20% and 4554 with 10% isopropyl myristate in petrolatum, January 1992 to December 2001; positive reactions read at day 3.",
+    "source": {
+     "title": "Isopropyl myristate recommended for aimed rather than routine patch testing.",
+     "publisher": "Contact dermatitis",
+     "year": 2004,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/15186382/",
+     "pmid": "15186382"
+    },
+    "passage": "morphologically positive reactions at day 3 were seen in only 16 patients, i.e. altogether 0.13%",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "Isopropyl myristate clogged pores in rabbit-ear tests, which the authors call \"not an ideal animal model\" but the best they had.",
+    "evidenceType": "animal_study",
+    "conditions": "Rabbit ear assay of cosmetic ingredients and products; concentrations not stated in the abstract. Published in 1984.",
+    "source": {
+     "title": "Comedogenicity of current therapeutic products, cosmetics, and ingredients in the rabbit ear.",
+     "publisher": "Journal of the American Academy of Dermatology",
+     "year": 1984,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/6229554/",
+     "pmid": "6229554"
+    },
+    "passage": "Ingredient offenders include isopropyl myristate and its analogs",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 103,
+  "id": "triethanolamine",
+  "name": "Triethanolamine",
+  "labels": 122,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Triethanolamine is reported to work in cosmetics as a surfactant or to adjust pH, according to an industry-funded expert panel.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR review of triethanolamine and 31 related ingredients as used in cosmetics.",
+    "source": {
+     "title": "Safety assessment of triethanolamine and triethanolamine-containing ingredients as used in cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2013,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/23696578/",
+     "pmid": "23696578"
+    },
+    "passage": "The TEA is reported to function as a surfactant or pH adjuster",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In patch tests of 85,098 skin-clinic patients, 0.4% reacted to triethanolamine, and many of those reactions looked like slight irritation rather than true allergy.",
+    "evidenceType": "human_study",
+    "conditions": "2.5% triethanolamine in petrolatum; patients patch tested in the IVDK network of dermatology departments; 323 positive.",
+    "source": {
+     "title": "Skin sensitizing properties of the ethanolamines mono-, di-, and triethanolamine. Data analysis of a multicentre surveillance network (IVDK) and review of the literature.",
+     "publisher": "Contact dermatitis",
+     "year": 2009,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/19397616/",
+     "pmid": "19397616"
+    },
+    "passage": "Altogether, 323 patients (0.4%) tested positive. The profile of patch test reactions indicates a slightly irritant potential rather than a true allergic response in many cases",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel says triethanolamine should not be used in cosmetics in which N-nitroso compounds can form.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR review of animal and clinical data; the panel also said products with triethanolamine should be formulated to be nonirritating.",
+    "source": {
+     "title": "Safety assessment of triethanolamine and triethanolamine-containing ingredients as used in cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2013,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/23696578/",
+     "pmid": "23696578"
+    },
+    "passage": "These ingredients should not be used in cosmetic products in which N-nitroso compounds can be formed",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "Effect: no good study of what triethanolamine itself does for skin or hair when applied; searched title and abstract terms."
+ },
+ {
+  "rank": 104,
+  "id": "aloe barbadensis leaf extract",
+  "name": "Aloe Barbadensis Leaf Extract",
+  "labels": 121,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a study of 20 women, formulas with 0.10% to 0.50% freeze-dried aloe vera extract raised the skin's water content after two weeks, compared with the same formula without it.",
+    "evidenceType": "human_trial",
+    "conditions": "Aloe barbadensis extract at 0.10%, 0.25% or 0.50%, applied daily to the forearm for 1 and 2 weeks; water loss through the skin did not change.",
+    "source": {
+     "title": "Moisturizing effect of cosmetic formulations containing Aloe vera extract in different concentrations assessed by skin bioengineering techniques.",
+     "publisher": "Skin research and technology : official journal of International Society for Bioengineering and the Skin (ISBS) [and] International Society for Digital Imaging of Skin (ISDIS) [and] International Society for Skin Imaging (ISSI)",
+     "year": 2006,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/17026654/",
+     "pmid": "17026654"
+    },
+    "passage": "after the 2-week period application, all formulations containing the extract (0.10%, 0.25% and 0.50%) had the same effect, in both cases as compared with the vehicle",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Aloe barbadensis leaf extract is used in cosmetics mainly as a skin-conditioning agent, according to an industry-funded expert panel.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR report covering several aloe-derived ingredients, which it says are included in cosmetics only at low concentrations.",
+    "source": {
+     "title": "Final report on the safety assessment of AloeAndongensis Extract, Aloe Andongensis Leaf Juice,aloe Arborescens Leaf Extract, Aloe Arborescens Leaf Juice, Aloe Arborescens Leaf Protoplasts, Aloe Barbadensis Flower Extract, Aloe Barbadensis Leaf, Aloe Barbadensis Leaf Extract, Aloe Barbadensis Leaf Juice,aloe Barbadensis Leaf Polysaccharides, Aloe Barbadensis Leaf Water, Aloe Ferox Leaf Extract, Aloe Ferox Leaf Juice, and Aloe Ferox Leaf Juice Extract.",
+     "publisher": "International journal of toxicology",
+     "year": 2007,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/17613130/",
+     "pmid": "17613130"
+    },
+    "passage": "These ingredients function primarily as skin-conditioning agents and are included in cosmetics only at low concentrations",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel says aloe ingredients in cosmetics should contain no more than 50 ppm of anthraquinones, compounds from the plant's latex that are phototoxic (harmful together with light).",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR report that includes Aloe Barbadensis Leaf Extract; it says several clinical studies of Aloe barbadensis preparations showed no phototoxicity.",
+    "source": {
+     "title": "Final report on the safety assessment of AloeAndongensis Extract, Aloe Andongensis Leaf Juice,aloe Arborescens Leaf Extract, Aloe Arborescens Leaf Juice, Aloe Arborescens Leaf Protoplasts, Aloe Barbadensis Flower Extract, Aloe Barbadensis Leaf, Aloe Barbadensis Leaf Extract, Aloe Barbadensis Leaf Juice,aloe Barbadensis Leaf Polysaccharides, Aloe Barbadensis Leaf Water, Aloe Ferox Leaf Extract, Aloe Ferox Leaf Juice, and Aloe Ferox Leaf Juice Extract.",
+     "publisher": "International journal of toxicology",
+     "year": 2007,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/17613130/",
+     "pmid": "17613130"
+    },
+    "passage": "In Aloe-derived ingredients used in cosmetics, regardless of species, anthraquinone levels should not exceed 50 ppm",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "A 72-year-old woman who used homemade aloe vera juice on her legs developed dermatitis, and her patch tests were positive to aloe leaf.",
+    "evidenceType": "human_study",
+    "conditions": "Single case report with homemade juice, not a finished cosmetic; the authors say reports of allergic reactions to aloe products are rare.",
+    "source": {
+     "title": "Allergic contact dermatitis to Aloe vera.",
+     "publisher": "Contact dermatitis",
+     "year": 2007,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/17868225/",
+     "pmid": "17868225"
+    },
+    "passage": "Patch tests showed positive reactions to the leaf of Aloe, the macerated Aloe jelly, and nickel sulfate",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 105,
+  "id": "propylparaben",
+  "name": "Propylparaben",
+  "labels": 121,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Propylparaben is one of the parabens most commonly used in cosmetics, where parabens serve as preservatives, according to the FDA.",
+    "evidenceType": "official",
+    "conditions": "FDA consumer page on parabens in cosmetics, content current as of 11/18/2025.",
+    "source": {
+     "title": "Parabens in Cosmetics",
+     "publisher": "US Food and Drug Administration",
+     "year": null,
+     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/parabens-cosmetics"
+    },
+    "passage": "The parabens used most commonly in cosmetics are methylparaben, propylparaben, butylparaben, and ethylparaben",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "The EU's scientific committee found some indications that propylparaben may affect hormones, but not enough evidence to call it an endocrine disruptor.",
+    "evidenceType": "safety_assessment",
+    "conditions": "SCCS final opinion SCCS/1623/20 on propylparaben as a cosmetic preservative; the committee accepted it at a maximum concentration of 0.14%.",
+    "source": {
+     "title": "Opinion of the Scientific Committee on Consumer Safety (SCCS) - Final Opinion on propylparaben (CAS No 94-13-3, EC No 202-307-7).",
+     "publisher": "Regulatory toxicology and pharmacology : RTP",
+     "year": 2021,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/34274358/",
+     "pmid": "34274358"
+    },
+    "passage": "The available data on propylparaben provide some indications for potential endocrine effects. However, the current level of evidence is not sufficient to regard it as an endocrine disrupting substance",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "EU law bars propylparaben from leave-on products made for the diaper area of children under three.",
+    "evidenceType": "official",
+    "conditions": "EU Cosmetics Regulation 1223/2009, Annex V entry 12a; also caps butyl- and propylparaben together at 0.14% (as acid). Applies in the EU, not the US.",
+    "source": {
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
+     "publisher": "European Union",
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
+    },
+    "passage": "Not to be used in leave-on products designed for application on the nappy area of children under three years of age",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 106,
+  "id": "ceteareth-20",
+  "name": "Ceteareth-20",
+  "labels": 119,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "A lab study of cream recipes used ceteareth-20 as the emulsifier in several and concluded that one of them could serve as a base for customized creams.",
+    "evidenceType": "lab_study",
+    "conditions": "24 cream bases made by three methods and checked for stability and texture; formula F14 contained ceteareth-20; effects on people's skin were not tested.",
+    "source": {
+     "title": "Development of cream bases suitable for personalized cosmetic products.",
+     "publisher": "Medicine and pharmacy reports",
+     "year": 2024,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/39234452/",
+     "pmid": "39234452",
+     "pmcid": "PMC11370859"
+    },
+    "passage": "F14, with Ceteareth-20 can be used as cream bases for customized products",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "Ceteareth-20 was listed on 23.6% of 178 facial wipes in a label survey that counted it among potentially allergenic ingredients.",
+    "evidenceType": "product_survey",
+    "conditions": "Ingredient lists of name brand and generic facial wipes from 4 large retailers; nobody's skin was tested.",
+    "source": {
+     "title": "Allergenic Ingredients in Facial Wet Wipes.",
+     "publisher": "Dermatitis : contact, atopic, occupational, drug",
+     "year": 2017,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/28338538/",
+     "pmid": "28338538"
+    },
+    "passage": "sodium benzoate (24.2%), and ceteareth-20 (23.6%)/parabens (23.6%)",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "Effect, and any patch-test or irritation study of ceteareth-20 itself; searched ceteareth, cetomacrogol, emulsifiers with patch test and skin barrier."
+ },
+ {
+  "rank": 107,
+  "id": "mica",
+  "name": "Mica",
+  "labels": 119,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "Ten trained panelists who tried mica from river sand in cosmetic bases reported a silky texture, strong adhesion and a luminous finish.",
+    "evidenceType": "human_study",
+    "conditions": "Muscovite, biotite and phlogopite mica from Bangladeshi river sand, blended into a base such as primer, pressed powder or foundation; 10 panelists.",
+    "source": {
+     "title": "Toxicological Safety, Antimicrobial Efficacy, and Sensory Evaluation of River Sand-Derived Mica From Bangladesh: A Comprehensive Assessment for Cosmetic Applications.",
+     "publisher": "Journal of cosmetic dermatology",
+     "year": 2025,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/40951932/",
+     "pmid": "40951932",
+     "pmcid": "PMC12435160"
+    },
+    "passage": "Sensory evaluation showed a silky texture, strong adhesion, and a luminous finish",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "US rules list mica as a color additive for cosmetics, including those used around the eyes.",
+    "evidenceType": "official",
+    "conditions": "21 CFR 73.2496; amounts must be consistent with good manufacturing practice.",
+    "source": {
+     "title": "21 CFR Part 73, Listing of Color Additives Exempt from Certification",
+     "publisher": "US Food and Drug Administration",
+     "year": 2026,
+     "url": "https://www.ecfr.gov/on/2026-12-01/title-21/part-73"
+    },
+    "passage": "Mica is safe for use in coloring cosmetics generally, including cosmetics applied to the area of the eye, in amounts consistent with good manufacturing practice",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "US rules cap impurities in mica used to color cosmetics: lead at 20 parts per million, arsenic at 3 and mercury at 1.",
+    "evidenceType": "official",
+    "conditions": "21 CFR 73.1496(b), which 73.2496(a) applies to mica in cosmetics.",
+    "source": {
+     "title": "21 CFR Part 73, Listing of Color Additives Exempt from Certification",
+     "publisher": "US Food and Drug Administration",
+     "year": 2026,
+     "url": "https://www.ecfr.gov/on/2026-12-01/title-21/part-73"
+    },
+    "passage": "Lead (as Pb), not more than 20 parts per million. Arsenic (as As), not more than 3 parts per million. Mercury (as Hg), not more than 1 part per million",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In an animal test, three types of mica from river sand did not irritate the skin.",
+    "evidenceType": "animal_study",
+    "conditions": "Muscovite, biotite and phlogopite from Bangladeshi river sand; irritation index 0.00. The abstract says albino rabbits; the full text also mentions rats.",
+    "source": {
+     "title": "Toxicological Safety, Antimicrobial Efficacy, and Sensory Evaluation of River Sand-Derived Mica From Bangladesh: A Comprehensive Assessment for Cosmetic Applications.",
+     "publisher": "Journal of cosmetic dermatology",
+     "year": 2025,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/40951932/",
+     "pmid": "40951932"
+    },
+    "passage": "All samples were non-irritant (PII = 0.00)",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 108,
+  "id": "isopropyl palmitate",
+  "name": "Isopropyl Palmitate",
+  "labels": 118,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In lab tests on rat skin, pretreatment with isopropyl palmitate in ethanol increased how much of four drugs passed through.",
+    "evidenceType": "lab_study",
+    "conditions": "Excised rat skin pretreated with 5%, 10%, 15% or 20% isopropyl palmitate in ethanol; oxaprozin, nimesulide, gliclazide and ribavirin.",
+    "source": {
+     "title": "Effects of isopropyl palmitate on the skin permeation of drugs.",
+     "publisher": "Biological & pharmaceutical bulletin",
+     "year": 2006,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/17077540/",
+     "pmid": "17077540"
+    },
+    "passage": "All pre-treatment solutions produced a significant increase in the flux and permeation of all four penetrants",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In volunteers whose skin was irritated on purpose, a cream with 10% isopropyl palmitate did not appear to work better than no treatment.",
+    "evidenceType": "human_trial",
+    "conditions": "Irritation from sodium lauryl sulfate or nonanoic acid; creams applied twice daily and checked for 4 days; only the glycerol cream looked potentially better than no treatment.",
+    "source": {
+     "title": "The hairless guinea-pig as a model for treatment of acute irritation in humans.",
+     "publisher": "Skin research and technology : official journal of International Society for Bioengineering and the Skin (ISBS) [and] International Society for Digital Imaging of Skin (ISDIS) [and] International Society for Skin Imaging (ISSI)",
+     "year": 2006,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/16827693/",
+     "pmid": "16827693"
+    },
+    "passage": "The glycerol cream was the only product showing effects potentially better than no treatment in HV",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In a 48-hour patch test of 151 volunteers, isopropyl palmitate caused mild redness in 2 people (1.3%).",
+    "evidenceType": "human_study",
+    "conditions": "Acute irritation patch test; isopropyl palmitate was used as a comparison solvent. Concentration not stated in the abstract.",
+    "source": {
+     "title": "Human skin irritation studies of a lecithin microemulsion gel and of lecithin liposomes.",
+     "publisher": "Skin pharmacology : the official journal of the Skin Pharmacology Society",
+     "year": 1996,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/8722607/",
+     "pmid": "8722607"
+    },
+    "passage": "discrete irritation (erythema only) developed with the gel in 2 subjects (1.3%), with the liposomes in 3 subjects (2.0%), and with IPP in 2 subjects (1.3%)",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In rabbit-ear tests of cosmetic ingredients, isopropyl palmitate was among those rated positive for causing clogged pores (comedones).",
+    "evidenceType": "animal_study",
+    "conditions": "Applied to the rabbit external ear canal; concentrations not stated in the abstract; not tested on people.",
+    "source": {
+     "title": "Comedogenicity in rabbit: some cosmetic ingredients/vehicles.",
+     "publisher": "Cutaneous and ocular toxicology",
+     "year": 2007,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/18058303/",
+     "pmid": "18058303"
+    },
+    "passage": "The first nine were deemed positive",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "Role: no source found that clearly states isopropyl palmitate's job in cosmetics; the panel report's abstract does not name it."
+ },
+ {
+  "rank": 109,
+  "id": "c12-15 alkyl benzoate",
+  "name": "C12-15 Alkyl Benzoate",
+  "labels": 116,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "In a study of sunscreen emollients that included C12-15 alkyl benzoate, the choice of emollient had almost no influence on the calculated SPF.",
+    "evidenceType": "lab_study",
+    "conditions": "Lab absorbance measurements of four UV filters in six emollients, then computer simulation of filter combinations; not tested on people.",
+    "source": {
+     "title": "Effect of emollients on UV filter absorbance and sunscreen efficiency.",
+     "publisher": "Journal of photochemistry and photobiology. B, Biology",
+     "year": 2020,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/32065958/",
+     "pmid": "32065958"
+    },
+    "passage": "The emollient type showed nearly no influence on the sun protection factor (SPF) of market relevant UV-filter combinations",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "Effect on skin, and any human irritation or allergy study of C12-15 alkyl benzoate; the panel report on alkyl benzoates does not name it in the abstract."
+ },
+ {
+  "rank": 110,
+  "id": "sodium saccharin",
+  "name": "Sodium Saccharin",
+  "labels": 116,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In lab tests, sodium saccharin slowed the growth of several kinds of bacteria from the human mouth, especially at higher concentrations.",
+    "evidenceType": "lab_study",
+    "conditions": "Bacteria grown with glucose and 0.02 to 20.00 mg/ml sodium saccharin; Gram-negative rods were inhibited little if at all.",
+    "source": {
+     "title": "Effect of saccharin on growth and acid production of glucose-grown pathogenic and oral bacteria.",
+     "publisher": "Microbios",
+     "year": 1985,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/4033457/",
+     "pmid": "4033457"
+    },
+    "passage": "were significantly inhibited by saccharin, especially at the higher concentrations",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Sodium saccharin, a sweetener, was listed in 29 of 45 mouthwashes (64.44%) in a survey of store shelves in Istanbul.",
+    "evidenceType": "product_survey",
+    "conditions": "Ingredient lists of 45 mouthwashes from 17 brands sold in the 5 largest chain stores in each district of Istanbul; concentrations of saccharin not reported in the abstract.",
+    "source": {
+     "title": "Ingredients in Commercially Available Mouthwashes.",
+     "publisher": "International dental journal",
+     "year": 2024,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/37709645/",
+     "pmid": "37709645",
+     "pmcid": "PMC10988267"
+    },
+    "passage": "sodium saccharin (n = 29; 64.44%)",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In lab tests, 0.5% and 1.0% sodium saccharin weakened the antibacterial action of a 1% chlorhexidine gel.",
+    "evidenceType": "lab_study",
+    "conditions": "Hydroxyethyl cellulose gels tested against Streptococcus mutans in the lab; 0.02% and 0.10% sodium saccharin had little effect.",
+    "source": {
+     "title": "Effect of saccharin on antibacterial activity of chlorhexidine gel.",
+     "publisher": "Brazilian dental journal",
+     "year": 2000,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/11210271/",
+     "pmid": "11210271"
+    },
+    "passage": "0.5 and 1.0% sodium saccharin inhibit the antibacterial activity of 1% digluconate chlorhexidine gel",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "Caution: no good study of skin or mouth allergy or irritation from sodium saccharin itself; searched with toothpaste, dermatitis, stomatitis, patch test."
+ },
+ {
+  "rank": 111,
+  "id": "chamomilla recutita flower extract",
+  "name": "Chamomilla Recutita Flower Extract",
+  "labels": 113,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In people with eczema, a cream with chamomile extract did slightly better than 0.5% hydrocortisone cream but only marginally differed from the same cream without chamomile.",
+    "evidenceType": "human_trial",
+    "conditions": "Patients with medium-degree atopic eczema; partially double-blind, randomized half-side comparison over 2 weeks; number of patients and plant part not stated in the abstract.",
+    "source": {
+     "title": "Proof of efficacy of Kamillosan(R) cream in atopic eczema.",
+     "publisher": "European journal of medical research",
+     "year": 2000,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/10799352/",
+     "pmid": "10799352"
+    },
+    "passage": "cream showed a mild superiority towards 0.5% hydrocortisone and a marginal difference as compared to placebo",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a study of 72 people with a colostomy, skin sores around the opening healed faster with German chamomile compresses than with 1% hydrocortisone ointment.",
+    "evidenceType": "human_trial",
+    "conditions": "Chamomile solution twice a day or ointment once a day, 36 people each, treatments assigned by matching patients; mean healing time 8.89 vs 14.53 days.",
+    "source": {
+     "title": "﻿﻿﻿﻿﻿﻿﻿Using chamomile solution or a 1% topical hydrocortisone ointment in the management of peristomal skin lesions in colostomy patients: results of a controlled clinical study.",
+     "publisher": "Ostomy/wound management",
+     "year": 2011,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/21617262/",
+     "pmid": "21617262"
+    },
+    "passage": "Lesions healed significantly faster in the chamomile than in the hydrocortisone group",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In 54 women having breast radiotherapy, a product with chamomile particles didn't lower the overall rate of skin reactions but did reduce more severe ones.",
+    "evidenceType": "human_trial",
+    "conditions": "Double-blind randomized trial; chitosan-coated Chamomilla recutita microparticles, not a plain extract; women with breast cancer.",
+    "source": {
+     "title": "A Chitosan-Coated Chamomile Microparticles Formulation to Prevent Radiodermatitis in Breast: A Double-blinded, Controlled, Randomized, Phase II Clinical Trial.",
+     "publisher": "American journal of clinical oncology",
+     "year": 2022,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/35393979/",
+     "pmid": "35393979"
+    },
+    "passage": "Although no effect was observed with chamomile to reduce any grade of RD, it was effective to reduce grade 2",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "Of 12 people already sensitive to chamomile, 8 reacted in patch tests to products containing chamomile, such as creams, ointments, oil and tea.",
+    "evidenceType": "human_study",
+    "conditions": "Patients allergic to Compositae (daisy family) plants, tested with German chamomile preparations; the authors advise warning such patients against skin products with these plants.",
+    "source": {
+     "title": "Cosmetics and herbal remedies with Compositae plant extracts - are they tolerated by Compositae-allergic patients?",
+     "publisher": "Contact dermatitis",
+     "year": 2008,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/18154553/",
+     "pmid": "18154553"
+    },
+    "passage": "8 of 12 chamomile-sensitive patients tested positive to chamomile-containing preparations, including tea, creams, ointments, and oil",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "Reviewers say becoming allergic to German chamomile through herbal remedies and cosmetics seems to happen rarely, although it is widely used.",
+    "evidenceType": "review",
+    "conditions": "Literature review of contact sensitization from Compositae (daisy family) plants in herbal remedies and cosmetics.",
+    "source": {
+     "title": "Contact sensitization from Compositae-containing herbal remedies and cosmetics.",
+     "publisher": "Contact dermatitis",
+     "year": 2002,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/12492516/",
+     "pmid": "12492516"
+    },
+    "passage": "occurs rarely with the majority, especially the widely used German chamomile",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 112,
+  "id": "prunus amygdalus dulcis oil",
+  "name": "Prunus Amygdalus Dulcis Oil",
+  "labels": 113,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a 16-week trial of 79 people, facial wrinkles looked less severe with daily almond oil, with no difference from tretinoin 0.025%.",
+    "evidenceType": "human_trial",
+    "conditions": "Randomized, double-blind; almond oil, almond oil with 0.5% vitamin E, or tretinoin 0.025%; no untreated group. Funded by the Almond Board of California.",
+    "source": {
+     "title": "Prospective, Double-Blinded, Randomized Study of Topical Almond Oil and Tretinoin on the Appearance of Facial Wrinkles.",
+     "publisher": "Journal of cosmetic dermatology",
+     "year": 2026,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/43047307/",
+     "pmid": "43047307",
+     "pmcid": "PMC13748360"
+    },
+    "passage": "Topical almond oil produced wrinkle severity improvements comparable to tretinoin 0.025% by 16 weeks",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "A systematic review of trials in pregnant women reported that sweet almond oil was not effective in preventing stretch marks.",
+    "evidenceType": "systematic_review",
+    "conditions": "Four randomized trials of several oils, 671 pregnant women in total; the review calls for larger, higher-quality, blinded trials.",
+    "source": {
+     "title": "Effect of Aromatherapy Oil Applications on Strıae Gravidarum: A Systematic Review.",
+     "publisher": "Skin research and technology : official journal of International Society for Bioengineering and the Skin (ISBS) [and] International Society for Digital Imaging of Skin (ISDIS) [and] International Society for Skin Imaging (ISSI)",
+     "year": 2026,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/41988841/",
+     "pmid": "41988841"
+    },
+    "passage": "coconut oil was effective in preventing striae gravidarum, while rose, sesame, and sweet almond oils were not effective",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "Measurements on people's skin showed that almond oil stays in the upper fifth of the skin's outermost layer.",
+    "evidenceType": "human_study",
+    "conditions": "Confocal Raman microscopy of the stratum corneum in living people after applying the oil; number of people not stated in the abstract.",
+    "source": {
+     "title": "In vivo confocal Raman microscopic determination of depth profiles of the stratum corneum lipid organization influenced by application of various oils.",
+     "publisher": "Journal of dermatological science",
+     "year": 2017,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/28522139/",
+     "pmid": "28522139"
+    },
+    "passage": "All oils remain in the upper layers of the SC (0-20% of SC thickness)",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In a 16-week trial, melanin, the skin's pigment, rose by 4% in people who used almond oil alone on the face.",
+    "evidenceType": "human_trial",
+    "conditions": "79 people split into three groups; the almond oil with vitamin E group showed no significant increase.",
+    "source": {
+     "title": "Prospective, Double-Blinded, Randomized Study of Topical Almond Oil and Tretinoin on the Appearance of Facial Wrinkles.",
+     "publisher": "Journal of cosmetic dermatology",
+     "year": 2026,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/43047307/",
+     "pmid": "43047307",
+     "pmcid": "PMC13748360"
+    },
+    "passage": "Melanin levels significantly increased in the almond oil group at week 16 (4%",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "A five-month-old with eczema became allergic to almond after almond oil was applied to the cheeks and buttocks for two months, a case report says.",
+    "evidenceType": "human_study",
+    "conditions": "Single case; positive patch test, prick test and anti-almond IgE; the baby had not eaten almond.",
+    "source": {
+     "title": "[Percutaneous sensitization to almond oil in infancy and study of ointments in 27 children with food allergy].",
+     "publisher": "Allergie et immunologie",
+     "year": 2000,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/11244925/",
+     "pmid": "11244925"
+    },
+    "passage": "Focal lesions of persistent eczema were correlated with application of almond oil for 2 month on cheeks and buttocks",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 113,
+  "id": "sodium cocoyl isethionate",
+  "name": "Sodium Cocoyl Isethionate",
+  "labels": 112,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In lab tests, clusters of sodium cocoyl isethionate were too large to enter the skin's water-filled pores, which the authors believe explains its mildness.",
+    "evidenceType": "lab_study",
+    "conditions": "In vitro skin permeability and electrical resistance tests, plus uptake tests on full-thickness pig skin; no people tested.",
+    "source": {
+     "title": "Why is sodium cocoyl isethionate (SCI) mild to the skin barrier? - An in vitro investigation based on the relative sizes of the SCI micelles and the skin aqueous pores.",
+     "publisher": "Journal of cosmetic science",
+     "year": 2007,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/17598025/",
+     "pmid": "17598025"
+    },
+    "passage": "We believe that this inability of the SCI micelles to contribute to SCI skin penetration and associated skin barrier perturbation is responsible for the observed skin mildness of SCI",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Sodium cocoyl isethionate is an important surfactant in mild synthetic-detergent cleansing bars.",
+    "evidenceType": "lab_study",
+    "conditions": "Statement in the introduction of a lab study on why this surfactant is mild to skin.",
+    "source": {
+     "title": "Why is sodium cocoyl isethionate (SCI) mild to the skin barrier? - An in vitro investigation based on the relative sizes of the SCI micelles and the skin aqueous pores.",
+     "publisher": "Journal of cosmetic science",
+     "year": 2007,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/17598025/",
+     "pmid": "17598025"
+    },
+    "passage": "Sodium cocoyl isethionate (SCI) is an important surfactant ingredient in mild, syndet (synthetic detergent) cleansing bars",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In a four-day test with repeated open exposure, skin tolerated sodium cocoyl isethionate much better than sodium lauryl sulfate.",
+    "evidenceType": "human_trial",
+    "conditions": "Compared by visual score and water loss through the skin; also compared with sodium laurate; concentrations and number of people not stated in the abstract.",
+    "source": {
+     "title": "Irritancy testing of sodium laurate and other anionic detergents using an open exposure model.",
+     "publisher": "Skin research and technology : official journal of International Society for Bioengineering and the Skin (ISBS) [and] International Society for Digital Imaging of Skin (ISDIS) [and] International Society for Skin Imaging (ISSI)",
+     "year": 1997,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/27333375/",
+     "pmid": "27333375"
+    },
+    "passage": "These less irritative agents had much lower visual scores and TEWL values after the repeated exposures compared with LAU and SLS",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In repeated skin tests of four detergents, sodium cocoyl isethionate irritated less than sodium lauryl sulfate but as much as or more than soap.",
+    "evidenceType": "human_trial",
+    "conditions": "Visual scores in repeated covered and open tests; in the one-time patch test soap ranked highest. Concentrations and number of people not stated in the abstract.",
+    "source": {
+     "title": "Irritancy ranking of anionic detergents using one-time occlusive, repeated occlusive and repeated open tests.",
+     "publisher": "Contact dermatitis",
+     "year": 1999,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/10385334/",
+     "pmid": "10385334"
+    },
+    "passage": "The other test methods yielded a different order: SLS > ISE > or = SOAP > SUC",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 114,
+  "id": "xylitol",
+  "name": "Xylitol",
+  "labels": 112,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "Low-quality evidence suggests fluoride toothpaste with 10% xylitol may reduce tooth decay in children by 13% compared with fluoride-only toothpaste over 2.5 to 3 years.",
+    "evidenceType": "systematic_review",
+    "conditions": "Cochrane review; 4216 children analysed, permanent teeth, 2 studies by the same authors in the same population, high risk of bias. Evidence for other xylitol products was insufficient.",
+    "source": {
+     "title": "Xylitol-containing products for preventing dental caries in children and adults.",
+     "publisher": "The Cochrane database of systematic reviews",
+     "year": 2015,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/25809586/",
+     "pmid": "25809586"
+    },
+    "passage": "a fluoride toothpaste containing 10% xylitol may reduce caries by 13% when compared to a fluoride-only toothpaste",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a patch-test study of healthy adults, xylitol reduced the rise in skin water loss caused by the harsh detergent sodium lauryl sulfate.",
+    "evidenceType": "human_trial",
+    "conditions": "Healthy adult volunteers patch-tested with 0.1% sodium lauryl sulfate with or without a polyol or amino acid; water loss (TEWL) measured. Xylitol dose and number of people not stated in the abstract.",
+    "source": {
+     "title": "Antiirritant properties of polyols and amino acids.",
+     "publisher": "Dermatitis : contact, atopic, occupational, drug",
+     "year": 2011,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/21569743/",
+     "pmid": "21569743"
+    },
+    "passage": "Glycerol and xylitol significantly suppressed the SLS-induced increase in TEWL",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Xylitol is widely used in cosmetics as a humectant, which is a moisture-holding ingredient, and as a skin-conditioning agent.",
+    "evidenceType": "review",
+    "conditions": "Review of xylitol's toxicology as a cosmetic ingredient; the use is stated in its first sentence.",
+    "source": {
+     "title": "Safety assessment of xylitol used in cosmetic products.",
+     "publisher": "Toxicological research",
+     "year": 2026,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/42947975/",
+     "pmid": "42947975"
+    },
+    "passage": "Xylitol is widely used as a humectant and a skin-conditioning agent in cosmetics",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "A review reported that xylitol at concentrations up to 3% did not cause skin sensitization in human repeat patch tests.",
+    "evidenceType": "review",
+    "conditions": "Human repeat insult patch tests, xylitol up to 3%; the same review reports creams and gels with 10% xylitol classified as non-irritant. Number of people not stated in the abstract.",
+    "source": {
+     "title": "Safety assessment of xylitol used in cosmetic products.",
+     "publisher": "Toxicological research",
+     "year": 2026,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/42947975/",
+     "pmid": "42947975"
+    },
+    "passage": "In human repeat insult patch tests, xylitol did not induce sensitization reactions at concentrations up to 3%",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "The FDA warns that xylitol, which may be in toothpaste and mouthwash, can cause life-threatening low blood sugar in dogs that eat it.",
+    "evidenceType": "official",
+    "conditions": "US FDA consumer update about dogs eating products that contain xylitol; it says to keep such products, including toothpaste, out of a dog's reach. Not a warning about use by people.",
+    "source": {
+     "title": "Paws Off Xylitol; It's Dangerous for Dogs",
+     "publisher": "US Food and Drug Administration",
+     "year": null,
+     "url": "https://www.fda.gov/consumers/consumer-updates/paws-xylitol-its-dangerous-dogs"
+    },
+    "passage": "Untreated, this hypoglycemia can quickly be life-threatening",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 115,
+  "id": "rosmarinus officinalis leaf extract",
+  "name": "Rosmarinus Officinalis Leaf Extract",
+  "labels": 111,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In mice, rosemary leaf extract applied to the skin improved hair regrowth that testosterone treatment had interrupted.",
+    "evidenceType": "animal_study",
+    "conditions": "Topical Rosmarinus officinalis leaf extract, 2 mg/day per mouse, in C57BL/6NCrSlc mice treated with testosterone. Not tested in people.",
+    "source": {
+     "title": "Promotion of hair growth by Rosmarinus officinalis leaf extract.",
+     "publisher": "Phytotherapy research : PTR",
+     "year": 2013,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/22517595/",
+     "pmid": "22517595"
+    },
+    "passage": "improved hair regrowth in C57BL/6NCrSlc mice that experienced hair regrowth interruption induced by testosterone treatment",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "An industry-funded expert panel lists rosemary leaf extract's cosmetic functions as antioxidant, antimicrobial, fragrance and skin-conditioning ingredient.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Functions reported in the ingredient table of the CIR final report on rosemary-derived ingredients, June 23, 2014.",
+    "source": {
+     "title": "Safety Assessment of Rosmarinus Officinalis (Rosemary)-Derived Ingredients as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2014,
+     "url": "https://www.cir-safety.org/sites/default/files/rosmar062014FR.pdf"
+    },
+    "passage": "the extract of the leaves of Rosmarinus officinalis antimicrobial agents; antioxidant; fragrance",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "Published case reports show that rosemary extracts can cause allergic contact dermatitis, although reviewers say this is not common.",
+    "evidenceType": "review",
+    "conditions": "Review of published case reports on rosemary raw material and extracts, not only leaf extract. The authors add that cases may be misdiagnosed and more frequent than supposed.",
+    "source": {
+     "title": "Rosmarinus officinalis L. as cause of contact dermatitis.",
+     "publisher": "Allergologia et immunopathologia",
+     "year": 2014,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/23827646/",
+     "pmid": "23827646"
+    },
+    "passage": "The published case reports show that both rosemary extracts and raw material can be responsible for allergic contact dermatitis",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel's approval of rosemary leaf extract in cosmetics applies only when products are formulated to be non-sensitizing.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR final report, June 2014, covering 10 rosemary-derived ingredients at then-current uses; leaf extract was reported in use at up to 10% in body and hand products.",
+    "source": {
+     "title": "Safety Assessment of Rosmarinus Officinalis (Rosemary)-Derived Ingredients as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2014,
+     "url": "https://www.cir-safety.org/sites/default/files/rosmar062014FR.pdf"
+    },
+    "passage": "concluded these ingredients are safe as used in cosmetics when formulated to be non-sensitizing",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 116,
+  "id": "dimethiconol",
+  "name": "Dimethiconol",
+  "labels": 108,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In lab tests on dyed hair, hair dyes containing mixtures of dimethiconol and dimethicone lost less color during washing.",
+    "evidenceType": "lab_study",
+    "conditions": "Hair tresses treated with permanent or semi-permanent dye with or without silicones, then washed several times. Mixture with dimethicone, not dimethiconol alone; concentration not stated in the abstract.",
+    "source": {
+     "title": "Silicones used in permanent and semi-permanent hair dyes to reduce the fading and color change process of dyed hair occurred by wash-out or UV radiation.",
+     "publisher": "Journal of cosmetic science",
+     "year": 2004,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/15645088/",
+     "pmid": "15645088"
+    },
+    "passage": "dimethiconol/dimethicone mixtures can reduce the washout of hair colorant clearly",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Dimethiconol and related ingredients are used in cosmetics as skin-conditioning or hair-conditioning agents, according to an industry-funded expert panel.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR safety assessment of dimethiconol and its esters and reaction products.",
+    "source": {
+     "title": "Safety Assessment of Dimethiconol and Its Esters and Reaction Products as Used in Cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2017,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/29243542/",
+     "pmid": "29243542"
+    },
+    "passage": "Dimethiconol and its esters and reaction products are used in cosmetics as either skin-conditioning agents or hair-conditioning agents",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel reasoned that dimethiconol and related ingredients would not be absorbed through the skin.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR panel's reasoning, given while noting absent reproductive and developmental toxicity data and limited tumorigenicity and toxicokinetics data.",
+    "source": {
+     "title": "Safety Assessment of Dimethiconol and Its Esters and Reaction Products as Used in Cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2017,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/29243542/",
+     "pmid": "29243542"
+    },
+    "passage": "the Panel reasoned that these ingredients would not be absorbed through the skin",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel reported no visible skin reactions in 104 people repeatedly patch-tested with a body lotion containing 1.125% dimethiconol.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Repeated insult patch test, ages 17 to 74; whole lotion tested, unpublished industry data. Cited from CIR's draft final report in the December 2010 meeting document.",
+    "source": {
+     "title": "Dimethiconol, draft final report for the expert panel meeting of December 13-14, 2010",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2010,
+     "url": "https://www.cir-safety.org/sites/default/files/117_final_dimeth.pdf"
+    },
+    "passage": "There were no visible skin reactions in any of the subjects, and it was concluded that the body lotion did not indicate a potential for dermal irritation",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 117,
+  "id": "ceramide np",
+  "name": "Ceramide NP",
+  "labels": 107,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a study of 20 young women, creams with 0.5% ceramide NP improved skin-barrier recovery after tape stripping compared with the same cream without it.",
+    "evidenceType": "human_trial",
+    "conditions": "Double-blind, vehicle-controlled, each woman her own control; forearm skin damaged by tape stripping, recovery at 8 h. 21 healthy women enrolled, 20 analysed for this measure.",
+    "source": {
+     "title": "Impact of Ceramide Acyl Chain Length on Human Skin Barrier Recovery and Hydration.",
+     "publisher": "Journal of cosmetic dermatology",
+     "year": 2026,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/41814138/",
+     "pmid": "41814138",
+     "pmcid": "PMC12979692"
+    },
+    "passage": "Compared with the vehicle control, all CER‐containing formulations (C18 CER, C16–24 CER, and C24–30 CER) improved barrier recovery at 8 h",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In 27 healthy men, a cream with a ceramide NP-rich lipid mixture improved hydration of steroid-treated skin more than the same type of cream without the mixture.",
+    "evidenceType": "human_trial",
+    "conditions": "Topical corticosteroid applied to both forearms, then test cream on the left and vehicle cream on the right. Lipid mixture enriched with ceramide NP, not ceramide NP alone; concentration not stated in the abstract.",
+    "source": {
+     "title": "A Lipid Mixture Enriched by Ceramide NP with Fatty Acids of Diverse Chain Lengths Contributes to Restore the Skin Barrier Function Impaired by Topical Corticosteroid.",
+     "publisher": "Skin pharmacology and physiology",
+     "year": 2022,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/34348350/",
+     "pmid": "34348350"
+    },
+    "passage": "SC hydration were significantly improved in the test cream-applied site compared to the vehicle cream-applied sites",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a trial of 60 adults with eczema, adding a ceramide NP cream to standard care did not improve skin-barrier measures significantly more than placebo.",
+    "evidenceType": "human_trial",
+    "conditions": "Adults with moderate atopic dermatitis on standard therapy; randomized, double-blind, placebo-controlled; checked on days 21 and 42. Whole cream tested; ceramide concentration not stated in the abstract.",
+    "source": {
+     "title": "Effect of a Ceramide NP-Containing Moisturizer on Skin Barrier Function in Adults with Atopic Dermatitis: A Randomized, Double-Blind, Placebo-Controlled Study.",
+     "publisher": "Skin pharmacology and physiology",
+     "year": 2026,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/42868105/",
+     "pmid": "42868105"
+    },
+    "passage": "between-group differences in changes from baseline did not reach statistical significance",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 118,
+  "id": "maltodextrin",
+  "name": "Maltodextrin",
+  "labels": 104,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "An industry-funded expert panel lists maltodextrin's cosmetic functions as absorbent, binder, emulsion stabilizer, film former, and hair- and skin-conditioning agent.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Functions listed in the CIR final report on polysaccharide gums, October 22, 2015; dispersing agent is also listed.",
+    "source": {
+     "title": "Safety Assessment of Polysaccharide Gums as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2015,
+     "url": "https://www.cir-safety.org/sites/default/files/plpogu092015final.pdf"
+    },
+    "passage": "Maltodextrin Absorbents; Binders; Dispersing Agents - Nonsurfactant; Emulsion Stabilizers; Film Formers; Hair Conditioning Agents; Skin-Conditioning Agents - Miscellaneous",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel reported that an eye gel with 2.45% maltodextrin did not cause allergic contact dermatitis in patch tests of 103 people.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Human repeated insult patch test of the whole eye gel, 103 subjects; five instances of mild (grade 1) redness during the induction phase. CIR final report, October 2015.",
+    "source": {
+     "title": "Safety Assessment of Polysaccharide Gums as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2015,
+     "url": "https://www.cir-safety.org/sites/default/files/plpogu092015final.pdf"
+    },
+    "passage": "An eye gel containing 2.45% maltodextrin did not induce allergic contact dermatitis in an HRIPT involving 103 subjects",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "effect: searched maltodextrin with skin, hair, wound, dermatitis, teeth and cosmetics; found only food, encapsulation, wound-dressing mixtures and swallowed uses"
+ },
+ {
+  "rank": 119,
+  "id": "lecithin",
+  "name": "Lecithin",
+  "labels": 102,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a study of 8 people, a 1% lecithin dispersion did not significantly raise skin water loss, while the detergent sodium dodecyl sulfate about doubled it.",
+    "evidenceType": "human_trial",
+    "conditions": "Lecithin S75 (about 70% phosphatidylcholine) on forearms under occlusion, 30 min twice a day for 4 days, healthy skin. A second lecithin, LPC80, significantly lowered skin hydration.",
+    "source": {
+     "title": "Changes in Skin Barrier Function after Repeated Exposition to Phospholipid-Based Surfactants and Sodium Dodecyl Sulfate In Vivo and Corneocyte Surface Analysis by Atomic Force Microscopy.",
+     "publisher": "Pharmaceutics",
+     "year": 2021,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/33804924/",
+     "pmid": "33804924",
+     "pmcid": "PMC8063842"
+    },
+    "passage": "These changes did not reach statistical significance. Treatment with SDS led to a significantly increased mean TEWL of 20.41 (±6.63) g/m2/h, equivalent to a change of +100.31%",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Lecithin and related ingredients are reported to work mainly as skin and hair conditioners, emulsifiers and surfactants in cosmetics, according to an industry-funded expert panel.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR safety assessment of lecithin and other phosphoglycerides (17 ingredients), used at up to a maximum reported concentration of 50%.",
+    "source": {
+     "title": "Safety Assessment of Lecithin and Other Phosphoglycerides as Used in Cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2020,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/32975152/",
+     "pmid": "32975152"
+    },
+    "passage": "reported to function primarily as skin and hair conditioning agents, emulsifying agents, and surfactants in cosmetic products",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In a 48-hour patch test of 151 people, soybean lecithin liposomes caused slight irritation, redness only, in 2.0% of them.",
+    "evidenceType": "human_study",
+    "conditions": "151 volunteers, acute irritation test; 3 subjects reacted to the liposomes, versus 1.3% to a lecithin gel and 1.3% to the solvent isopropyl palmitate. Lecithin concentration not stated in the abstract.",
+    "source": {
+     "title": "Human skin irritation studies of a lecithin microemulsion gel and of lecithin liposomes.",
+     "publisher": "Skin pharmacology : the official journal of the Skin Pharmacology Society",
+     "year": 1996,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/8722607/",
+     "pmid": "8722607"
+    },
+    "passage": "discrete irritation (erythema only) developed with the gel in 2 subjects (1.3%), with the liposomes in 3 subjects (2.0%)",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel urged caution when formulating lecithin with ingredients that should not be absorbed, because liposomes can carry substances through the skin barrier.",
+    "evidenceType": "safety_assessment",
+    "conditions": "2001 CIR report on lecithin and hydrogenated lecithin; advice aimed at product makers. Lecithin can form liposomes in water.",
+    "source": {
+     "title": "Final report on the safety assessment of Lecithin and Hydrogenated Lecithin.",
+     "publisher": "International journal of toxicology",
+     "year": 2001,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/11358109/",
+     "pmid": "11358109"
+    },
+    "passage": "caution should be exhibited in formulating cosmetic products that contain these ingredients in combination with other ingredients whose safety is based on their lack of absorption",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 120,
+  "id": "glyceryl stearate se",
+  "name": "Glyceryl Stearate SE",
+  "labels": 101,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Glyceryl stearate SE is a self-emulsifying grade of glyceryl stearate used as an emulsifier in cosmetics, according to an industry-funded expert panel.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Definition and function table in the CIR final amended report on monoglyceryl monoesters, January 15, 2016; it contains some sodium and/or potassium stearate.",
+    "source": {
+     "title": "Safety Assessment of Monoglyceryl Monoesters as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2016,
+     "url": "https://www.cir-safety.org/sites/default/files/glyest122015FAR.pdf"
+    },
+    "passage": "a self-emulsifying grade of glyceryl stearate that contains some sodium and/or",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel reported that 0.1% glyceryl stearate SE did not cause skin sensitization in guinea pigs.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Seven guinea pig sensitization studies of glyceryl stearate and glyceryl stearate SE at 0.1%, cited from the panel's 1982 review. Animal data only.",
+    "source": {
+     "title": "Safety Assessment of Monoglyceryl Monoesters as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2016,
+     "url": "https://www.cir-safety.org/sites/default/files/glyest122015FAR.pdf"
+    },
+    "passage": "neither 0.1% glyceryl stearate nor 0.1% glyceryl stearate SE was capable of inducing sensitization",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel reported that glyceryl stearate SE at concentrations up to 100% was mildly irritating or non-irritating to rabbit skin.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Rabbit skin tests of glyceryl stearate and glyceryl stearate SE at up to 100%, cited from the panel's 1982 review. Animal data only.",
+    "source": {
+     "title": "Safety Assessment of Monoglyceryl Monoesters as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2016,
+     "url": "https://www.cir-safety.org/sites/default/files/glyest122015FAR.pdf"
+    },
+    "passage": "glyceryl stearate/SE at concentrations of up to 100% were reported to be mildly irritating or non-",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "effect: searched glyceryl stearate and glyceryl monostearate with skin, cream and dermatitis; no study of the SE grade's effect on people's skin, and no human irritation data for the SE grade"
+ },
+ {
+  "rank": 121,
+  "id": "mentha piperita oil",
+  "name": "Mentha Piperita Oil",
+  "labels": 101,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a study of 50 people with chronic itching linked to internal disease, applying peppermint oil to the skin eased itching more than petrolatum.",
+    "evidenceType": "human_trial",
+    "conditions": "Chronic itch from liver, kidney or diabetic causes; two groups of 25; applied twice daily for 2 weeks; itch rated on the 5-D itch scale. Full text gives 5% peppermint oil in petrolatum.",
+    "source": {
+     "title": "Effectiveness of topical peppermint oil on symptomatic treatment of chronic pruritus.",
+     "publisher": "Clinical, cosmetic and investigational dermatology",
+     "year": 2016,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/27785084/",
+     "pmid": "27785084"
+    },
+    "passage": "favored the improvement following the use of peppermint oil than using placebo",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a trial of 96 pregnant women with itching, 0.5% peppermint oil in sesame oil reduced itch severity more than placebo.",
+    "evidenceType": "human_trial",
+    "conditions": "Women with pruritus gravidarum; triple-blind; 47 treated and 49 controls; applied twice a day for 2 weeks; p = 0.003. Authors call for larger studies.",
+    "source": {
+     "title": "The effect of peppermint oil on symptomatic treatment of pruritus in pregnant women.",
+     "publisher": "Iranian journal of pharmaceutical research : IJPR",
+     "year": 2012,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/24250539/",
+     "pmid": "24250539"
+    },
+    "passage": "The severity of the itch in the treated group with peppermint oil in comparison with the placebo group, showed a significant statistical difference (p = 0.003)",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Peppermint is used in personal hygiene and cosmetic products for its flavoring and fragrance properties, and the oil is its most used form.",
+    "evidenceType": "review",
+    "conditions": "Dermatology article on peppermint oil, leaf, leaf extract and leaf water; it names mouthwashes, toothpastes, bath preparations and topical preparations as uses of the oil.",
+    "source": {
+     "title": "Mentha piperita (peppermint).",
+     "publisher": "Dermatitis : contact, atopic, occupational, drug",
+     "year": 2010,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/21144345/",
+     "pmid": "21144345"
+    },
+    "passage": "used in cosmeceuticals, personal hygiene products, foods, and pharmaceutical products for both its flavoring and fragrance properties",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "Among 28,128 patients patch-tested with peppermint oil in North America, 0.6% had an allergic reaction.",
+    "evidenceType": "human_study",
+    "conditions": "Peppermint oil 2% in petrolatum, 2009-2020, 161 allergic patients. Common sources were oral hygiene products, foods and lip products. These were patch-test patients, not the general public.",
+    "source": {
+     "title": "Patch Testing to Mentha piperita (Peppermint) Oil: The North American Contact Dermatitis Group Experience (2009-2020).",
+     "publisher": "Dermatitis : contact, atopic, occupational, drug",
+     "year": 2025,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/39172635/",
+     "pmid": "39172635"
+    },
+    "passage": "Of 28,128 patients tested to MP, 161 (0.6%) had an allergic reaction",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "The EU's medicines agency says peppermint oil preparations must not be used in children under 2 years old.",
+    "evidenceType": "official",
+    "conditions": "European Medicines Agency summary on peppermint oil herbal medicines (swallowed, inhaled or put on skin), not cosmetics; it also lists rash and skin irritation as side effects on skin.",
+    "source": {
+     "title": "Menthae piperitae aetheroleum - herbal medicinal product",
+     "publisher": "European Medicines Agency",
+     "year": null,
+     "url": "https://www.ema.europa.eu/en/medicines/herbal/menthae-piperitae-aetheroleum"
+    },
+    "passage": "Peppermint oil preparations must not be used in children under 2 years old",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 122,
+  "id": "sodium methyl cocoyl taurate",
+  "name": "Sodium Methyl Cocoyl Taurate",
+  "labels": 101,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Sodium methyl cocoyl taurate is a surfactant widely used in sulfate-free products such as shampoos, face washes, body washes and toothpastes.",
+    "evidenceType": "lab_study",
+    "conditions": "Statement in a lab paper on a method for measuring this surfactant in commercial personal care products.",
+    "source": {
+     "title": "Method for Simultaneous Determination of Amino Acid Surfactants Sodium N-Lauroylsarcosinate and Sodium Methyl Cocoyl Taurate in Personal Care Products, by Using High Performance Liquid Chromatography.",
+     "publisher": "Journal of chromatographic science",
+     "year": 2025,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/40737032/",
+     "pmid": "40737032"
+    },
+    "passage": "Sodium N-lauroylsarcosinate (NLS) and sodium methyl cocoyl taurate (SMCT) are widely used in sulfate free personal care products",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel reported slight to definite redness in 2 of 11 people patch-tested with 40% sodium methyl cocoyl taurate.",
+    "evidenceType": "safety_assessment",
+    "conditions": "24-hour occlusive patch on the upper back, 40% in distilled water, 8 women and 3 men; redness at 24 h in 2 people and at 48 h in 1. CIR final report, February 8, 2016.",
+    "source": {
+     "title": "Safety Assessment of Alkyl Taurate Amides and Taurate Salts as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2016,
+     "url": "https://www.cir-safety.org/sites/default/files/taurat122015FR.pdf"
+    },
+    "passage": "There was slight to definite erythema at 24 h in 2 subjects and 1 subject at 48 h",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel's approval of sodium methyl cocoyl taurate in cosmetics applies only when products are formulated to be non-irritating.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR final report on 20 alkyl taurate amides and taurate salts, 2016; this ingredient was reported in use at up to 13% in rinse-off foot products.",
+    "source": {
+     "title": "Safety Assessment of Alkyl Taurate Amides and Taurate Salts as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2016,
+     "url": "https://www.cir-safety.org/sites/default/files/taurat122015FR.pdf"
+    },
+    "passage": "ingredients are safe in cosmetics in the present practices of use and concentration described in this safety assessment when formulated to be non-irritating",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "effect: searched cocoyl taurate, methyl taurate and taurate with skin, hair, cleanser and shampoo; only mixtures such as a toothpaste, or other taurates, turned up"
+ },
+ {
+  "rank": 123,
+  "id": "ascorbic acid",
+  "name": "Ascorbic Acid",
+  "labels": 100,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a six-month trial in women with sun-aged skin, a cream with 5% vitamin C improved skin appearance more than the same cream without it.",
+    "evidenceType": "human_trial",
+    "conditions": "Double-blind, randomized; healthy female volunteers, low neck and arms, daily use; dermatologist's global score and self-assessment. Number of women not stated in the abstract.",
+    "source": {
+     "title": "Topical ascorbic acid on photoaged skin. Clinical, topographical and ultrastructural evaluation: double-blind study vs. placebo.",
+     "publisher": "Experimental dermatology",
+     "year": 2003,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/12823436/",
+     "pmid": "12823436"
+    },
+    "passage": "disclosed a significant improvement, in terms of the 'global score', on the vitamin C-treated side compared with the control",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Ascorbic acid is used in cosmetics as an antioxidant and to adjust pH, according to an industry-funded expert panel.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR final report, 2005; over 3/4 of the formulations were hair dyes and colors at 0.3% to 0.6%.",
+    "source": {
+     "title": "Final report of the safety assessment of L-Ascorbic Acid, Calcium Ascorbate, Magnesium Ascorbate, Magnesium Ascorbyl Phosphate, Sodium Ascorbate, and Sodium Ascorbyl Phosphate as used in cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2005,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/16154915/",
+     "pmid": "16154915"
+    },
+    "passage": "Ascorbic Acid is used as an antioxidant and pH adjuster in a large variety of cosmetic formulations",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel reported that a cream containing 5% ascorbic acid did not cause skin sensitization in 103 people.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Repeat-insult patch test of an opaque cream with 5% ascorbic acid, 103 subjects. CIR final report, 2005.",
+    "source": {
+     "title": "Final report of the safety assessment of L-Ascorbic Acid, Calcium Ascorbate, Magnesium Ascorbate, Magnesium Ascorbyl Phosphate, Sodium Ascorbate, and Sodium Ascorbyl Phosphate as used in cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2005,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/16154915/",
+     "pmid": "16154915"
+    },
+    "passage": "An opaque cream containing 5% Ascorbic Acid did not induce dermal sensitization in 103 human subjects",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 124,
+  "id": "squalane",
+  "name": "Squalane",
+  "labels": 100,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "Reviewers say skin-hydrating and emollient activities of squalene and squalane have been reported in animal and lab studies.",
+    "evidenceType": "review",
+    "conditions": "Review of squalene and squalane together; the activities were reported in animal models and in vitro, not in trials on people.",
+    "source": {
+     "title": "Biological importance and applications of squalene and squalane.",
+     "publisher": "Advances in food and nutrition research",
+     "year": 2012,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/22361190/",
+     "pmid": "22361190"
+    },
+    "passage": "skin hydrating, and emollient activities of these substances have been reported both in animal models and in vitro environments",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In lab tests on human skin cells, squalane counteracted the drop in collagen production caused by UVA light.",
+    "evidenceType": "lab_study",
+    "conditions": "Human dermal fibroblasts in culture, squalane at 0.005-0.015%, exposed to UVA. Not tested on people's skin.",
+    "source": {
+     "title": "Squalane as a Promising Agent Protecting UV-Induced Inhibition of Collagen Biosynthesis and Wound Healing in Human Dermal Fibroblast.",
+     "publisher": "Molecules (Basel, Switzerland)",
+     "year": 2025,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/40363772/",
+     "pmid": "40363772"
+    },
+    "passage": "squalane at concentrations of 0.005-0.015% counteracted the UVA-induced inhibition of oxidative stress, collagen biosynthesis",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Squalane is a liquid emollient used in cosmetics.",
+    "evidenceType": "human_study",
+    "conditions": "Squalane was one of eight liquid emollients compared by instruments and by a sensory panel of 14 assessors.",
+    "source": {
+     "title": "Study of sensory properties of emollients used in cosmetics and their correlation with physicochemical properties.",
+     "publisher": "Journal of cosmetic science",
+     "year": 2005,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/16116522/",
+     "pmid": "16116522"
+    },
+    "passage": "Eight liquid emollients (mineral oil, sunflower oil, squalane, decyl oleate, isopropyl myristate, octyldodecanol, dimethicone, and cyclomethicone) were characterized by instrumental and sensory methods",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel reported that undiluted squalane did not irritate rabbit skin.",
+    "evidenceType": "safety_assessment",
+    "conditions": "100% squalane on rabbit skin and eyes; CIR report, 1982. The human irritation and allergy tests mentioned in the abstract were of squalene, a different ingredient.",
+    "source": {
+     "title": "Final report on the safety assessment of squalane and squalene",
+     "publisher": "Cosmetic Ingredient Review, abstract at the US Environmental Protection Agency",
+     "year": 1982,
+     "url": "https://heronext.epa.gov/reference/4968730"
+    },
+    "passage": "Both compounds are nonirritants to rabbit skin and eye at 100% concentration",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "human trial of squalane alone, and human irritation or allergy data: searched with skin, TEWL, patch test, volunteers and randomized; it was a carrier, placebo or part of a mixture"
+ },
+ {
+  "rank": 125,
+  "id": "hydroxyethylcellulose",
+  "name": "Hydroxyethylcellulose",
+  "labels": 99,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "In a cosmetic serum examined in a lab study, hydroxyethylcellulose was the thickener.",
+    "evidenceType": "lab_study",
+    "conditions": "Ingredient function table for one commercial vitamin C derivative serum; the study itself tested the serum on skin cells and skin models, not the thickener.",
+    "source": {
+     "title": "The Anti-Ageing and Whitening Potential of a Cosmetic Serum Containing 3-O-ethyl-l-ascorbic Acid.",
+     "publisher": "Life (Basel, Switzerland)",
+     "year": 2021,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/33946734/",
+     "pmid": "33946734",
+     "pmcid": "PMC8146548"
+    },
+    "passage": "Thickener hydroxyethylcellulose",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "In lab tests, surfactant-free cosmetic serums containing hydroxyethylcellulose held moisture better over time than serums without it.",
+    "evidenceType": "lab_study",
+    "conditions": "Moisture retention of the serums themselves, about 5% moisture loss after 30 min; serums also contained sodium hyaluronate. Not tested on people's skin.",
+    "source": {
+     "title": "Hydroxyethyl cellulose as carbohydrate polymer scaffold for surfactant-free serums with enhanced hydration and structural stability.",
+     "publisher": "International journal of biological macromolecules",
+     "year": 2026,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/42214523/",
+     "pmid": "42214523"
+    },
+    "passage": "HEC-containing systems maintained higher moisture retention over longer time scales than HEC-free formulations",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "effect on skin or hair by itself: searched with skin, cosmetics, irritation, allergy and hydration; it was a gel base or mixture. The 1986 CIR report could not be opened (403)"
+ },
+ {
+  "rank": 126,
+  "id": "pentylene glycol",
+  "name": "Pentylene Glycol",
+  "labels": 99,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In lab tests on pig skin, 5% pentylene glycol (1,2-pentanediol) helped caffeine penetrate the skin faster and in greater amounts.",
+    "evidenceType": "lab_study",
+    "conditions": "Excised pig skin; caffeine in 1,2-pentanediol and water compared with caffeine in water and in other solvents. Not tested on people.",
+    "source": {
+     "title": "The influence of alcohol, propylene glycol and 1,2-pentanediol on the permeability of hydrophilic model drug through excised pig skin.",
+     "publisher": "International journal of pharmaceutics",
+     "year": 2009,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/19446757/",
+     "pmid": "19446757"
+    },
+    "passage": "with a low proportion of this compound (only 5%), caffeine penetrated the skin quicker and in a greater extent",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Pentylene glycol functions as a preservative in cosmetics, according to an industry-funded expert panel.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR safety assessment of 1,2-glycols, which are mostly used as skin and hair conditioning agents and viscosity agents.",
+    "source": {
+     "title": "Safety assessment of 1,2-glycols as used in cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2012,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/23064773/",
+     "pmid": "23064773"
+    },
+    "passage": "caprylyl glycol and pentylene glycol also function as cosmetic preservatives",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In one hospital's patch-test records, 6 of 89 patients tested with pentylene glycol (6.74%) were allergic to it.",
+    "evidenceType": "human_study",
+    "conditions": "Patients patch-tested January 2021 to December 2024; only 89 of 1979 were tested with it, so not the general public. 4 of the 6 also reacted to propylene glycol. Test concentration not stated in the abstract.",
+    "source": {
+     "title": "Contact Allergy and Allergic Contact Dermatitis From Propylene Glycol and Related Glycols: Cosmetic Skin Sensitisers After All?",
+     "publisher": "Contact dermatitis",
+     "year": 2026,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/42380076/",
+     "pmid": "42380076"
+    },
+    "passage": "Pentylene glycol allergy was found in 6.74% (6/89)",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In one case report, a man's dermatitis cleared after he avoided pentylene glycol and propyl gallate, two cream ingredients he had reacted to in patch tests.",
+    "evidenceType": "human_study",
+    "conditions": "One 62-year-old man with long-standing seborrhoeic dermatitis and several other contact allergies; he also reacted to propylene glycol.",
+    "source": {
+     "title": "Allergic contact dermatitis to propyl gallate and pentylene glycol in an emollient cream.",
+     "publisher": "The Australasian journal of dermatology",
+     "year": 2010,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/20546226/",
+     "pmid": "20546226"
+    },
+    "passage": "Complete remission followed avoidance of the offending substances",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 127,
+  "id": "salicylic acid",
+  "name": "Salicylic Acid",
+  "labels": 97,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "Reviewers say salicylic acid helps the outer skin layer shed by loosening the bonds between skin cells.",
+    "evidenceType": "review",
+    "conditions": "Review of salicylic acid as a chemical peeling agent; peels are stronger than everyday cosmetics.",
+    "source": {
+     "title": "Salicylic acid as a peeling agent: a comprehensive review.",
+     "publisher": "Clinical, cosmetic and investigational dermatology",
+     "year": 2015,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/26347269/",
+     "pmid": "26347269"
+    },
+    "passage": "because of its ability to disrupt cellular junctions rather than breaking or lysing intercellular keratin filaments",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In three placebo-controlled studies covered by a review, salicylic acid pads reduced the number of acne spots.",
+    "evidenceType": "review",
+    "conditions": "People with acne vulgaris; 0.5% and 2% salicylic acid solutions; review of four clinical studies and a comedolytic assay, 1992. Number of people and duration not stated in the abstract.",
+    "source": {
+     "title": "Treatment of acne vulgaris with salicylic acid pads.",
+     "publisher": "Clinical therapeutics",
+     "year": 1992,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/1535287/",
+     "pmid": "1535287"
+    },
+    "passage": "In three placebo-controlled studies and a comedolytic assay, salicylic acid pads reduced the number of primary lesions and thereby the number and severity of all lesions associated with acne",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "US rules list salicylic acid at 0.5 to 2 percent as an active ingredient for nonprescription acne products.",
+    "evidenceType": "official",
+    "conditions": "US federal rules for over-the-counter topical acne drug products, 21 CFR 333.310(d).",
+    "source": {
+     "title": "21 CFR Part 333, Topical Antimicrobial Drug Products for Over-the-Counter Human Use",
+     "publisher": "US Food and Drug Administration",
+     "year": 2026,
+     "url": "https://www.ecfr.gov/on/2026-12-01/title-21/part-333"
+    },
+    "passage": "(d) Salicylic acid, 0.5 to 2 percent",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 128,
+  "id": "butyl methoxydibenzoylmethane",
+  "name": "Butyl Methoxydibenzoylmethane",
+  "labels": 96,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Butyl Methoxydibenzoylmethane, often called avobenzone, is a sunscreen filter that mainly absorbs long-wave UVA light (UVA I).",
+    "evidenceType": "review",
+    "conditions": "Published profile of the substance; no product was tested on people.",
+    "source": {
+     "title": "Butyl methoxy dibenzoylmethane.",
+     "publisher": "Profiles of drug substances, excipients, and related methodology",
+     "year": 2013,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/23668403/",
+     "pmid": "23668403"
+    },
+    "passage": "This UV filter, often referred to as Avobenzone, has its main absorbance in the UVA I region of the spectrum and is susceptible to photodegradation",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Reviewers say light can break down avobenzone (Butyl Methoxydibenzoylmethane), so researchers pair it with stabilizers, antioxidants or encapsulation.",
+    "evidenceType": "review",
+    "conditions": "Review of ways to keep avobenzone stable in light in sunscreen formulas.",
+    "source": {
+     "title": "Drug Delivery Strategies for Avobenzone: A Case Study of Photostabilization.",
+     "publisher": "Pharmaceutics",
+     "year": 2023,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/36986867/",
+     "pmid": "36986867"
+    },
+    "passage": "Several approaches have been used to counter these issues, including encapsulation, antioxidants, photostabilizers, and quenchers",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In 1,031 people tested for suspected light-triggered contact allergy, Butyl Methoxydibenzoylmethane was among the three UV filters that most often caused reactions.",
+    "evidenceType": "human_study",
+    "conditions": "Photopatch tests of 19 UV absorbers and 5 topical painkillers in patients with suspected photoallergic contact dermatitis, 30 centres in 12 European countries.",
+    "source": {
+     "title": "A European multicentre photopatch test study.",
+     "publisher": "The British journal of dermatology",
+     "year": 2012,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/22283432/",
+     "pmid": "22283432"
+    },
+    "passage": "Of the organic UV absorbers, octocrylene, benzophenone-3 and butyl methoxydibenzoylmethane most frequently elicited PACD",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In a study of 48 people, avobenzone (Butyl Methoxydibenzoylmethane) from sunscreen entered the blood; the authors said this doesn't mean people should stop using sunscreen.",
+    "evidenceType": "human_trial",
+    "conditions": "Healthy adults; 4 sunscreens, 2 mg/cm2 on 75% of the body, once on day 1 and 4 times a day on days 2-4; peak avobenzone 3.3 to 7.1 ng/mL, above FDA's 0.5 ng/mL threshold for possibly waiving some safety studies.",
+    "source": {
+     "title": "Effect of Sunscreen Application on Plasma Concentration of Sunscreen Active Ingredients: A Randomized Clinical Trial.",
+     "publisher": "JAMA",
+     "year": 2020,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/31961417/",
+     "pmid": "31961417"
+    },
+    "passage": "all 6 of the tested active ingredients administered in 4 different sunscreen formulations were systemically absorbed",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 129,
+  "id": "sodium bicarbonate",
+  "name": "Sodium Bicarbonate",
+  "labels": 94,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a systematic review, toothpastes with sodium bicarbonate (baking soda) removed more plaque in a single brushing than toothpastes without it.",
+    "evidenceType": "systematic_review",
+    "conditions": "Trials in healthy adults 18 or older; 21 publications; moderate risk of bias and considerable differences between studies; longer follow-up studies only partly confirmed it.",
+    "source": {
+     "title": "The efficacy of baking soda dentifrice in controlling plaque and gingivitis: A systematic review.",
+     "publisher": "International journal of dental hygiene",
+     "year": 2019,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/30734996/",
+     "pmid": "30734996"
+    },
+    "passage": "The meta-analysis of plaque scores from the single-brushing experiments showed that BS dentifrice (BS-DF) was associated with significantly better outcomes than the negative control dentifrices",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "Reviewers say toothpastes based on sodium bicarbonate (baking soda) remove tooth stains and so whiten teeth.",
+    "evidenceType": "review",
+    "conditions": "Review of lab and clinical studies of baking soda toothpastes, mostly used with manual toothbrushes.",
+    "source": {
+     "title": "Stain removal and whitening by baking soda dentifrice: A review of literature.",
+     "publisher": "Journal of the American Dental Association (1939)",
+     "year": 2017,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/29056186/",
+     "pmid": "29056186"
+    },
+    "passage": "baking soda-based dentifrices are effective and safe for tooth stain removal and consequently whitening",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Reviewers say sodium bicarbonate (baking soda) is a mild abrasive in toothpaste because it is softer than enamel and dentin.",
+    "evidenceType": "review",
+    "conditions": "Review of data on the abrasivity of toothpastes with baking soda; other ingredients in the toothpaste can raise abrasivity.",
+    "source": {
+     "title": "Baking soda as an abrasive in toothpastes: Mechanism of action and safety and effectiveness considerations.",
+     "publisher": "Journal of the American Dental Association (1939)",
+     "year": 2017,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/29056187/",
+     "pmid": "29056187"
+    },
+    "passage": "baking soda has an intrinsic low-abrasive nature because of its comparatively lower hardness in relation to enamel and dentin",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "A 4-month-old baby developed low potassium and overly alkaline blood after large amounts of sodium bicarbonate (baking soda) were put on a diaper rash.",
+    "evidenceType": "human_study",
+    "conditions": "Single case report, 1981 (hypokalemic metabolic alkalosis); resolved after the baking soda was stopped. Household baking soda, not a cosmetic; amount not stated in the abstract.",
+    "source": {
+     "title": "Metabolic alkalosis secondary to baking soda treatment of a diaper rash.",
+     "publisher": "Pediatrics",
+     "year": 1981,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/7232046/",
+     "pmid": "7232046"
+    },
+    "passage": "A 4-month-old infant was seen with hypokalemic metabolic alkalosis that was associated with prior application of liberal amounts of sodium bicarbonate (baking soda) to a diaper rash",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In a study of 50 healthy women, menstrual pads with sodium bicarbonate, kept on for 24 hours, caused no visible signs of irritation.",
+    "evidenceType": "human_trial",
+    "conditions": "50 healthy women; pads containing sodium bicarbonate as a deodorant, and sodium bicarbonate alone; short-term use only; concentration not stated in the abstract.",
+    "source": {
+     "title": "Evaluation of vulvar irritancy potential of a menstrual pad containing sodium bicarbonate in short-term application.",
+     "publisher": "The Journal of reproductive medicine",
+     "year": 1991,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/1658321/",
+     "pmid": "1658321"
+    },
+    "passage": "No clinical signs developed after the volunteers had been patched with the menstrual pads for 24 hours",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 130,
+  "id": "isopropyl alcohol",
+  "name": "Isopropyl Alcohol",
+  "labels": 93,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a lab experiment with 19 healthcare workers, rubbing hands with a 60% isopropyl alcohol hand rub cut the number of test bacteria on them.",
+    "evidenceType": "human_study",
+    "conditions": "Isopropanol 60% v/v hand rub, European Norm 1500; hands contaminated with E. coli; reductions of log10 3.46 (poured) and 3.66 (sprayed) cfu/mL with rubbing; no untreated group.",
+    "source": {
+     "title": "Handrubbing with sprayed alcohol-based hand rub: an alternative method for effective hand hygiene.",
+     "publisher": "The Journal of hospital infection",
+     "year": 2020,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/32068015/",
+     "pmid": "32068015"
+    },
+    "passage": "bacterial count reductions were log10 3.66 cfu/mL [95% confidence interval (CI) 1.68-5.64] and log10 3.46 cfu/mL (95% CI 1.27-5.65), respectively",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Isopropyl alcohol can be the active ingredient in hand sanitizer, according to FDA.",
+    "evidenceType": "official",
+    "conditions": "FDA consumer page on hand sanitizers sold in the US.",
+    "source": {
+     "title": "Safely Using Hand Sanitizer",
+     "publisher": "US Food and Drug Administration",
+     "year": null,
+     "url": "https://www.fda.gov/consumers/consumer-updates/safely-using-hand-sanitizer"
+    },
+    "passage": "Do not contain enough active ingredient (ethyl alcohol or isopropyl alcohol)",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "A systematic review found isopropyl alcohol may irritate skin more than once reported, though the risk still seems lower than with frequent washing with detergents.",
+    "evidenceType": "systematic_review",
+    "conditions": "Studies of n-propanol and isopropanol (isopropyl alcohol) in alcohol-based disinfectants, published January 2000 to September 2019; the conclusion covers both alcohols.",
+    "source": {
+     "title": "How irritant are n-propanol and isopropanol? - A systematic review.",
+     "publisher": "Contact dermatitis",
+     "year": 2021,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/33063847/",
+     "pmid": "33063847"
+    },
+    "passage": "this risk still seems to be lower than that for frequent handwashing with detergents",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "Of 1,450 patients patch tested with isopropyl alcohol, 44 had an allergic reaction.",
+    "evidenceType": "human_study",
+    "conditions": "Patients patch tested 1992-2011; many reactors had eczema after disinfecting skin lesions, leg ulcers or occupational hand eczema; test concentration not stated in the abstract.",
+    "source": {
+     "title": "Allergic contact dermatitis caused by isopropyl alcohol: a missed allergen?",
+     "publisher": "Contact dermatitis",
+     "year": 2011,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/21679194/",
+     "pmid": "21679194"
+    },
+    "passage": "Forty-four patients showed an allergic response to isopropyl alcohol",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 131,
+  "id": "polysorbate 60",
+  "name": "Polysorbate 60",
+  "labels": 93,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a 16-week trial in male pattern baldness, Polysorbate 60 led to no significant difference in new hair growth compared with glycerin.",
+    "evidenceType": "human_trial",
+    "conditions": "Double-blind, placebo-controlled; 141 people with male pattern baldness completed it; concentration not stated in the abstract.",
+    "source": {
+     "title": "Lack of efficacy of polysorbate 60 in the treatment of male pattern baldness.",
+     "publisher": "Archives of internal medicine",
+     "year": 1985,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/3896179/",
+     "pmid": "3896179"
+    },
+    "passage": "No significant difference was detected between subjects treated for 16 weeks with polysorbate 60 and control subjects treated with glycerin",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "In lab tests, oil-in-water mixtures made with Polysorbate 60 stayed stable and even during the 9 hours tested.",
+    "evidenceType": "lab_study",
+    "conditions": "Used as the emulsifier in mixtures with 10 to 50% fat, checked 3 and 9 hours after production; made as test samples for MRI scanners, not as cosmetics.",
+    "source": {
+     "title": "A comparison of emulsifiers for the formation of oil-in-water emulsions: stability of the emulsions within 9 h after production and MR signal properties.",
+     "publisher": "Magma (New York, N.Y.)",
+     "year": 2022,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/34698962/",
+     "pmid": "34698962"
+    },
+    "passage": "Emulsions stabilized by polysorbate 60 or soy lecithin were stable and homogeneous across all tested fat fractions",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In a study of 27 healthy people, Polysorbate 60 raised skin water loss less than sodium lauryl sulfate and did not differ significantly from water.",
+    "evidenceType": "human_trial",
+    "conditions": "27 healthy volunteers; chamber patches; water loss through the skin used as a measure of irritation; concentration and duration not stated in the abstract.",
+    "source": {
+     "title": "Skin irritancy of surfactants as assessed by water vapor loss measurements.",
+     "publisher": "The Journal of investigative dermatology",
+     "year": 1984,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/6699429/",
+     "pmid": "6699429"
+    },
+    "passage": "except for the mean difference between sodium laurate and polysorbate-60 (p greater than 0.1) and between polysorbate-60 and distilled water (p greater than 0.05)",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 132,
+  "id": "ethylhexyl salicylate",
+  "name": "Ethylhexyl Salicylate",
+  "labels": 92,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "An industry-funded expert panel describes ethylhexyl salicylate as giving low-level protection against light.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR panel report, 2003; the tested concentration for this statement is not stated in the abstract.",
+    "source": {
+     "title": "Safety assessment of Salicylic Acid, Butyloctyl Salicylate, Calcium Salicylate, C12-15 Alkyl Salicylate, Capryloyl Salicylic Acid, Hexyldodecyl Salicylate, Isocetyl Salicylate, Isodecyl Salicylate, Magnesium Salicylate, MEA-Salicylate, Ethylhexyl Salicylate, Potassium Salicylate, Methyl Salicylate, Myristyl Salicylate, Sodium Salicylate, TEA-Salicylate, and Tridecyl Salicylate.",
+     "publisher": "International journal of toxicology",
+     "year": 2003,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/14617432/",
+     "pmid": "14617432"
+    },
+    "passage": "Salicylic Acid and Ethylhexyl Salicylate are low-level photoprotective agents",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "An industry-funded expert panel says ethylhexyl salicylate is used in cosmetics as a sunscreen agent, UV absorber and fragrance ingredient.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR panel report, 2003; reported use concentrations 0.001% to 8%.",
+    "source": {
+     "title": "Safety assessment of Salicylic Acid, Butyloctyl Salicylate, Calcium Salicylate, C12-15 Alkyl Salicylate, Capryloyl Salicylic Acid, Hexyldodecyl Salicylate, Isocetyl Salicylate, Isodecyl Salicylate, Magnesium Salicylate, MEA-Salicylate, Ethylhexyl Salicylate, Potassium Salicylate, Methyl Salicylate, Myristyl Salicylate, Sodium Salicylate, TEA-Salicylate, and Tridecyl Salicylate.",
+     "publisher": "International journal of toxicology",
+     "year": 2003,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/14617432/",
+     "pmid": "14617432"
+    },
+    "passage": "Ethylhexyl Salicylate (formerly known as Octyl Salicylate) is used as a fragrance ingredient, sunscreen agent, and UV light absorber (0.001% to 8%)",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "Ethylhexyl salicylate allergy is rarely reported, but 9 of 33 patients with one type of hair loss reacted to it in patch tests.",
+    "evidenceType": "human_study",
+    "conditions": "Patients with frontal fibrosing alopecia, two hospitals, January 2021 to February 2022; patch test with 10% in petrolatum; a selected group, not the general public.",
+    "source": {
+     "title": "Sensitisation to ethylhexyl salicylate: Another piece of the frontal fibrosing alopecia puzzle.",
+     "publisher": "Contact dermatitis",
+     "year": 2024,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/38010086/",
+     "pmid": "38010086"
+    },
+    "passage": "Patch test reactions to EHS were identified in 9 of 33 (27.3%)",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In a study of 48 people, ethylhexyl salicylate (octisalate) from sunscreen entered the blood; the authors said this doesn't mean people should stop using sunscreen.",
+    "evidenceType": "human_trial",
+    "conditions": "Healthy adults; octisalate was in 3 of 4 sunscreens; 2 mg/cm2 on 75% of the body, up to 4 times a day over 4 days; peak 4.6 to 5.8 ng/mL, above FDA's 0.5 ng/mL threshold for possibly waiving some safety studies.",
+    "source": {
+     "title": "Effect of Sunscreen Application on Plasma Concentration of Sunscreen Active Ingredients: A Randomized Clinical Trial.",
+     "publisher": "JAMA",
+     "year": 2020,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/31961417/",
+     "pmid": "31961417"
+    },
+    "passage": "For octisalate, concentrations were 5.1 ng/mL (CV, 81.6%) for aerosol spray, 5.8 ng/mL (CV, 77.4%) for nonaerosol spray, and 4.6 ng/mL (CV, 97.6%) for pump spray",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 133,
+  "id": "sodium pca",
+  "name": "Sodium PCA",
+  "labels": 92,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "Reviewers say creams and lotions with at least 2% PCA and sodium PCA improve dry skin, while plain water solutions do not.",
+    "evidenceType": "review",
+    "conditions": "1981 review that includes 8 years of the authors' own lab and clinical work on creams and lotions with PCA plus its sodium salt; number of people not stated in the abstract.",
+    "source": {
+     "title": "Pyrrolidone carboxylic acid and the skin.",
+     "publisher": "International journal of cosmetic science",
+     "year": 1981,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/19469932/",
+     "pmid": "19469932"
+    },
+    "passage": "all the cosmetic preparations containing at least 2% of the PCA-NaPCA salt system improve the condition of dry skin",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "An industry-funded expert panel says sodium PCA is reported to work in cosmetics as a humectant, a skin-conditioning ingredient.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR panel reassessment of PCA and its salts, 2019.",
+    "source": {
+     "title": "Safety Assessment of PCA (2-Pyrrolidone-5-Carboxylic Acid) and Its Salts as Used in Cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2019,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/31522652/",
+     "pmid": "31522652"
+    },
+    "passage": "2-Pyrrolidone-5-carboxylic acid and its salts are reported to function in cosmetics as skin conditioning agents-humectants",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In 13 healthy people, sodium PCA in water caused quick skin reactions on the upper back of 3, but none on the face or neck.",
+    "evidenceType": "human_study",
+    "conditions": "6.25%, 12.5%, 25% and 50% sodium PCA in water on forehead, cheek, neck and upper back; redness and skin blood flow checked.",
+    "source": {
+     "title": "Immediate contact reactions to benzoic acid and the sodium salt of pyrrolidone carboxylic acid. Comparison of various skin sites.",
+     "publisher": "Contact dermatitis",
+     "year": 1989,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/2914434/",
+     "pmid": "2914434"
+    },
+    "passage": "NaPCA caused reactions on the upper back of 3 test subjects only, but not on other test sites",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel says sodium PCA should not be used in cosmetics where N-nitroso compounds can form.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR panel reassessment of PCA and its salts, 2019; a condition for how products are formulated.",
+    "source": {
+     "title": "Safety Assessment of PCA (2-Pyrrolidone-5-Carboxylic Acid) and Its Salts as Used in Cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2019,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/31522652/",
+     "pmid": "31522652"
+    },
+    "passage": "these ingredients should not be used in cosmetic products in which N-nitroso compounds can be formed",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 134,
+  "id": "tetrasodium glutamate diacetate",
+  "name": "Tetrasodium Glutamate Diacetate",
+  "labels": 92,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "An industry-funded expert panel says tetrasodium glutamate diacetate is reported to work in cosmetics as a chelating agent.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR panel report on this ingredient and beta-alanine diacetic acid, published 2025.",
+    "source": {
+     "title": "Safety Assessment of Tetrasodium Glutamate Diacetate and Beta-Alanine Diacetic Acid as Used in Cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2025,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/41104883/",
+     "pmid": "41104883"
+    },
+    "passage": "Tetrasodium Glutamate Diacetate and Beta-Alanine Diacetic Acid, which are reported to function as chelating agents in cosmetic products",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In patch tests on 104 people, an eyeliner with 0.2315% tetrasodium glutamate diacetate caused no adverse effects, an industry-funded expert panel reports.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Finished liquid eyeliner, not the ingredient alone; 9 covered patches over 3 weeks, 2-week rest, then a 24-hour test patch. The panel lists use in cosmetics at up to 1%.",
+    "source": {
+     "title": "Safety Assessment of Tetrasodium Glutamate Diacetate and Beta-Alanine Diacetic Acid as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2021,
+     "url": "https://www.cir-safety.org/sites/default/files/aadiac032021FR.pdf"
+    },
+    "passage": "the test sites were observed for reactions at 24 and 48 h post patch removal. No adverse effects were observed. The test material was considered non-sensitizing",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "Effect on skin or hair: searched the ingredient name and GLDA; other papers are about soil, oil wells and scale removal."
+ },
+ {
+  "rank": 135,
+  "id": "arginine",
+  "name": "Arginine",
+  "labels": 90,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a review of 14 trials, toothpastes with arginine eased tooth sensitivity more than placebo toothpastes.",
+    "evidenceType": "systematic_review",
+    "conditions": "People with dentin hypersensitivity; touch and air blast tests; toothpastes also contain other ingredients; authors say studies have limits and more trials are needed; arginine level not stated in the abstract.",
+    "source": {
+     "title": "Arginine-containing toothpastes for dentin hypersensitivity: systematic review and meta-analysis.",
+     "publisher": "Quintessence international (Berlin, Germany : 1985)",
+     "year": 2013,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/23878846/",
+     "pmid": "23878846"
+    },
+    "passage": "arginine-containing toothpastes had better overall effects in comparison with placebo toothpastes",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In tests on hair, replacing part of the ammonia in hair color with arginine reduced the loss of hair strength.",
+    "evidenceType": "lab_study",
+    "conditions": "Oxidative hair coloring; hair tensile strength and surface contact angle measured; arginine concentration not stated in the abstract.",
+    "source": {
+     "title": "Effects of arginine on hair damage via oxidative coloring process.",
+     "publisher": "Journal of cosmetic science",
+     "year": 2004,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/15645092/",
+     "pmid": "15645092"
+    },
+    "passage": "part of the ammonia was replaced with arginine, to find that arginine reduced the oxidative change in contact angle and tensile strength",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a study of people with eczema, an ointment with 2.5% arginine hydrochloride steadily increased skin moisture over 4 weeks.",
+    "evidenceType": "human_study",
+    "conditions": "Open study in patients with atopic dermatitis; arginine hydrochloride, a salt of arginine; number of people not stated in the abstract.",
+    "source": {
+     "title": "[Topically applied arginine hydrochloride. Effect on urea content of stratum corneum and skin hydration in atopic eczema and skin aging].",
+     "publisher": "Der Hautarzt; Zeitschrift fur Dermatologie, Venerologie, und verwandte Gebiete",
+     "year": 2004,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/14749863/",
+     "pmid": "14749863"
+    },
+    "passage": "2.5% arginine hydrochloride ointment over 4 weeks showed a significant increase in urea in the stratum corneum as well as a continuous increase in skin moisture",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "Caution: searched arginine with patch test, contact dermatitis, stinging and toothpaste adverse effects; found only a panel report on amino acids as a group, with no arginine result in the abstract."
+ },
+ {
+  "rank": 136,
+  "id": "ethylhexyl palmitate",
+  "name": "Ethylhexyl Palmitate",
+  "labels": 90,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "In lab tests on the outer skin layer, ethylhexyl palmitate appeared to act as an emollient.",
+    "evidenceType": "lab_study",
+    "conditions": "Raman and infrared measurements of the stratum corneum at high (90%) and low (4%) humidity; concentration not stated in the abstract.",
+    "source": {
+     "title": "Vibrational spectroscopy coupled to classical least square analysis, a new approach for determination of skin moisturizing agents' mechanisms.",
+     "publisher": "Skin research and technology : official journal of International Society for Bioengineering and the Skin (ISBS) [and] International Society for Digital Imaging of Skin (ISDIS) [and] International Society for Skin Imaging (ISSI)",
+     "year": 2014,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/24256135/",
+     "pmid": "24256135"
+    },
+    "passage": "ethylhexyl palmitate and caprylic/capric acid triglyceride seemed to be emollients",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In rabbit ear tests, octyl palmitate (ethylhexyl palmitate) was among the ingredients found to clog pores.",
+    "evidenceType": "animal_study",
+    "conditions": "Rabbit ear assay, 1984; the authors call it 'not an ideal animal model'; the source uses the older name octyl palmitate; concentration not stated in the abstract.",
+    "source": {
+     "title": "Comedogenicity of current therapeutic products, cosmetics, and ingredients in the rabbit ear.",
+     "publisher": "Journal of the American Academy of Dermatology",
+     "year": 1984,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/6229554/",
+     "pmid": "6229554"
+    },
+    "passage": "Ingredient offenders include isopropyl myristate and its analogs, such as isopropyl palmitate, isopropyl isostearate, butyl stearate, isostearyl neopentanoate, myristyl myristate, decyl oleate, octyl stearate, octyl palmitate",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "Human irritation or allergy data: the panel report on 237 alkyl esters does not name it in the abstract, and its full text and a government report could not be opened."
+ },
+ {
+  "rank": 137,
+  "id": "eugenol",
+  "name": "Eugenol",
+  "labels": 88,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "A UK survey found eugenol named on 27% of 300 perfumed cosmetic and household products as a fragrance ingredient.",
+    "evidenceType": "product_survey",
+    "conditions": "Labels of 300 products listing 'parfum' or 'aroma' on UK shop shelves, January 2006; eugenol on 80 of them; includes detergents and other household products.",
+    "source": {
+     "title": "Fragrance ingredient labelling in products on sale in the U.K.",
+     "publisher": "The British journal of dermatology",
+     "year": 2007,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/17573873/",
+     "pmid": "17573873"
+    },
+    "passage": "The frequencies of other constituents of FM I were as follows: eugenol, 80 (27%)",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In 34 people with eugenol allergy, the lowest patch test concentration that caused a reaction was 0.031%.",
+    "evidenceType": "human_study",
+    "conditions": "34 people with known contact allergy to eugenol, 6 European clinics; patch tests with 17 dilutions from 2.0% to 0.00006%; 21 of the 34 reacted in the first patch test.",
+    "source": {
+     "title": "Allergic reactivity for different dilutions of eugenol in repeated open application test and patch testing.",
+     "publisher": "Contact dermatitis",
+     "year": 2023,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/37218587/",
+     "pmid": "37218587"
+    },
+    "passage": "Out of the 34 subjects with contact allergy to eugenol, 21 (61.8%) showed a positive patch test before ROAT was performed, the lowest positive concentration was 0.031%",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In a multicenter study, 0.4% of patients patch tested with eugenol were sensitized to it.",
+    "evidenceType": "human_study",
+    "conditions": "Patch test patients, 2003-2004, tested with 26 fragrances; 1,658 to 4,238 patients per fragrance; rate standardized for sex and age; patients, not the general public.",
+    "source": {
+     "title": "Sensitization to 26 fragrances to be labelled according to current European regulation. Results of the IVDK and review of the literature.",
+     "publisher": "Contact dermatitis",
+     "year": 2007,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/17577350/",
+     "pmid": "17577350"
+    },
+    "passage": "citral (0.6), citronellol (0.5), geraniol (0.4), eugenol (0.4)",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 138,
+  "id": "acrylates copolymer",
+  "name": "Acrylates Copolymer",
+  "labels": 86,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "An industry-funded expert panel lists film former, binder and hair fixative among the functions of acrylates copolymer in cosmetics.",
+    "evidenceType": "safety_assessment",
+    "conditions": "CIR panel Final Amended Report on 126 acrylates copolymers, January 2019, copy hosted by FDA.",
+    "source": {
+     "title": "Amended Safety Assessment of Acrylates Copolymers as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2019,
+     "url": "https://www.accessdata.fda.gov/drugsatfda_docs/omuf/order/supportDoc/OTC000039/3.3_Literature_References/rev_cir-2019-permulen_090026f88e126772.pdf"
+    },
+    "passage": "nonsurfactant; film formers; hair fixatives; skin-conditioning agents - emollient",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In patch tests on 47 people, a 25% dilution of acrylates copolymer caused no irritation or allergy, an industry-funded expert panel reports.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Human repeated insult patch test, 25% dilution in water; summarized from the panel's original report in its 2019 Final Amended Report.",
+    "source": {
+     "title": "Amended Safety Assessment of Acrylates Copolymers as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2019,
+     "url": "https://www.accessdata.fda.gov/drugsatfda_docs/omuf/order/supportDoc/OTC000039/3.3_Literature_References/rev_cir-2019-permulen_090026f88e126772.pdf"
+    },
+    "passage": "A 25% aq. dilution of Acrylates Copolymer was not an irritant or a sensitizer in a human repeated insult patch test (HRIPT; 47 subjects)",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel says cosmetics with acrylates copolymers should be formulated to be non-irritating.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Condition the CIR panel attached to its 2019 conclusion on 126 acrylates copolymers, including Acrylates Copolymer, at the uses and concentrations it reviewed.",
+    "source": {
+     "title": "Amended Safety Assessment of Acrylates Copolymers as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2019,
+     "url": "https://www.accessdata.fda.gov/drugsatfda_docs/omuf/order/supportDoc/OTC000039/3.3_Literature_References/rev_cir-2019-permulen_090026f88e126772.pdf"
+    },
+    "passage": "the Panel specified that products containing the acrylates copolymers named in this assessment must be formulated to be non-irritating",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "Effect on skin or hair: searched the name with film, mascara, sunscreen, microplastics and allergy; found only mixtures or related polymers."
+ },
+ {
+  "rank": 139,
+  "id": "hexylene glycol",
+  "name": "Hexylene Glycol",
+  "labels": 86,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "In lab tests, 10% hexylene glycol killed all the bacteria and yeast tested within 20 hours, while 1% had no effect.",
+    "evidenceType": "lab_study",
+    "conditions": "10% and 30% hexylene glycol in nutrient broth against Candida albicans and five kinds of bacteria; 5% showed some antimicrobial effect.",
+    "source": {
+     "title": "Antibacterial and antifungal properties of propylene glycol, hexylene glycol, and 1,3-butylene glycol in vitro.",
+     "publisher": "Acta dermato-venereologica",
+     "year": 1991,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/1675525/",
+     "pmid": "1675525"
+    },
+    "passage": "Within 20 h, 10% and 30% hexylene glycol in fresh tryptic soy broth were able to kill all the micro-organisms listed above",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "A review of skin product bases lists hexylene glycol as a solvent, used to dissolve or disperse the active drug.",
+    "evidenceType": "review",
+    "conditions": "Review of vehicles for skin medicines and cosmetic moisturizers; listed in a table of common ingredients.",
+    "source": {
+     "title": "Vehicles for Drug Delivery and Cosmetic Moisturizers: Review and Comparison.",
+     "publisher": "Pharmaceutics",
+     "year": 2021,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/34959294/",
+     "pmid": "34959294",
+     "pmcid": "PMC8703425"
+    },
+    "passage": "Solvents Purified water, propylene glycol, hexylene glycol, oleyl alcohol, mineral oil/liquid paraffin, propylene carbonate Used to dissolve or disperse the active drug",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In 823 eczema patients patch tested with 30% or 50% hexylene glycol, 2.8% had redness and swelling.",
+    "evidenceType": "human_study",
+    "conditions": "Eczema patients in routine patch testing; hexylene glycol in water; the authors say it seemed less irritating than propylene glycol, but delayed allergic reactions may occur.",
+    "source": {
+     "title": "Skin reactions to hexylene glycol.",
+     "publisher": "Contact dermatitis",
+     "year": 1989,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/2529099/",
+     "pmid": "2529099"
+    },
+    "passage": "Oedema and erythema reactions from HG occurred in 2.8% of the patients",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In one reported case, hexylene glycol in a steroid skin medicine caused severe hives with whole-body symptoms.",
+    "evidenceType": "human_study",
+    "conditions": "Single case report, 2010; topical corticosteroid containing hexylene glycol as an inactive ingredient; authors knew of no earlier case; concentration not stated in the abstract.",
+    "source": {
+     "title": "Contact urticaria with systemic symptoms due to hexylene glycol in a topical corticosteroid: case report and review of hypersensitivity to glycols.",
+     "publisher": "Dermatology (Basel, Switzerland)",
+     "year": 2010,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/20185893/",
+     "pmid": "20185893"
+    },
+    "passage": "We report a case of severe contact urticaria with systemic involvement resembling an anaphylactic reaction, following the application of a topical corticosteroid. This was caused by hexylene glycol",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 140,
+  "id": "lavandula angustifolia oil",
+  "name": "Lavandula Angustifolia Oil",
+  "labels": 86,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In mice, putting 3% or 5% lavender oil on the skin for 4 weeks increased the number of hair follicles compared with saline.",
+    "evidenceType": "animal_study",
+    "conditions": "Female C57BL/6 mice, 3% or 5% lavender oil in jojoba oil on the back, once a day, 5 times a week, for 4 weeks; the abstract reports significance against the saline group",
+    "source": {
+     "title": "Hair Growth-Promoting Effects of Lavender Oil in C57BL/6 Mice.",
+     "publisher": "Toxicological research",
+     "year": 2016,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/27123160/",
+     "pmid": "27123160"
+    },
+    "passage": "PC, E1, and E2 groups showed a significantly increased number of hair follicles, deepened hair follicle depth, and thickened dermal layer",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Lavender oil is an essential oil that is often used as a fragrance ingredient.",
+    "evidenceType": "lab_study",
+    "conditions": "Background statement by the authors of a study of lavender oil exposed to air; the fragrance use itself was not tested",
+    "source": {
+     "title": "Lavender oil lacks natural protection against autoxidation, forming strong contact allergens on air exposure.",
+     "publisher": "Contact dermatitis",
+     "year": 2008,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/18759894/",
+     "pmid": "18759894"
+    },
+    "passage": "Lavender oil is an essential oil frequently used as a fragrance ingredient and in traditional herbal medicine",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In North American patch-test clinics, 0.3% of patients reacted to Lavandula angustifolia oil.",
+    "evidenceType": "human_study",
+    "conditions": "Lavandula angustifolia 2% in petrolatum, consecutive patients patch tested by the North American Contact Dermatitis Group, 2009-2014 (13,398 patients in the network's data)",
+    "source": {
+     "title": "Positive Patch-Test Reactions to Essential Oils in Consecutive Patients From North America and Central Europe.",
+     "publisher": "Dermatitis : contact, atopic, occupational, drug",
+     "year": 2017,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/28614106/",
+     "pmid": "28614106"
+    },
+    "passage": "L. angustifolia, 0.3% NACDG",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "Lavender oil that had oxidized in air caused positive allergy patch tests in 2.8% of patients with suspected contact allergy.",
+    "evidenceType": "human_study",
+    "conditions": "Oxidized lavender oil (Lavandula angustifolia) 6% in petrolatum, consecutive patients with suspected allergic contact dermatitis; number of patients not stated in the abstract",
+    "source": {
+     "title": "Patch Testing with Main Sensitizers Does Not Detect All Cases of Contact Allergy to Oxidized Lavender Oil.",
+     "publisher": "Acta dermato-venereologica",
+     "year": 2016,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/26671837/",
+     "pmid": "26671837"
+    },
+    "passage": "Positive reactions to oxidized lavender oil were found in 2.8% of the patients",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 141,
+  "id": "potassium hydroxide",
+  "name": "Potassium Hydroxide",
+  "labels": 85,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "EU law allows potassium hydroxide as a pH adjuster if the product's pH stays below 11, or below 12.7 in hair removal products.",
+    "evidenceType": "official",
+    "conditions": "EU Cosmetics Regulation 1223/2009, Annex III entry 15a, uses (c) and (d), consolidated text of 18 May 2026; EU law, not US law",
+    "source": {
+     "title": "Regulation (EC) No 1223/2009 on cosmetic products, consolidated text of 18 May 2026",
+     "publisher": "European Union",
+     "year": 2026,
+     "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223-20260518"
+    },
+    "passage": "pH adjuster for depilatories (c) pH < 12,7 (c) Keep out of reach of children Avoid contact with eyes (d) Other uses as pH adjuster (d) pH < 11",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel says users of hair straighteners and hair removers made with inorganic hydroxides, a group that includes potassium hydroxide, should minimize skin contact.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Panel review of inorganic hydroxides in cosmetics; other uses were accepted when formulated to be nonirritating. The abstract names the group, not each hydroxide",
+    "source": {
+     "title": "Safety Assessment of Inorganic Hydroxides as Used in Cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2021,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/34514896/",
+     "pmid": "34514896"
+    },
+    "passage": "these inorganic hydroxides are safe in hair straighteners and depilatories under conditions of recommended use; users should minimize skin contact",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "effect: the good studies found tested 5% or 10% solutions as medical treatments (molluscum, actinic keratosis), not cosmetic use, so they were left out"
+ },
+ {
+  "rank": 142,
+  "id": "sodium gluconate",
+  "name": "Sodium Gluconate",
+  "labels": 85,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a six-month trial, toothpastes with stannous fluoride stabilized by sodium gluconate reduced gum inflammation more than a sodium fluoride toothpaste.",
+    "evidenceType": "human_trial",
+    "conditions": "549 adults; 0.454% stannous fluoride with 2.08% or 4.16% sodium gluconate against 0.243% sodium fluoride; gingivitis 18.8% and 18.0% lower. The combination was tested, not sodium gluconate alone",
+    "source": {
+     "title": "The clinical effect of dentifrices containing stabilized stannous fluoride on plaque formation and gingivitis--a six-month study with ad libitum brushing.",
+     "publisher": "The Journal of clinical dentistry",
+     "year": 1995,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/8593193/",
+     "pmid": "8593193"
+    },
+    "passage": "stannous fluoride dentifrices stabilized with 2.08% or 4.16% sodium gluconate significantly reduced gingivitis by 18.8% and 18.0%, respectively",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "In a skin cream made for a clinical trial, sodium gluconate was listed as the chelating agent, at 0.10% of the formula.",
+    "evidenceType": "human_trial",
+    "conditions": "Ingredient table of the test cream in a trial of an apple oil extract in 42 people; sodium gluconate's role was listed, not tested",
+    "source": {
+     "title": "Apple oil as a source of ursolic acid for the treatment of hyperpigmentary disorders with molecular and clinical evaluation.",
+     "publisher": "Scientific reports",
+     "year": 2025,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/41387498/",
+     "pmid": "41387498",
+     "pmcid": "PMC12765007"
+    },
+    "passage": "Sodium gluconate Chelating agent 0.10",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "caution: searched sodium gluconate with skin, patch test, cosmetics and safety assessment; no source found that names it on irritation or allergy"
+ },
+ {
+  "rank": 143,
+  "id": "lauryl glucoside",
+  "name": "Lauryl Glucoside",
+  "labels": 84,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In 10 volunteers, a cleanser blending sodium laureth sulfate with sodium laureth carboxylate and lauryl glucoside did not significantly lower skin moisture, while sodium laureth sulfate alone did.",
+    "evidenceType": "human_trial",
+    "conditions": "5% detergent solutions on the forearms of 10 healthy Japanese volunteers, 30 minutes once a day for 4 days; moisture measured as skin capacitance; the blend was tested, not lauryl glucoside alone",
+    "source": {
+     "title": "A new formula for a mild body cleanser: sodium laureth sulphate supplemented with sodium laureth carboxylate and lauryl glucoside.",
+     "publisher": "International journal of cosmetic science",
+     "year": 2014,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/24617572/",
+     "pmid": "24617572"
+    },
+    "passage": "No significant decrease was identified on the SLES/AEC/LG-treated region with less induction of erythema or dryness",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Lauryl glucoside belongs to the alkyl glucosides, surfactants made from glucose and fatty alcohols that are increasingly used in cosmetics.",
+    "evidenceType": "review",
+    "conditions": "Narrative review of contact allergy to alkyl glucosides (mainly decyl, lauryl, cetearyl and coco-glucoside)",
+    "source": {
+     "title": "Contact Allergy to Alkyl Glucosides: A Review-Part 1.",
+     "publisher": "Dermatitis : contact, atopic, occupational, drug",
+     "year": 2026,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/42522363/",
+     "pmid": "42522363"
+    },
+    "passage": "The alkyl glucosides are nonionic surfactants that are produced by the reaction of glucose with fatty alcohols and that are increasingly being used in cosmetics",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "Of 24,097 North American patients patch tested with decyl glucoside, lauryl glucoside or both, 2.0% had a positive reaction.",
+    "evidenceType": "human_study",
+    "conditions": "Dermatitis patients referred for patch testing, 2009-2018; decyl glucoside 5% (tested 2009-2018) and lauryl glucoside 3% (tested 2017-2018) in petrolatum",
+    "source": {
+     "title": "Patch testing with glucosides: The North American Contact Dermatitis Group experience, 2009-2018.",
+     "publisher": "Journal of the American Academy of Dermatology",
+     "year": 2022,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/35551968/",
+     "pmid": "35551968"
+    },
+    "passage": "Of 24,097 patients patch tested to decyl and/or lauryl glucoside, 470 (2.0%) had positive reactions",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "Among 2,704 consecutive patch-test patients in the UK and Ireland, 0.63% reacted to lauryl glucoside in petrolatum.",
+    "evidenceType": "human_study",
+    "conditions": "Lauryl glucoside 3% in petrolatum, 18 UK and Irish centers, December 2023 to December 2024; 0.67% reacted to the water-based version",
+    "source": {
+     "title": "Sensitisation to Cetearyl, Coco, Decyl, Glyceryl and Lauryl Glucoside in the UK and Ireland.",
+     "publisher": "Contact dermatitis",
+     "year": 2026,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/43198593/",
+     "pmid": "43198593"
+    },
+    "passage": "1.11% DG pet., 0.74% DG aq., 0.63% LG pet., 0.67% LG aq",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 144,
+  "id": "aminomethyl propanol",
+  "name": "Aminomethyl Propanol",
+  "labels": 82,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Aminomethyl propanol adjusts the pH of cosmetic products, at concentrations below 10%.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Report by the Cosmetic Ingredient Review, an industry-funded expert panel, on aminomethyl propanol and aminomethyl propanediol",
+    "source": {
+     "title": "Final amended report on safety assessment on aminomethyl propanol and aminomethyl propanediol.",
+     "publisher": "International journal of toxicology",
+     "year": 2009,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/19966147/",
+     "pmid": "19966147"
+    },
+    "passage": "function as pH adjusters in cosmetic products at concentrations less than 10%",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Aminomethyl propanol neutralizes acidic hair-hold polymers so that they dissolve well in aerosol and non-aerosol styling products.",
+    "evidenceType": "review",
+    "conditions": "1991 article on primary alkanolamines in cosmetic formulas; 2-amino-2-methyl-1-propanol with acid-functional copolymers used as hair fixatives, in water-based and other systems",
+    "source": {
+     "title": "The role of primary alkanolamines in cosmetic formulation.",
+     "publisher": "International journal of cosmetic science",
+     "year": 1991,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/19291055/",
+     "pmid": "19291055"
+    },
+    "passage": "are efficiently solubilized by neutralization with 2-amino-2-methyl-1-propanol (amino-methylpropanol) in a variety of aqueous and non-aqueous systems",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel says aminomethyl propanol should not be used in cosmetics that contain N-nitrosating agents.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Panel report on aminomethyl propanol and aminomethyl propanediol; the reason given is that secondary amine impurities may undergo N-nitrosation",
+    "source": {
+     "title": "Final amended report on safety assessment on aminomethyl propanol and aminomethyl propanediol.",
+     "publisher": "International journal of toxicology",
+     "year": 2009,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/19966147/",
+     "pmid": "19966147"
+    },
+    "passage": "These ingredients should not be included in cosmetic formulations containing N-nitrosating agents",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "Two workers at a cosmetics company developed irritant dermatitis around the eyes from aminomethyl propanol in the air.",
+    "evidenceType": "human_study",
+    "conditions": "Two case reports at a company using it as an ammonia replacement in hair dye; patch tests were positive only at 10% and 20%, also in six coworkers without symptoms",
+    "source": {
+     "title": "Airborne contact dermatitis from 2-amino-2-methyl-1-propanol in a cosmetic company.",
+     "publisher": "Arhiv za higijenu rada i toksikologiju",
+     "year": 1997,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/9434432/",
+     "pmid": "9434432"
+    },
+    "passage": "two cases of airborne contact dermatitis caused by 2-amino-2-methyl-1-propanol (AMP 100) in two subjects with periorbital erythema and itching skin",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "effect: searches under its chemical and label names found only its role in products and safety data, no benefit on skin or hair"
+ },
+ {
+  "rank": 145,
+  "id": "amodimethicone",
+  "name": "Amodimethicone",
+  "labels": 82,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In lab tests on hair samples, amodimethicone increased hair shine.",
+    "evidenceType": "lab_study",
+    "conditions": "Hair tresses measured by image analysis of reflected light; amount of amodimethicone not stated in the abstract",
+    "source": {
+     "title": "Optical properties of hair: effect of treatments on luster as quantified by image analysis.",
+     "publisher": "Journal of cosmetic science",
+     "year": 2003,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/14528387/",
+     "pmid": "14528387"
+    },
+    "passage": "Cosmetic oils such as phenyl trimethicone, amodimethicone, and castor oil were also found to increase the luster of hair",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "In water, amodimethicone becomes positively charged, which lets it deposit on the negatively charged surface of hair, reviewers say.",
+    "evidenceType": "review",
+    "conditions": "Review of silicones in dermatology, passage on shampoos; no concentration given",
+    "source": {
+     "title": "Silicone in Dermatology: An Update.",
+     "publisher": "Journal of cutaneous and aesthetic surgery",
+     "year": 2023,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/37383974/",
+     "pmid": "37383974",
+     "pmcid": "PMC10298615"
+    },
+    "passage": "the amine groups become positively charged in aqueous solutions and can then deposit onto the hair due to the electrostatic force between amodimethicone and the negatively charged protein surface",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel considered amodimethicone and related silicones unlikely to be absorbed into the skin in significant amounts, because their molecules are so large.",
+    "evidenceType": "safety_assessment",
+    "conditions": "2003 panel report on 20 dimethicone-type polymers; most test data were on dimethicone, not amodimethicone itself",
+    "source": {
+     "title": "Final report on the safety assessment of stearoxy dimethicone, dimethicone, methicone, amino bispropyl dimethicone, aminopropyl dimethicone, amodimethicone, amodimethicone hydroxystearate, behenoxy dimethicone, C24-28 alkyl methicone, C30-45 alkyl methicone, C30-45 alkyl dimethicone, cetearyl methicone, cetyl dimethicone, dimethoxysilyl ethylenediaminopropyl dimethicone, hexyl methicone, hydroxypropyldimethicone, stearamidopropyl dimethicone, stearyl dimethicone, stearyl methicone, and vinyldimethicone.",
+     "publisher": "International journal of toxicology",
+     "year": 2003,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/14555417/",
+     "pmid": "14555417"
+    },
+    "passage": "considered it unlikely that any of these polymers would be significantly absorbed into the skin due to their large molecular weight",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "caution: no allergy or irritation study of amodimethicone itself; the panel report's test data in the abstract are mostly on dimethicone"
+ },
+ {
+  "rank": 146,
+  "id": "lauric acid",
+  "name": "Lauric Acid",
+  "labels": 82,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In lab tests, lauric acid stopped the growth of three skin bacteria at concentrations more than 15 times lower than benzoyl peroxide needed.",
+    "evidenceType": "lab_study",
+    "conditions": "Bacteria in culture: P. acnes, Staphylococcus aureus and Staphylococcus epidermidis; minimal inhibitory concentrations compared",
+    "source": {
+     "title": "Antimicrobial property of lauric acid against Propionibacterium acnes: its therapeutic potential for inflammatory acne vulgaris.",
+     "publisher": "The Journal of investigative dermatology",
+     "year": 2009,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/19387482/",
+     "pmid": "19387482"
+    },
+    "passage": "yielded minimal inhibitory concentration (MIC) values against the bacterial growth over 15 times lower than those of benzoyl peroxide (BPO)",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "Applied to the ears of mice, lauric acid reduced the number of acne-linked bacteria and eased the swelling they caused.",
+    "evidenceType": "animal_study",
+    "conditions": "Mouse ears colonized with P. acnes; lauric acid was applied to the skin or injected into it; concentration and duration not stated in the abstract",
+    "source": {
+     "title": "Antimicrobial property of lauric acid against Propionibacterium acnes: its therapeutic potential for inflammatory acne vulgaris.",
+     "publisher": "The Journal of investigative dermatology",
+     "year": 2009,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/19387482/",
+     "pmid": "19387482"
+    },
+    "passage": "epicutaneous application of lauric acid effectively decreased the number of P. acnes colonized with mouse ears, thereby relieving P. acnes-induced ear swelling and granulomatous inflammation",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "An industry-funded expert panel lists lauric acid's jobs in cosmetics as fragrance ingredient and cleansing surfactant.",
+    "evidenceType": "safety_assessment",
+    "conditions": "2019 Cosmetic Ingredient Review report on 102 fatty acids and fatty acid salts, copy hosted by the FDA",
+    "source": {
+     "title": "Safety Assessment of Fatty Acids & Fatty Acid Salts as Used in Cosmetics",
+     "publisher": "Cosmetic Ingredient Review",
+     "year": 2019,
+     "url": "https://www.accessdata.fda.gov/drugsatfda_docs/omuf/order/supportDoc/OTC000039/3.3_Literature_References/rev_cir2019-magnesium-stearate_090026f88e126456.pdf"
+    },
+    "passage": "Lauric Acid is the fatty acid that conforms generally to the formula: fragrance ingredient; 143-07-7 surfactant – cleansing agent",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "When fatty acids were kept on human skin under sealed patches, those with 8 to 12 carbons, a range that includes lauric acid, irritated most.",
+    "evidenceType": "human_trial",
+    "conditions": "Free fatty acids applied daily under occlusive patches until redness appeared; lauric acid is the saturated 12-carbon acid (C12); concentration and number of people not stated in the abstract",
+    "source": {
+     "title": "Relative irritancy of free fatty acids of different chain length.",
+     "publisher": "Contact dermatitis",
+     "year": 1975,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/233889/",
+     "pmid": "233889"
+    },
+    "passage": "The most irritating fatty acids were C8 through C12",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 147,
+  "id": "calendula officinalis flower extract",
+  "name": "Calendula Officinalis Flower Extract",
+  "labels": 81,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In 20 volunteers with irritated skin, a cream with 1% Calendula officinalis extract left skin more hydrated on day 4 than the same cream without it.",
+    "evidenceType": "human_trial",
+    "conditions": "Double-blind randomized trial on the forearms of 20 healthy volunteers after exposure to an irritant; 1% supercritical CO2 extract; no significant difference in redness",
+    "source": {
+     "title": "Double-blind randomised controlled trial of an emollient cream with and without 1 % supercritical CO<sub>2</sub> extract of <i>Calendula officinalis</i> in contact dermatitis.",
+     "publisher": "Acta pharmaceutica (Zagreb, Croatia)",
+     "year": 2025,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/41527980/",
+     "pmid": "41527980"
+    },
+    "passage": "The intervention site demonstrated significantly greater hydration compared with both the control (p = 0.017) and placebo sites (p = 0.035) on day 4",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "A systematic review found some evidence that calendula flower extract helps wounds heal, but results were mixed for burns and long-lasting wounds.",
+    "evidenceType": "systematic_review",
+    "conditions": "14 studies: 7 animal experiments and 7 clinical trials, including people with acute wounds, venous and diabetic ulcers, burns and radiation dermatitis; the authors call for larger trials",
+    "source": {
+     "title": "A systematic review of Calendula officinalis extract for wound healing.",
+     "publisher": "Wound repair and regeneration : official publication of the Wound Healing Society [and] the European Tissue Repair Society",
+     "year": 2019,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/31145533/",
+     "pmid": "31145533"
+    },
+    "passage": "This review identified some evidence for the beneficial effects of C. officinalis extract for wound healing, consistent with its role in traditional medicine",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In a trial of 411 people having breast cancer radiotherapy, a calendula cream prevented severe skin reactions no better than a plain aqueous cream.",
+    "evidenceType": "human_trial",
+    "conditions": "Randomized blinded trial, 420 breast cancer patients randomized and 411 analyzed; severe reactions in 23% with calendula cream and 19% with the comparison cream; a finished cream was tested",
+    "source": {
+     "title": "No differences between Calendula cream and aqueous cream in the prevention of acute radiation skin reactions--results from a randomised blinded trial.",
+     "publisher": "European journal of oncology nursing : the official journal of European Oncology Nursing Society",
+     "year": 2013,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/23245940/",
+     "pmid": "23245940"
+    },
+    "passage": "We found no difference in severe ARSR between the groups at any point of assessment",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "About 2% of 443 patients at a patch-test clinic, 9 people, had a positive reaction to marigold (Calendula officinalis).",
+    "evidenceType": "human_study",
+    "conditions": "443 consecutive patients patch tested with marigold and other plants of the Compositae family; concentration not stated in the abstract",
+    "source": {
+     "title": "The seamy side of natural medicines: contact sensitization to arnica (Arnica montana L.) and marigold (Calendula officinalis L.).",
+     "publisher": "Contact dermatitis",
+     "year": 2001,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/11722485/",
+     "pmid": "11722485"
+    },
+    "passage": "9 ( approximately 2.03%) to marigold",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel reported that calendula ingredients, flower extract included, did not irritate or sensitize skin in tests but may mildly irritate eyes.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Panel review of animal and clinical tests of five Calendula officinalis ingredients, for the uses and concentrations given in its report",
+    "source": {
+     "title": "Final report of the Cosmetic Ingredient Review Expert Panel amended safety assessment of Calendula officinalis-derived cosmetic ingredients.",
+     "publisher": "International journal of toxicology",
+     "year": 2010,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/21164072/",
+     "pmid": "21164072"
+    },
+    "passage": "They also were not irritating, sensitizing, or photosensitizing in animal or clinical tests but may be mild ocular irritants",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 148,
+  "id": "cellulose gum",
+  "name": "Cellulose Gum",
+  "labels": 81,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "effect",
+    "text": "In lab tests on tooth enamel samples, a cellulose gum (carboxymethylcellulose) solution reduced surface loss from acid compared with water.",
+    "evidenceType": "lab_study",
+    "conditions": "Enamel samples, solution at pH 4.5 used 2 minutes twice a day for 5 days with citric acid challenges; no significant reduction on dentin; concentration not stated in the abstract",
+    "source": {
+     "title": "Anti-Erosive Effect of Solutions Containing Sodium Fluoride, Stannous Chloride, and Selected Film-Forming Polymers.",
+     "publisher": "Caries research",
+     "year": 2019,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/30359980/",
+     "pmid": "30359980"
+    },
+    "passage": "Gantrez, Plasdone, and CMC exhibited an anti-erosive effect on enamel",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Cellulose gum, also called carboxymethylcellulose, is one of the thickeners used in toothpaste, reviewers say.",
+    "evidenceType": "review",
+    "conditions": "Review of nanotechnology in toothpaste, passage on common toothpaste additives; the source uses the name carboxymethylcellulose",
+    "source": {
+     "title": "Nanotechnology in toothpaste: Fundamentals, trends, and safety.",
+     "publisher": "Heliyon",
+     "year": 2024,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/38317872/",
+     "pmid": "38317872",
+     "pmcid": "PMC10838805"
+    },
+    "passage": "carbopol, carboxymethylcellulose, xanthan gum, and sodium alginate (agglutinant/thickener)",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Cellulose gum (carboxymethylcellulose) can be used as the gelling agent that thickens gels for the skin, reviewers say.",
+    "evidenceType": "review",
+    "conditions": "Review of vehicles for skin medicines and cosmetic moisturizers; the source uses the name carboxymethylcellulose",
+    "source": {
+     "title": "Vehicles for Drug Delivery and Cosmetic Moisturizers: Review and Comparison.",
+     "publisher": "Pharmaceutics",
+     "year": 2021,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/34959294/",
+     "pmid": "34959294",
+     "pmcid": "PMC8703425"
+    },
+    "passage": "thickened with a gelling agent such as carboxymethylcellulose",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "In one reported case, a person got hives from touching chalk that contained cellulose gum (carboxymethylcellulose).",
+    "evidenceType": "human_study",
+    "conditions": "Single case report; the patient also had milder reactions to an open test with 10% carboxymethylcellulose in water and a prick test with 0.1%",
+    "source": {
+     "title": "Contact urticaria from carboxymethylcellulose in white chalk.",
+     "publisher": "Dermatitis : contact, atopic, occupational, drug",
+     "year": 2006,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/16800275/",
+     "pmid": "16800275"
+    },
+    "passage": "The patient developed strong urticarial reactions during open tests with both powdered chalks and had milder reactions to the open test with CMC 10% aqueous (aq)",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 149,
+  "id": "hydrogenated castor oil",
+  "name": "Hydrogenated Castor Oil",
+  "labels": 81,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "An industry-funded expert panel says hydrogenated castor oil and related ingredients work mainly as skin conditioners, emulsion stabilizers and surfactants in cosmetics.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Panel re-review of castor seed oil and ricinoleate ingredients as a group, hydrogenated castor oil included",
+    "source": {
+     "title": "Re-Review Summary of Ricinus Communis (Castor) Seed Oil and Ricinoleates as Used in Cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2025,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/40932363/",
+     "pmid": "40932363"
+    },
+    "passage": "These ingredients are reported to function primarily as skin-conditioning agents, emulsion stabilizers, and surfactants in cosmetics",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "A case report describes an allergic armpit rash from hydrogenated castor oil in a deodorant; its authors say such allergy seems rare.",
+    "evidenceType": "human_study",
+    "conditions": "One patient; patch test positive to undiluted hydrogenated castor oil but not at 30% in petrolatum; 10 control people had no irritant reaction",
+    "source": {
+     "title": "Allergic axillary dermatitis due to hydrogenated castor oil in a deodorant.",
+     "publisher": "Contact dermatitis",
+     "year": 2008,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/18279156/",
+     "pmid": "18279156"
+    },
+    "passage": "We present a case of axillary dermatitis caused by hydrogenated castor oil (HCO) in a commercially available deodorant",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "One man had a severe allergic skin reaction to hydrogenated castor oil in an underarm deodorant, according to a case report.",
+    "evidenceType": "human_study",
+    "conditions": "One 34-year-old man, who also reacted to 12-hydroxystearic acid in a lip balm, and to castor oil and ricinoleic acid in patch tests",
+    "source": {
+     "title": "Allergic contact dermatitis from 12-hydroxystearic Acid and hydrogenated castor oil.",
+     "publisher": "Dermatitis : contact, atopic, occupational, drug",
+     "year": 2009,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/19958732/",
+     "pmid": "19958732"
+    },
+    "passage": "A 34-year-old male experienced severe allergic contact dermatitis from 12-hydroxystearic acid in a lip balm and from hydrogenated castor oil in an underarm deodorant",
+    "checkedAt": "2026-12-24"
+   }
+  ]
+ },
+ {
+  "rank": 150,
+  "id": "sodium lauroyl lactylate",
+  "name": "Sodium Lauroyl Lactylate",
+  "labels": 81,
+  "claims": [
+   {
+    "status": "pending_review",
+    "kind": "role",
+    "text": "Sodium lauroyl lactylate is one of 10 related salts that work as surfactants in cosmetics, according to an industry-funded expert panel.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Panel review of 10 alkanoyl lactyl lactate salts; sodium lauroyl lactylate is named in the paper's keywords, not in the abstract text",
+    "source": {
+     "title": "Safety Assessment of Alkanoyl Lactyl Lactate Salts as Used in Cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2024,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/39039928/",
+     "pmid": "39039928"
+    },
+    "passage": "reviewed the safety of 10 alkanoyl lactyl lactate salts. These ingredients have the surfactant function in cosmetics in common",
+    "checkedAt": "2026-12-24"
+   },
+   {
+    "status": "pending_review",
+    "kind": "caution",
+    "text": "An industry-funded expert panel accepts sodium lauroyl lactylate in cosmetics on the condition that products are formulated not to irritate or sensitize skin.",
+    "evidenceType": "safety_assessment",
+    "conditions": "Panel review of 10 alkanoyl lactyl lactate salts at present uses and concentrations; sodium lauroyl lactylate is named in the paper's keywords, not in the abstract text",
+    "source": {
+     "title": "Safety Assessment of Alkanoyl Lactyl Lactate Salts as Used in Cosmetics.",
+     "publisher": "International journal of toxicology",
+     "year": 2024,
+     "url": "https://pubmed.ncbi.nlm.nih.gov/39039928/",
+     "pmid": "39039928"
+    },
+    "passage": "these 10 ingredients are safe in cosmetics in the present practices of use and concentration described in the safety assessment when formulated to be nonirritating and nonsensitizing",
+    "checkedAt": "2026-12-24"
+   }
+  ],
+  "gap": "effect: searched lactylate with skin, ceramide, stratum corneum, acne and patch test; only lab work on surfactant blends and model membranes"
+ }
+]
