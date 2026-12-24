@@ -1215,7 +1215,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel urged caution when formulating lecithin with ingredients that should not be absorbed, because liposomes can carry substances through the skin barrier.",
     "evidenceType": "safety_assessment",
-    "conditions": "2001 CIR report on lecithin and hydrogenated lecithin; advice aimed at product makers. Lecithin can form liposomes in water.",
+    "conditions": "2001 CIR report on lecithin and hydrogenated lecithin; advice aimed at product makers. Lecithin can form liposomes in water. The panel has a newer report (2020, PMID 32975152): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of Lecithin and Hydrogenated Lecithin.",
      "publisher": "International journal of toxicology",
@@ -1467,7 +1467,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel reported that a cream containing 5% ascorbic acid did not cause skin sensitization in 103 people.",
     "evidenceType": "safety_assessment",
-    "conditions": "Repeat-insult patch test of an opaque cream with 5% ascorbic acid, 103 subjects. CIR final report, 2005.",
+    "conditions": "Repeat-insult patch test of an opaque cream with 5% ascorbic acid, 103 subjects. CIR final report, 2005. The panel has a newer report (2026, PMID 42773578): read it before approving.",
     "source": {
      "title": "Final report of the safety assessment of L-Ascorbic Acid, Calcium Ascorbate, Magnesium Ascorbate, Magnesium Ascorbyl Phosphate, Sodium Ascorbate, and Sodium Ascorbyl Phosphate as used in cosmetics.",
      "publisher": "International journal of toxicology",
@@ -1539,7 +1539,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel reported that undiluted squalane did not irritate rabbit skin.",
     "evidenceType": "safety_assessment",
-    "conditions": "100% squalane on rabbit skin and eyes; CIR report, 1982. The human irritation and allergy tests mentioned in the abstract were of squalene, a different ingredient.",
+    "conditions": "100% squalane on rabbit skin and eyes; CIR report, 1982. The human irritation and allergy tests mentioned in the abstract were of squalene, a different ingredient. The panel has a newer report (2023, PMID 37752766): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of squalane and squalene",
      "publisher": "Cosmetic Ingredient Review, abstract at the US Environmental Protection Agency",
@@ -2034,7 +2034,7 @@
     "kind": "effect",
     "text": "An industry-funded expert panel describes ethylhexyl salicylate as giving low-level protection against light.",
     "evidenceType": "safety_assessment",
-    "conditions": "CIR panel report, 2003; the tested concentration for this statement is not stated in the abstract.",
+    "conditions": "CIR panel report, 2003; the tested concentration for this statement is not stated in the abstract. The panel has a newer report (2025, PMID 41243163): read it before approving.",
     "source": {
      "title": "Safety assessment of Salicylic Acid, Butyloctyl Salicylate, Calcium Salicylate, C12-15 Alkyl Salicylate, Capryloyl Salicylic Acid, Hexyldodecyl Salicylate, Isocetyl Salicylate, Isodecyl Salicylate, Magnesium Salicylate, MEA-Salicylate, Ethylhexyl Salicylate, Potassium Salicylate, Methyl Salicylate, Myristyl Salicylate, Sodium Salicylate, TEA-Salicylate, and Tridecyl Salicylate.",
      "publisher": "International journal of toxicology",
@@ -2831,7 +2831,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel considered amodimethicone and related silicones unlikely to be absorbed into the skin in significant amounts, because their molecules are so large.",
     "evidenceType": "safety_assessment",
-    "conditions": "2003 panel report on 20 dimethicone-type polymers; most test data were on dimethicone, not amodimethicone itself",
+    "conditions": "2003 panel report on 20 dimethicone-type polymers; most test data were on dimethicone, not amodimethicone itself. The panel has a newer report (2022, https://www.cir-safety.org/sites/default/files/FAR_Methicones_032022.pdf): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of stearoxy dimethicone, dimethicone, methicone, amino bispropyl dimethicone, aminopropyl dimethicone, amodimethicone, amodimethicone hydroxystearate, behenoxy dimethicone, C24-28 alkyl methicone, C30-45 alkyl methicone, C30-45 alkyl dimethicone, cetearyl methicone, cetyl dimethicone, dimethoxysilyl ethylenediaminopropyl dimethicone, hexyl methicone, hydroxypropyldimethicone, stearamidopropyl dimethicone, stearyl dimethicone, stearyl methicone, and vinyldimethicone.",
      "publisher": "International journal of toxicology",

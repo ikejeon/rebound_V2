@@ -113,7 +113,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel says Sodium Lauroyl Sarcosinate should not be used in cosmetics where N-nitroso compounds may form.",
     "evidenceType": "safety_assessment",
-    "conditions": "CIR report from 2001 on a group of sarcosines and sarcosinates; the reason given is that sarcosine can form N-nitrososarcosine, a known animal carcinogen.",
+    "conditions": "CIR report from 2001 on a group of sarcosines and sarcosinates; the reason given is that sarcosine can form N-nitrososarcosine, a known animal carcinogen. The panel has a newer report (2021, PMID 34225481): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of Cocoyl Sarcosine, Lauroyl Sarcosine, Myristoyl Sarcosine, Oleoyl Sarcosine, Stearoyl Sarcosine, Sodium Cocoyl Sarcosinate, Sodium Lauroyl Sarcosinate, Sodium Myristoyl Sarcosinate, Ammonium Cocoyl Sarcosinate, and Ammonium Lauroyl Sarcosinate.",
      "publisher": "International journal of toxicology",
@@ -242,7 +242,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel found one published case of a hives-type reaction to Biotin, although very large numbers of people are exposed to it daily.",
     "evidenceType": "safety_assessment",
-    "conditions": "CIR report from 2001; how the person in the case was exposed is not stated in the abstract.",
+    "conditions": "CIR report from 2001; how the person in the case was exposed is not stated in the abstract. The panel has a newer report (2023, PMID 37749781): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of biotin.",
      "publisher": "International journal of toxicology",
@@ -1409,7 +1409,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel limits lactic acid's common salts, such as sodium lactate, in cosmetics to 10% at pH 3.5 or higher, with steps against added sun sensitivity.",
     "evidenceType": "safety_assessment",
-    "conditions": "CIR's 1998 conclusion on glycolic and lactic acid, their salts and esters, quoted in FDA guidance that lists sodium lactate among the salts reviewed. Steps: formulation or directions for daily sun protection.",
+    "conditions": "CIR's 1998 conclusion on glycolic and lactic acid, their salts and esters, quoted in FDA guidance that lists sodium lactate among the salts reviewed. Steps: formulation or directions for daily sun protection. The panel has a newer report (2017, PMID 29025346): read it before approving.",
     "source": {
      "title": "Guidance for Industry: Labeling for Cosmetics Containing Alpha Hydroxy Acids",
      "publisher": "US Food and Drug Administration",

@@ -522,7 +522,7 @@
     "kind": "caution",
     "text": "EDTA and its salts are likely to affect how other chemicals pass into the skin, according to an industry-funded expert panel.",
     "evidenceType": "safety_assessment",
-    "conditions": "CIR report on EDTA and its salts, including disodium EDTA; the panel links this to calcium binding; it also cites clinical tests finding no skin absorption of an EDTA salt",
+    "conditions": "CIR report on EDTA and its salts, including disodium EDTA; the panel links this to calcium binding; it also cites clinical tests finding no skin absorption of an EDTA salt. The panel has a newer report (2023, PMID 37772606): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of EDTA, calcium disodium EDTA, diammonium EDTA, dipotassium EDTA, disodium EDTA, TEA-EDTA, tetrasodium EDTA, tripotassium EDTA, trisodium EDTA, HEDTA, and trisodium HEDTA.",
      "publisher": "International journal of toxicology",
@@ -766,7 +766,7 @@
     "kind": "caution",
     "text": "Dimethicone at 5% did not cause skin allergy in a repeated patch test of 83 people, an industry-funded expert panel reported.",
     "evidenceType": "safety_assessment",
-    "conditions": "CIR report; clinical repeated insult patch test at 5.0% with 83 panelists; rabbit studies mostly rated it a minimal skin irritant",
+    "conditions": "CIR report; clinical repeated insult patch test at 5.0% with 83 panelists; rabbit studies mostly rated it a minimal skin irritant. The panel has a newer report (2022, https://www.cir-safety.org/sites/default/files/FAR_Methicones_032022.pdf): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of stearoxy dimethicone, dimethicone, methicone, amino bispropyl dimethicone, aminopropyl dimethicone, amodimethicone, amodimethicone hydroxystearate, behenoxy dimethicone, C24-28 alkyl methicone, C30-45 alkyl methicone, C30-45 alkyl dimethicone, cetearyl methicone, cetyl dimethicone, dimethoxysilyl ethylenediaminopropyl dimethicone, hexyl methicone, hydroxypropyldimethicone, stearamidopropyl dimethicone, stearyl dimethicone, stearyl methicone, and vinyldimethicone.",
      "publisher": "International journal of toxicology",
@@ -2399,7 +2399,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel cautions that EDTA ingredients, including tetrasodium EDTA, may increase how much of other chemicals gets into the skin.",
     "evidenceType": "safety_assessment",
-    "conditions": "CIR 2002 report on EDTA and its salts; advice to product makers. The report also says clinical tests found no absorption of an EDTA salt itself through skin.",
+    "conditions": "CIR 2002 report on EDTA and its salts; advice to product makers. The report also says clinical tests found no absorption of an EDTA salt itself through skin. The panel has a newer report (2023, PMID 37772606): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of EDTA, calcium disodium EDTA, diammonium EDTA, dipotassium EDTA, disodium EDTA, TEA-EDTA, tetrasodium EDTA, tripotassium EDTA, trisodium EDTA, HEDTA, and trisodium HEDTA.",
      "publisher": "International journal of toxicology",

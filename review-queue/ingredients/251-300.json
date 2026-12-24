@@ -122,7 +122,7 @@
     "kind": "caution",
     "text": "In human studies on normal skin reviewed by an industry-funded expert panel, PEG-8 was not a sensitizer but caused mild cases of immediate hypersensitivity.",
     "evidenceType": "safety_assessment",
-    "conditions": "Clinical studies on normal skin, summarized in the CIR report on triethylene glycol and PEG-4; concentrations and number of people not stated in the abstract",
+    "conditions": "Clinical studies on normal skin, summarized in the CIR report on triethylene glycol and PEG-4; concentrations and number of people not stated in the abstract. The panel has a newer report (2010, https://www.cir-safety.org/sites/default/files/115_final_pegs.pdf): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of Triethylene Glycol and PEG-4.",
      "publisher": "International journal of toxicology",
@@ -260,7 +260,7 @@
     "kind": "caution",
     "text": "In human tests reviewed by an industry-funded expert panel, sorbitan fatty acid esters, the group that includes sorbitan isostearate, were generally minimal to mild skin irritants and nonsensitizing.",
     "evidenceType": "safety_assessment",
-    "conditions": "Group result from clinical tests; concentrations and number of people not stated in the abstract; a different ester, sorbitan sesquioleate, caused allergy in fewer than 1% of suspected contact dermatitis patients",
+    "conditions": "Group result from clinical tests; concentrations and number of people not stated in the abstract; a different ester, sorbitan sesquioleate, caused allergy in fewer than 1% of suspected contact dermatitis patients. The panel has a newer report (2019, PMID 31522651): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of sorbitan caprylate, sorbitan cocoate, sorbitan diisostearate, sorbitan dioleate, sorbitan distearate, sorbitan isostearate, sorbitan olivate, sorbitan sesquiisostearate, sorbitan sesquistearate, and sorbitan triisostearate.",
      "publisher": "International journal of toxicology",
@@ -276,7 +276,7 @@
     "kind": "caution",
     "text": "Sorbitan isostearate was a moderate skin irritant in one rabbit study reviewed by an industry-funded expert panel.",
     "evidenceType": "safety_assessment",
-    "conditions": "Applied to rabbit skin; concentration not stated in the abstract; the esters as a group were generally minimal to mild irritants in animals",
+    "conditions": "Applied to rabbit skin; concentration not stated in the abstract; the esters as a group were generally minimal to mild irritants in animals. The panel has a newer report (2019, PMID 31522651): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of sorbitan caprylate, sorbitan cocoate, sorbitan diisostearate, sorbitan dioleate, sorbitan distearate, sorbitan isostearate, sorbitan olivate, sorbitan sesquiisostearate, sorbitan sesquistearate, and sorbitan triisostearate.",
      "publisher": "International journal of toxicology",
@@ -656,7 +656,7 @@
     "kind": "caution",
     "text": "Magnesium aluminum silicate applied to human skin daily for 1 week produced no adverse effects, according to an industry-funded expert panel's review.",
     "evidenceType": "safety_assessment",
-    "conditions": "Human skin, once daily for 1 week; concentration and number of people not stated in the abstract; it was a weak skin irritant in rabbits",
+    "conditions": "Only two people, 2 g once daily for 1 week, according to the panel's newer report (2025, PMID 41118639): read it before approving. It was a weak skin irritant in rabbits.",
     "source": {
      "title": "Final report on the safety assessment of aluminum silicate, calcium silicate, magnesium aluminum silicate, magnesium silicate, magnesium trisilicate, sodium magnesium silicate, zirconium silicate, attapulgite, bentonite, Fuller's earth, hectorite, kaolin, lithium magnesium silicate, lithium magnesium sodium silicate, montmorillonite, pyrophyllite, and zeolite.",
      "publisher": "International journal of toxicology",
@@ -866,7 +866,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel found that lecithin and hydrogenated lecithin generally did not irritate skin or cause allergy in animal and human tests.",
     "evidenceType": "safety_assessment",
-    "conditions": "CIR report from 2001; 15% was the highest concentration tested in clinical irritation and sensitization studies",
+    "conditions": "CIR report from 2001; 15% was the highest concentration tested in clinical irritation and sensitization studies. The panel has a newer report (2020, PMID 32975152): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of Lecithin and Hydrogenated Lecithin.",
      "publisher": "International journal of toxicology",
@@ -996,7 +996,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel said PPG butyl ethers, including PPG-14, should be formulated to avoid irritation, because animal tests, unlike human tests, showed they can irritate.",
     "evidenceType": "safety_assessment",
-    "conditions": "CIR report from 2001 on the group; the skin tests described in the abstract used other PPG butyl ethers (PPG-2, PPG-40 and PPG BE800), not PPG-14",
+    "conditions": "CIR report from 2001 on the group; the skin tests described in the abstract used other PPG butyl ethers (PPG-2, PPG-40 and PPG BE800), not PPG-14. The panel has a newer report (2022, PMID 35144504): read it before approving.",
     "source": {
      "title": "Amended final report on the safety assessment of PPG-40 butyl ether with an addendum to include PPG-2, -4, -5, -9, -12, -14, -15, -16, -17, -18, -20, -22, -24, -26, -30, -33, -52, and -53 butyl ethers.",
      "publisher": "International journal of toxicology",
@@ -2351,22 +2351,6 @@
     },
     "passage": "0,5 % (acid) Not to be used in products for children under 3 years of age, except for shampoos",
     "checkedAt": "2026-12-24"
-   },
-   {
-    "status": "pending_review",
-    "kind": "caution",
-    "text": "In 2003 an industry-funded expert panel said products with sodium salicylate should avoid irritating skin and raising sun sensitivity, or else tell users to wear daily sun protection.",
-    "evidenceType": "safety_assessment",
-    "conditions": "Conclusion covers salicylic acid and a group of salicylates that includes sodium salicylate; an amended report on the group came out in 2025 (PMID 41243163)",
-    "source": {
-     "title": "Safety assessment of Salicylic Acid, Butyloctyl Salicylate, Calcium Salicylate, C12-15 Alkyl Salicylate, Capryloyl Salicylic Acid, Hexyldodecyl Salicylate, Isocetyl Salicylate, Isodecyl Salicylate, Magnesium Salicylate, MEA-Salicylate, Ethylhexyl Salicylate, Potassium Salicylate, Methyl Salicylate, Myristyl Salicylate, Sodium Salicylate, TEA-Salicylate, and Tridecyl Salicylate.",
-     "publisher": "International journal of toxicology",
-     "year": 2003,
-     "url": "https://pubmed.ncbi.nlm.nih.gov/14617432/",
-     "pmid": "14617432"
-    },
-    "passage": "formulated to avoid increasing the skin's sun sensitivity, or, when increased sun sensitivity would be expected, directions for use include the daily use of sun protection",
-    "checkedAt": "2026-12-24"
    }
   ]
  },
@@ -2422,22 +2406,6 @@
      "pmid": "37028576"
     },
     "passage": "They indicated a significant skin barrier impairment of PEG-20 cetyl ether, PEG-20 stearyl ether, and SLS on in-vitro skin",
-    "checkedAt": "2026-12-24"
-   },
-   {
-    "status": "pending_review",
-    "kind": "caution",
-    "text": "A 2005 safety review of PEG ingredients, steareths among them, says they must not be applied to damaged skin.",
-    "evidenceType": "safety_assessment",
-    "conditions": "Group review of PEGs and PEG derivatives used in cosmetics in Europe; steareths named as a group, steareth-20 not singled out; reports little or no skin irritation overall",
-    "source": {
-     "title": "Safety assessment on polyethylene glycols (PEGs) and their derivatives as used in cosmetic products.",
-     "publisher": "Toxicology",
-     "year": 2005,
-     "url": "https://pubmed.ncbi.nlm.nih.gov/16011869/",
-     "pmid": "16011869"
-    },
-    "passage": "As all PEGs and PEG derivatives, they must not be applied to damaged skin",
     "checkedAt": "2026-12-24"
    }
   ]
@@ -2667,7 +2635,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel reported that sorbitan fatty acid esters, a group that includes sorbitan stearate, were generally minimal to mild skin irritants in tests on people.",
     "evidenceType": "safety_assessment",
-    "conditions": "Group finding from clinical tests; reported as nonsensitizing, except that sorbitan sesquioleate caused allergic reactions in fewer than 1% of patients with suspected contact dermatitis",
+    "conditions": "Group finding from clinical tests; reported as nonsensitizing, except that sorbitan sesquioleate caused allergic reactions in fewer than 1% of patients with suspected contact dermatitis. The panel has a newer report (2019, PMID 31522651): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of sorbitan caprylate, sorbitan cocoate, sorbitan diisostearate, sorbitan dioleate, sorbitan distearate, sorbitan isostearate, sorbitan olivate, sorbitan sesquiisostearate, sorbitan sesquistearate, and sorbitan triisostearate.",
      "publisher": "International journal of toxicology",

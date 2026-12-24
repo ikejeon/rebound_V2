@@ -10,6 +10,9 @@
 2. **Research.** One agent read papers in PubMed and official pages, and wrote one sentence for each finding.
 3. **Check.** Another agent opened every source and judged the sentence against it: the same ingredient in the same form, the same direction and strength, the right kind of study and the right numbers. Claims that failed were dropped, not repaired.
 4. **Comparison.** `scripts/check_ingredient_evidence.py --online` opened every source again and dropped claims whose quoted passage isn't in it word for word, whose title differs, or that were retracted.
+5. **Still in force.** Quotes of the EU Cosmetics Regulation come from its text of 18 May 2026, and US rules from the federal regulations of 1 December 2026. One agent looked for newer reports behind the 100 cautions that rest on a safety panel, and another checked what it found. Three were dropped because the advice has since been withdrawn, and `conditions` names the newer report where there is one.
+
+Result on 2026-12-24: 1,075 claims written, 997 kept. 133 ingredients have a `gap`.
 
 ## One claim
 
@@ -28,6 +31,7 @@
 ## What a reviewer should keep in mind
 
 - Most claims rest on the abstract alone. Read the full paper before approving one.
+- Laws and panel reports change. Check that a rule or a panel's advice still applies on the day you approve it.
 - One claim cites one source. It doesn't weigh all the research, and other studies may disagree.
 - A result at the tested concentration says little about a product, whose label doesn't state amounts.
 - CIR, which wrote many of the safety assessments, is funded by the US cosmetics industry's trade association.

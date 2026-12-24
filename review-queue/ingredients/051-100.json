@@ -254,7 +254,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel noted that 1% to 2% BHT gave positive skin test reactions in a small number of patients.",
     "evidenceType": "safety_assessment",
-    "conditions": "Cosmetic Ingredient Review report, 2002; provocative skin tests in patients. The panel found no significant irritation or sensitization in the available studies overall.",
+    "conditions": "Cosmetic Ingredient Review report, 2002; provocative skin tests in patients. The panel found no significant irritation or sensitization in the available studies overall. The panel has a newer report (2023, PMID 37751543): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of BHT(1).",
      "publisher": "International journal of toxicology",
@@ -2302,22 +2302,6 @@
    {
     "status": "pending_review",
     "kind": "caution",
-    "text": "An industry-funded expert panel says benzoic acid can cause immediate non-allergic skin reactions with wheals, redness and itching, and asks makers of infant and child products to consider this.",
-    "evidenceType": "safety_assessment",
-    "conditions": "CIR 2001 report on benzyl alcohol, benzoic acid and sodium benzoate; one study saw a reaction at 2% benzoic acid; the panel set a limit of 5%",
-    "source": {
-     "title": "Final report on the safety assessment of Benzyl Alcohol, Benzoic Acid, and Sodium Benzoate.",
-     "publisher": "International journal of toxicology",
-     "year": 2001,
-     "url": "https://pubmed.ncbi.nlm.nih.gov/11766131/",
-     "pmid": "11766131"
-    },
-    "passage": "these ingredients can produce nonimmunologic contact urticaria and nonimmunologic immediate contact reactions, characterized by the appearance of wheals, erythema, and pruritus",
-    "checkedAt": "2026-12-24"
-   },
-   {
-    "status": "pending_review",
-    "kind": "caution",
     "text": "In a study of 12 people, skin reactions to benzoic acid were stronger on arms washed twice daily with diluted dishwashing liquid than on unwashed arms.",
     "evidenceType": "human_study",
     "conditions": "Dilution series of benzoic acid tested on both upper arms on days 0, 3 and 6; one arm washed twice a day for 6 days; difference seen on days 3 and 6",
@@ -2495,7 +2479,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel says castor oil is not a significant skin irritant or sensitizer in human tests, but people with work-related skin disease may react to it.",
     "evidenceType": "safety_assessment",
-    "conditions": "CIR report published in 2007; the reactions concern castor oil or its main fatty acid, ricinoleic acid, in patients with occupational dermatoses",
+    "conditions": "CIR report published in 2007; the reactions concern castor oil or its main fatty acid, ricinoleic acid, in patients with occupational dermatoses. The panel has a newer report (2025, PMID 40932363): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of Ricinus Communis (Castor) Seed Oil, Hydrogenated Castor Oil, Glyceryl Ricinoleate, Glyceryl Ricinoleate SE, Ricinoleic Acid, Potassium Ricinoleate, Sodium Ricinoleate, Zinc Ricinoleate, Cetyl Ricinoleate, Ethyl Ricinoleate, Glycol Ricinoleate, Isopropyl Ricinoleate, Methyl Ricinoleate, and Octyldodecyl Ricinoleate.",
      "publisher": "International journal of toxicology",
@@ -3070,7 +3054,7 @@
     "kind": "caution",
     "text": "A 2.5% cocamidopropyl hydroxysultaine solution did not irritate people after one application but did after repeated ones, according to a safety report cited in a soap study.",
     "evidenceType": "safety_assessment",
-    "conditions": "Secondhand: a 2022 lab study summarizing a 2017 safety assessment of alkyl sultaines. Single application lasted 24 hours; number of people not stated.",
+    "conditions": "Secondhand: a 2022 lab study summarizing a 2017 safety assessment of alkyl sultaines. Single application lasted 24 hours; number of people not stated. The panel has a newer report (2024, PMID 38127844): read it before approving.",
     "source": {
      "title": "Effect of New Surfactants on Biological Properties of Liquid Soaps.",
      "publisher": "Molecules (Basel, Switzerland)",

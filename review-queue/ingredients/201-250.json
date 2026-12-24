@@ -25,7 +25,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel noted that PEG-7 glyceryl cocoate can increase how much of other chemicals gets through the skin.",
     "evidenceType": "safety_assessment",
-    "conditions": "1999 safety report; panel advised care in products where penetration of other ingredients is a concern. Dose not stated in the abstract.",
+    "conditions": "1999 safety report; panel advised care in products where penetration of other ingredients is a concern. Dose not stated in the abstract. The panel has a newer report (2020, PMID 32975154): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of PEG-7, -30, -40, -78, and -80 Glyceryl Cocoate",
      "publisher": "Cosmetic Ingredient Review, abstract at the US Environmental Protection Agency",
@@ -241,7 +241,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel reported that glyceryl monoesters, a group including glyceryl caprylate, generally do not irritate skin at cosmetic concentrations but may cause minor irritation undiluted.",
     "evidenceType": "safety_assessment",
-    "conditions": "2004 amended report on 43 glyceryl monoesters; finding is for the group. Irritation noted especially on abraded skin.",
+    "conditions": "2004 amended report on 43 glyceryl monoesters; finding is for the group. Irritation noted especially on abraded skin. The panel has a newer report (2020, PMID 33203266): read it before approving.",
     "source": {
      "title": "Final report of the amended safety assessment of Glyceryl Laurate, Glyceryl Laurate SE, Glyceryl Laurate/Oleate, Glyceryl Adipate, Glyceryl Alginate, Glyceryl Arachidate, Glyceryl Arachidonate, Glyceryl Behenate, Glyceryl Caprate, Glyceryl Caprylate, Glyceryl Caprylate/Caprate, Glyceryl Citrate/Lactate/Linoleate/Oleate, Glyceryl Cocoate, Glyceryl Collagenate, Glyceryl Erucate, Glyceryl Hydrogenated Rosinate, Glyceryl Hydrogenated Soyate, Glyceryl Hydroxystearate, Glyceryl Isopalmitate, Glyceryl Isostearate, Glyceryl Isostearate/Myristate, Glyceryl Isostearates, Glyceryl Lanolate, Glyceryl Linoleate, Glyceryl Linolenate, Glyceryl Montanate, Glyceryl Myristate, Glyceryl Isotridecanoate/Stearate/Adipate, Glyceryl Oleate SE, Glyceryl Oleate/Elaidate, Glyceryl Palmitate, Glyceryl Palmitate/Stearate, Glyceryl Palmitoleate, Glyceryl Pentadecanoate, Glyceryl Polyacrylate, Glyceryl Rosinate, Glyceryl Sesquioleate, Glyceryl/Sorbitol Oleate/Hydroxystearate, Glyceryl Stearate/Acetate, Glyceryl Stearate/Maleate, Glyceryl Tallowate, Glyceryl Thiopropionate, and Glyceryl Undecylenate.",
      "publisher": "International journal of toxicology",
@@ -1242,7 +1242,7 @@
     "kind": "caution",
     "text": "An industry-funded expert panel found that sorbitan fatty acid esters, a group including sorbitan olivate, were generally minimal to mild skin irritants in human tests.",
     "evidenceType": "safety_assessment",
-    "conditions": "CIR review of a group of sorbitan esters, also reported as nonsensitizing in clinical tests; abstract does not give separate results for sorbitan olivate",
+    "conditions": "CIR review of a group of sorbitan esters, also reported as nonsensitizing in clinical tests; abstract does not give separate results for sorbitan olivate. The panel has a newer report (2019, PMID 31522651): read it before approving.",
     "source": {
      "title": "Final report on the safety assessment of sorbitan caprylate, sorbitan cocoate, sorbitan diisostearate, sorbitan dioleate, sorbitan distearate, sorbitan isostearate, sorbitan olivate, sorbitan sesquiisostearate, sorbitan sesquistearate, and sorbitan triisostearate.",
      "publisher": "International journal of toxicology",
