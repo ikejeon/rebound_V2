@@ -226,7 +226,7 @@ class KnowledgeService {
     Normalizer dictionary = store.dictionary(formula.normalizationVersion());
     List<Entry> entries = entries(formula, dictionary);
     Gathered gathered = gather(entries, request);
-    List<Source> sources = gathered.sources();
+    List<Source> sources = fitting(formula, entries, gathered.sources());
     Facts facts =
         sources.isEmpty()
             ? new Facts(List.of(), List.of())
@@ -266,28 +266,24 @@ class KnowledgeService {
     for (Entry entry : entries) names.addAll(entry.names());
 
     Deadline deadline = request.deadline().within(SEARCH_LIMIT);
-    Map<String, Source> sources = new LinkedHashMap<>();
-    int covered = 0;
-    boolean failed = false;
-    List<Future<List<Source>>> searches = new ArrayList<>();
+    List<Future<List<Source>>> results = new ArrayList<>();
+    int searches = 0;
     for (String name : names) {
       String key = Hashes.of(Normalizer.key(name) + "|" + researchVersion);
       Optional<List<Source>> cached = cachedSources(key);
-      if (cached.isPresent()) {
-        cached.get().forEach(s -> sources.putIfAbsent(s.id(), s));
-        if (!cached.get().isEmpty()) covered++;
-      } else if (searches.size() < MAX_SEARCHES) {
-        searches.add(
+      if (cached.isPresent()) results.add(CompletableFuture.completedFuture(cached.get()));
+      else if (searches++ < MAX_SEARCHES)
+        results.add(
             CompletableFuture.supplyAsync(
                 () -> searchIngredient(name, key, request, deadline),
                 Thread::startVirtualThread));
-      }
     }
-    for (Future<List<Source>> search : searches) {
+    List<List<Source>> found = new ArrayList<>();
+    boolean failed = false;
+    for (Future<List<Source>> result : results) {
       try {
-        List<Source> found = search.get(deadline.remaining().toNanos(), TimeUnit.NANOSECONDS);
-        found.forEach(s -> sources.putIfAbsent(s.id(), s));
-        if (!found.isEmpty()) covered++;
+        List<Source> pages = result.get(deadline.remaining().toNanos(), TimeUnit.NANOSECONDS);
+        if (!pages.isEmpty()) found.add(pages);
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
         throw new AiGateway.Unavailable();
@@ -296,7 +292,39 @@ class KnowledgeService {
         failed = true;
       }
     }
-    return new Gathered(List.copyOf(sources.values()), covered == names.size(), failed);
+    return new Gathered(inOrder(found), found.size() == names.size(), failed);
+  }
+
+  /** The first page about every ingredient, then the second ones. */
+  private static List<Source> inOrder(List<List<Source>> found) {
+    Map<String, Source> sources = new LinkedHashMap<>();
+    for (int page = 0; page < AiGateway.MAX_SEARCH_RESULTS; page++)
+      for (List<Source> pages : found)
+        if (page < pages.size()) sources.putIfAbsent(pages.get(page).id(), pages.get(page));
+    return List.copyOf(sources.values());
+  }
+
+  /** As many of the first sources as one prompt can hold, so that a long label is not refused. */
+  private List<Source> fitting(
+      FormulaSnapshot formula, List<Entry> entries, List<Source> sources) {
+    int fit = 0;
+    int tooMany = sources.size() + 1;
+    while (tooMany - fit > 1) {
+      int middle = (fit + tooMany) / 2;
+      if (generator.fits(RESEARCH_PROMPT, material(formula, entries, sources.subList(0, middle))))
+        fit = middle;
+      else tooMany = middle;
+    }
+    return sources.subList(0, fit);
+  }
+
+  private static Map<String, Object> material(
+      FormulaSnapshot formula, List<Entry> entries, List<Source> sources) {
+    return Map.of(
+        "labelTokens", entries.stream().map(Entry::token).toList(),
+        "category", formula.category(),
+        "useType", formula.useType(),
+        "sources", sources);
   }
 
   private Optional<List<Source>> cachedSources(String key) {
@@ -364,17 +392,11 @@ class KnowledgeService {
       Normalizer dictionary,
       AiRequest request) {
     List<IngredientToken> tokens = entries.stream().map(Entry::token).toList();
-    Map<String, Object> material =
-        Map.of(
-            "labelTokens", tokens,
-            "category", formula.category(),
-            "useType", formula.useType(),
-            "sources", sources);
     Facts facts =
         generator
             .generate(
                 RESEARCH_PROMPT,
-                material,
+                material(formula, entries, sources),
                 request,
                 response -> {
                   var output = new AiOutput(response, tokens, sources, dictionary);

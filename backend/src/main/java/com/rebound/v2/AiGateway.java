@@ -23,7 +23,7 @@ public class AiGateway {
   private static final int MAX_PROMPT_BYTES = 100_000;
   private static final int MAX_CONTENT_LENGTH = 80_000;
   private static final int MAX_RESPONSE_LENGTH = 500_000;
-  private static final int MAX_SEARCH_RESULTS = 2;
+  static final int MAX_SEARCH_RESULTS = 2;
   private static final Duration SEARCH_TIMEOUT = Duration.ofSeconds(8);
   private static final Duration COMPLETION_TIMEOUT = Duration.ofSeconds(22);
   // Peak prices. One USD per million tokens is one micro-USD per token.
@@ -96,20 +96,32 @@ public class AiGateway {
     }
   }
 
+  /** Whether {@link #complete} accepts a prompt of this length. */
+  boolean fits(String system, String user) {
+    return bytes(prompt(system, user)) <= MAX_PROMPT_BYTES;
+  }
+
+  private static String prompt(String system, String user) {
+    return Json.MAPPER.writeValueAsString(
+        Map.of(
+            "model", MODEL,
+            "thinking", Map.of("type", "disabled"),
+            "response_format", Map.of("type", "json_object"),
+            "max_tokens", MAX_OUTPUT_TOKENS,
+            "messages",
+                List.of(
+                    Map.of("role", "system", "content", system),
+                    Map.of("role", "user", "content", user))));
+  }
+
+  private static int bytes(String text) {
+    return text.getBytes(StandardCharsets.UTF_8).length;
+  }
+
   Completion complete(String system, String user, AiRequest request) {
     if (!enabled) throw new Unavailable();
-    String body =
-        Json.MAPPER.writeValueAsString(
-            Map.of(
-                "model", MODEL,
-                "thinking", Map.of("type", "disabled"),
-                "response_format", Map.of("type", "json_object"),
-                "max_tokens", MAX_OUTPUT_TOKENS,
-                "messages",
-                    List.of(
-                        Map.of("role", "system", "content", system),
-                        Map.of("role", "user", "content", user))));
-    int bytes = body.getBytes(StandardCharsets.UTF_8).length;
+    String body = prompt(system, user);
+    int bytes = bytes(body);
     if (bytes > MAX_PROMPT_BYTES) throw new Unavailable();
     // One UTF-8 byte per input token is a deliberately conservative upper bound.
     long maximum = cost(bytes, MAX_OUTPUT_TOKENS);

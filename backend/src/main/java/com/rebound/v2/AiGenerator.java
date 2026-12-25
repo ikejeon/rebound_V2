@@ -20,6 +20,10 @@ class AiGenerator {
 
   record Generated<T>(T value, String model) {}
 
+  boolean fits(String system, Object material) {
+    return gateway.fits(system, Json.MAPPER.writeValueAsString(material));
+  }
+
   <T> Generated<T> generate(
       String system, Object material, AiRequest request, Function<Map<?, ?>, T> validator) {
     String user = Json.MAPPER.writeValueAsString(material);

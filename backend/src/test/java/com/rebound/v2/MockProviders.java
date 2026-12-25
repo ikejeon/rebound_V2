@@ -11,8 +11,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Stands in for the search and AI services. Each search finds one page about the ingredient, and the
- * AI repeats what the page says about every ingredient it was asked about.
+ * Stands in for the search and AI services. A search finds pages about its ingredient, and the AI
+ * repeats what they say about every ingredient it was asked about.
  */
 final class MockProviders {
   private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -33,6 +33,7 @@ final class MockProviders {
   volatile long searchMillis;
   volatile long chatMillis;
   volatile int excerptLength;
+  volatile int pages;
 
   private final HttpServer server;
 
@@ -56,6 +57,7 @@ final class MockProviders {
     searchMillis = 0;
     chatMillis = 0;
     excerptLength = 100;
+    pages = 1;
   }
 
   String url(String path) {
@@ -83,18 +85,14 @@ final class MockProviders {
     }
     String text = name + " is an emollient. ";
     String content = text.repeat(excerptLength / text.length() + 1).substring(0, excerptLength);
-    reply(
-        exchange,
-        200,
-        Map.of(
-            "results",
-            withoutPages.contains(name)
-                ? List.of()
-                : List.of(
-                    Map.of(
-                        "url", "https://www.cir-safety.org/" + Hashes.of(name),
-                        "title", name,
-                        "content", content))));
+    List<Map<String, String>> results = new ArrayList<>();
+    for (int page = 1; page <= pages && !withoutPages.contains(name); page++)
+      results.add(
+          Map.of(
+              "url", "https://www.cir-safety.org/" + Hashes.of(name) + "/" + page,
+              "title", name,
+              "content", content));
+    reply(exchange, 200, Map.of("results", results));
   }
 
   private void chat(HttpExchange exchange) throws IOException {

@@ -154,6 +154,35 @@ class ResearchIntegrationTest {
   }
 
   @Test
+  void aLongLabelIsExplainedWhenEverySourceIsCached() {
+    providers.excerptLength = 3000; // Pages are cut to 1,200 characters.
+    providers.pages = 2;
+    List<String> names = names(40);
+    for (int from = 0; from < names.size(); from += 8) {
+      explain(String.join(", ", names.subList(from, from + 8)));
+    }
+    assertEquals(40, providers.searched.size());
+    providers.research.clear();
+    tester = beta.issue(); // Five requests a minute.
+
+    JsonNode explanation = explain(String.join(", ", names));
+
+    assertEquals("partial", explanation.path("status").asString(), explanation.toString());
+    assertEquals(12, explained(explanation).size());
+    assertEquals(names.subList(12, 40), texts(explanation.path("uncovered")));
+    assertEquals(40, providers.searched.size());
+    assertEquals(1, providers.research.size());
+    assertTrue(providers.research.getFirst().getBytes(StandardCharsets.UTF_8).length <= 100_000);
+    // Every ingredient has a page before any has two.
+    List<String> pages =
+        StreamSupport.stream(explanation.path("sources").spliterator(), false)
+            .map(source -> source.path("title").asString())
+            .toList();
+    assertEquals(names, pages.subList(0, 40));
+    assertTrue(pages.size() > 40 && pages.size() < 80, pages.size() + " pages");
+  }
+
+  @Test
   void testersWhoAskAtTheSameMomentBothGetAnExplanation() {
     providers.searchMillis = 1600;
     var first = send(String.join(", ", names(10)), Map.of());
