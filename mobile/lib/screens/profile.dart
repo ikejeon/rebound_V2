@@ -8,28 +8,92 @@ import '../models.dart';
 import '../widgets.dart';
 
 /// Edits the skin profile. Every change is stored as it is made.
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   /// Whether this is a tab of the home screen instead of a page of its own.
   final bool embedded;
   const ProfileScreen({super.key, this.embedded = false});
+  @override
+  State<ProfileScreen> createState() => ProfileScreenState();
+}
+
+class ProfileScreenState extends State<ProfileScreen> {
+  /// The name of an ingredient to avoid that is being typed.
+  final typed = TextEditingController();
+
+  @override
+  void dispose() {
+    typed.dispose();
+    super.dispose();
+  }
 
   static bool _isReactive(Json observation) =>
       observation['kind'] == 'reactivity' && observation['value'] == 'frequent';
 
   /// Applies [change] to the current profile, which can be newer than the one
-  /// that is on the screen.
-  Future<void> _update(
+  /// that is on the screen. Returns whether it is stored.
+  Future<bool> _update(
     BuildContext context,
     SkinProfile Function(SkinProfile profile) change,
   ) async {
     final state = context.read<AppState>();
     try {
       await state.updateProfile(change(state.profile));
+      return true;
     } catch (_) {
       if (context.mounted) {
         showMessage(context, 'That change couldn\'t be saved. Try again.');
       }
+      return false;
     }
+  }
+
+  /// Adds [names] to the avoided ingredients, and returns whether that worked.
+  Future<bool> _avoid(List<String> names) async {
+    final updated = context.read<AppState>().profile.avoiding(names);
+    if (updated == null) {
+      showMessage(
+        context,
+        'You can list up to ${SkinProfile.maxAvoided} ingredients, each up to ${SkinProfile.maxNameLength} characters long.',
+      );
+      return false;
+    }
+    return _update(context, (_) => updated);
+  }
+
+  /// Adds a name that was typed but not added, and says so. Returns whether the
+  /// user can leave; a name that is refused stays to be corrected.
+  Future<bool> finish() async {
+    final names = splitNames(typed.text);
+    if (names.isEmpty) return true;
+    final state = context.read<AppState>();
+    final before = {...state.profile.avoidIngredients};
+    if (!await _avoid(names) || !mounted) return false;
+    setState(typed.clear);
+    final added = {...state.profile.avoidIngredients}.difference(before);
+    if (added.isNotEmpty) {
+      showMessage(
+        context,
+        '${added.join(', ')} ${added.length == 1 ? 'was' : 'were'} added to the ingredients you avoid.',
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => state.updateProfile(
+            state.profile.copyWith(
+              avoidIngredients: [
+                for (final name in state.profile.avoidIngredients)
+                  if (!added.contains(name)) name,
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return true;
+  }
+
+  Future<void> _leave() async {
+    if (!await finish() || !mounted) return;
+    // A second tap can have closed this page while the name was stored.
+    if (ModalRoute.of(context)!.isCurrent) Navigator.pop(context);
   }
 
   Future<void> _clear(BuildContext context) async {
@@ -38,7 +102,7 @@ class ProfileScreen extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('Delete everything?'),
         content: const Text(
-          'This deletes your skin profile and all saved products from this phone. It can\'t be undone.',
+          'This deletes your skin profile, all saved products and unfinished lists from this phone. It can\'t be undone.',
         ),
         actions: [
           TextButton(
@@ -55,6 +119,8 @@ class ProfileScreen extends StatelessWidget {
     if (yes != true || !context.mounted) return;
     try {
       await context.read<AppState>().clear();
+      // Leaving the page would store it again.
+      if (mounted) setState(typed.clear);
       if (context.mounted) showMessage(context, 'Everything was deleted.');
     } catch (_) {
       if (context.mounted) {
@@ -80,18 +146,8 @@ class ProfileScreen extends StatelessWidget {
         ),
         AvoidedIngredients(
           names: profile.avoidIngredients,
-          onAdd: (names) async {
-            final updated = context.read<AppState>().profile.avoiding(names);
-            if (updated == null) {
-              showMessage(
-                context,
-                'You can list up to ${SkinProfile.maxAvoided} ingredients, each up to ${SkinProfile.maxNameLength} characters long.',
-              );
-              return false;
-            }
-            await _update(context, (_) => updated);
-            return true;
-          },
+          input: typed,
+          onAdd: _avoid,
           onRemove: (name) => _update(
             context,
             (profile) => profile.copyWith(
@@ -162,7 +218,7 @@ class ProfileScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 32),
-        if (embedded)
+        if (widget.embedded)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
@@ -172,17 +228,24 @@ class ProfileScreen extends StatelessWidget {
             ),
           )
         else
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Done'),
-          ),
+          FilledButton(onPressed: _leave, child: const Text('Done')),
       ],
     );
-    return embedded
+    return widget.embedded
         ? body
-        : Scaffold(
-            appBar: AppBar(),
-            body: SafeArea(child: body),
+        : ValueListenableBuilder(
+            valueListenable: typed,
+            builder: (context, value, page) => PopScope(
+              canPop: value.text.trim().isEmpty,
+              onPopInvokedWithResult: (popped, _) {
+                if (!popped) _leave();
+              },
+              child: page!,
+            ),
+            child: Scaffold(
+              appBar: AppBar(),
+              body: SafeArea(child: body),
+            ),
           );
   }
 }
@@ -190,6 +253,7 @@ class ProfileScreen extends StatelessWidget {
 /// The avoided ingredients as chips, and a field that suggests names to add.
 class AvoidedIngredients extends StatefulWidget {
   final List<String> names;
+  final TextEditingController input;
 
   /// Whether the names were accepted.
   final Future<bool> Function(List<String> names) onAdd;
@@ -197,6 +261,7 @@ class AvoidedIngredients extends StatefulWidget {
   const AvoidedIngredients({
     super.key,
     required this.names,
+    required this.input,
     required this.onAdd,
     required this.onRemove,
   });
@@ -215,7 +280,7 @@ class _AvoidedIngredientsState extends State<AvoidedIngredients> {
     'Retinoids',
     'Formaldehyde releasers',
   ];
-  final input = TextEditingController();
+  TextEditingController get input => widget.input;
   final focus = FocusNode();
   Timer? waiting;
   List<String> suggestions = const [];
@@ -223,7 +288,6 @@ class _AvoidedIngredientsState extends State<AvoidedIngredients> {
   @override
   void dispose() {
     waiting?.cancel();
-    input.dispose();
     focus.dispose();
     super.dispose();
   }

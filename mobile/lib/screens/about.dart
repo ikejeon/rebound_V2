@@ -3,7 +3,13 @@ import '../widgets.dart';
 
 /// What Rebound does, what it does with personal data, and its sources.
 class AboutScreen extends StatelessWidget {
-  const AboutScreen({super.key});
+  /// Where a problem can be reported, as a https: or mailto: address; set for
+  /// release builds.
+  final String support;
+  const AboutScreen({
+    super.key,
+    this.support = const String.fromEnvironment('SUPPORT_URL'),
+  });
 
   /// Where the owner has published docs/PRIVACY.md; set for release builds.
   static const _policy = String.fromEnvironment('PRIVACY_URL');
@@ -45,7 +51,7 @@ class AboutScreen extends StatelessWidget {
             children: [
               _Point(
                 Icons.phone_iphone,
-                'Your skin profile and saved products are kept on this phone, and in your own backup if you make one. Delete them at any time under “Your skin”.',
+                'Your skin profile, saved products and unfinished lists are kept on this phone, and in your own backup if you make one. Delete them at any time under “Your skin”.',
               ),
               _Point(
                 Icons.photo_camera_outlined,
@@ -71,6 +77,14 @@ class AboutScreen extends StatelessWidget {
               child: TextButton(
                 onPressed: () => openPage(context, _policy),
                 child: const Text('Read the full privacy policy'),
+              ),
+            ),
+          if (support.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => openPage(context, support, email: true),
+                child: const Text('Report a problem'),
               ),
             ),
           const Heading('Where names come from'),

@@ -135,6 +135,9 @@ enum Verdict {
   /// Nothing was found, but some names could not be checked.
   partial,
 
+  /// The user's list has changed, and not all of it was checked.
+  changed,
+
   /// Every name was checked and none is avoided.
   clear,
 
@@ -147,11 +150,15 @@ class AssessmentResult {
   const AssessmentResult(this.data);
   String get id =>
       data['snapshotId'] as String? ??
-      ((data['explanation'] as Map?)?['explanationId'] as String?) ??
+      (isExplained ? explanation!['explanationId'] as String? : null) ??
       data['id'] as String;
   String get coreId => data['id'] as String;
   Json? get explanation =>
       data['explanation'] is Map ? Json.from(data['explanation'] as Map) : null;
+
+  /// Whether [explanation] is about this check, and not kept from one before.
+  bool get isExplained =>
+      explanation != null && explanation!['fromEarlierCheck'] != true;
   Json get formula => Json.from(data['formula'] as Map);
   String get name => formula['name'] as String;
   String get brand => formula['brand'] as String? ?? '';
@@ -162,61 +169,153 @@ class AssessmentResult {
   List<Json> get ingredients => List<Json>.from(formula['ingredients'] ?? []);
   List<String> get unresolved => List<String>.from(formula['unresolved'] ?? []);
 
-  List<String> _details(String kind) => [
-    for (final finding in findings)
-      if (finding['kind'] == kind) finding['detail'] as String,
+  bool get hasConflict =>
+      findings.any((finding) => finding['kind'] == 'avoidance_conflict');
+
+  /// The avoided names this was checked for, as the user typed them.
+  List<String>? get checkedFor => data['checkedFor'] is List
+      ? List<String>.from(data['checkedFor'] as List)
+      : null;
+
+  String get scoreLabel => formatScore(score);
+
+  /// Source details fetched so far, kept with a saved snapshot for offline use.
+  Json get evidenceDetails =>
+      Json.from(data['evidenceDetails'] as Map? ?? const {});
+}
+
+/// What a result says for the ingredients that the user avoids today.
+///
+/// An answer holds only for the list it was made with. Once that has changed,
+/// nothing is called clear until the product is checked again. Meanwhile the
+/// new names are compared with the label here, which needs no connection.
+class Reading {
+  final AssessmentResult result;
+  final List<String> avoided;
+  Reading(this.result, SkinProfile profile)
+    : avoided = profile.avoidIngredients;
+
+  late final Set<String> _now = {for (final name in avoided) _words(name)};
+
+  /// Results of earlier versions have the names only as the API writes them.
+  late final Set<String> _before = {
+    for (final name
+        in result.checkedFor ??
+            List<String>.from(
+              (result.data['profile'] as Map?)?['avoidIngredients'] ?? [],
+            ))
+      _words(name),
+  };
+
+  /// Whether the list differs from the one this was checked for.
+  late final bool changed =
+      _now.length != _before.length || !_now.containsAll(_before);
+
+  /// What to say about that; null if there is nothing to check for now.
+  String? get change => !changed || avoided.isEmpty
+      ? null
+      : 'Your list ${result.checkedFor == null ? 'may have' : 'has'} changed';
+
+  /// Whether [text], about an ingredient on the earlier list, still applies.
+  bool _applies(String text) =>
+      _now.containsAll(_before) || avoided.any((name) => _mentions(text, name));
+
+  late final List<Json> _findings = [
+    for (final finding in result.findings)
+      if (_applies(finding['detail'] as String)) finding,
+    for (final name in avoided)
+      if (!_before.contains(_words(name))) ?_compare(name),
   ];
-  bool get hasConflict => _details('avoidance_conflict').isNotEmpty;
+
+  /// What the label shows about an avoided [name] that was not checked.
+  Json? _compare(String name) {
+    final related = <String>[];
+    for (final ingredient in result.ingredients) {
+      final raw = ingredient['raw'] as String;
+      final names = [raw, ?ingredient['name'] as String?];
+      if (names.any((other) => _words(other) == _words(name))) {
+        return {
+          'kind': 'avoidance_conflict',
+          'detail': _words(raw) == _words(name)
+              ? '“$raw” is on this label, and you asked to avoid it.'
+              : '“$raw” is on this label. It is another way to write “$name”, which you asked to avoid.',
+          'ingredientId': ingredient['ingredientId'],
+        };
+      }
+      if (names.any((other) => _mentions(other, name))) related.add('“$raw”');
+    }
+    return related.isEmpty
+        ? null
+        : {
+            'kind': 'possible_avoidance',
+            'detail':
+                'You avoid “$name”. This label lists ${related.join(', ')}, which may be related or may be a different ingredient.',
+          };
+  }
+
+  Set<String> _details(String kind) => {
+    for (final finding in _findings)
+      if (finding['kind'] == kind) finding['detail'] as String,
+  };
 
   /// Corrections that may reveal an avoided ingredient. Older snapshots also
   /// repeat conflicts here, which their findings already describe.
-  List<String> get _suspected => [
-    for (final text in explanation?['conflicts'] as List? ?? [])
-      if (!(text as String).endsWith('matches an ingredient you avoid.')) text,
+  List<String> get suspected => [
+    for (final text in result.explanation?['conflicts'] as List? ?? [])
+      if (!(text as String).endsWith('matches an ingredient you avoid.') &&
+          _applies(text))
+        text,
   ];
 
   Verdict get verdict {
-    if (hasConflict) return Verdict.avoid;
-    if (_details('possible_avoidance').isNotEmpty || _suspected.isNotEmpty) {
+    if (_details('avoidance_conflict').isNotEmpty) return Verdict.avoid;
+    if (_details('possible_avoidance').isNotEmpty || suspected.isNotEmpty) {
       return Verdict.check;
     }
-    final avoided = (data['profile'] as Map?)?['avoidIngredients'] as List?;
-    if (avoided == null || avoided.isEmpty) return Verdict.noList;
-    return unresolved.isEmpty && _details('unresolved_preference').isEmpty
+    if (avoided.isEmpty) return Verdict.noList;
+    if (change != null) return Verdict.changed;
+    return result.unresolved.isEmpty &&
+            _details('unresolved_preference').isEmpty
         ? Verdict.clear
         : Verdict.partial;
   }
 
   String get headline => switch (verdict) {
-    Verdict.avoid => switch (ingredients.where(isAvoided).length) {
+    Verdict.avoid => switch (result.ingredients.where(isAvoided).length) {
       > 1 && final number => 'Has $number ingredients you avoid',
       _ => 'Has an ingredient you avoid',
     },
     Verdict.check => 'May have something you avoid',
     Verdict.partial => 'Nothing you avoid was found',
+    Verdict.changed => 'Check this again',
     Verdict.clear => 'Nothing you avoid is listed',
-    Verdict.noList => count(ingredients.length, 'ingredient'),
+    Verdict.noList => count(result.ingredients.length, 'ingredient'),
   };
 
   /// The reasons for the headline, and what could not be checked.
-  List<String> get reasons => [
-    ..._details('avoidance_conflict'),
-    ..._details('possible_avoidance'),
-    ..._suspected,
-    ..._details('unresolved_preference'),
-    if (unresolved.isEmpty)
-      'We recognized every name on this label.'
-    else
-      'We didn\'t recognize ${unresolved.length} of '
-          '${count(ingredients.length, 'name')} on this label, so check '
-          '${unresolved.length == 1 ? 'it' : 'those'} yourself.',
-    if (status == 'outside_scope')
-      'Rebound can\'t judge sun protection or medicines. Follow the '
-          'directions on the product.',
-  ];
+  List<String> get reasons {
+    final unresolved = result.unresolved;
+    return [
+      ..._details('avoidance_conflict'),
+      ..._details('possible_avoidance'),
+      ...suspected,
+      ..._details('unresolved_preference'),
+      if (change case final change?)
+        '$change, so this check may not cover everything you avoid now.'
+      else if (unresolved.isEmpty)
+        'We recognized every name on this label.',
+      if (unresolved.isNotEmpty)
+        'We didn\'t recognize ${unresolved.length} of '
+            '${count(result.ingredients.length, 'name')} on this label, so check '
+            '${unresolved.length == 1 ? 'it' : 'those'} yourself.',
+      if (result.status == 'outside_scope')
+        'Rebound can\'t judge sun protection or medicines. Follow the '
+            'directions on the product.',
+    ];
+  }
 
   /// Whether [ingredient] is one the findings say the user avoids.
-  bool isAvoided(Json ingredient) => findings.any(
+  bool isAvoided(Json ingredient) => _findings.any(
     (finding) =>
         finding['kind'] == 'avoidance_conflict' &&
         // A finding without an ingredient quotes the entries it is about.
@@ -227,10 +326,23 @@ class AssessmentResult {
                   .contains('“${ingredient['raw']}”')
             : finding['ingredientId'] == ingredient['ingredientId']),
   );
+}
 
-  String get scoreLabel => formatScore(score);
+final _betweenWords = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 
-  /// Source details fetched so far, kept with a saved snapshot for offline use.
-  Json get evidenceDetails =>
-      Json.from(data['evidenceDetails'] as Map? ?? const {});
+/// The words of a name, so that "Alcohol Denat." is also "alcohol denat".
+String _words(String name) =>
+    name.toLowerCase().replaceAll(_betweenWords, ' ').trim();
+
+/// Whether [text] has the words of [name], also as the plural that the API uses
+/// for a group, or a word that ends in the name of a group: "Parabens" covers
+/// "Methylparaben".
+bool _mentions(String text, String name) {
+  final words = ' ${_words(text)} ';
+  final wanted = _words(name);
+  return words.contains(' $wanted ') ||
+      words.contains(' ${wanted}s ') ||
+      wanted.length > 4 &&
+          wanted.endsWith('s') &&
+          words.contains('${wanted.substring(0, wanted.length - 1)} ');
 }

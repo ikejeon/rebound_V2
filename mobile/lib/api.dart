@@ -19,6 +19,9 @@ class ReboundApi {
   final String baseUrl;
   final http.Client client;
   String? betaToken;
+
+  /// Whether the service refuses the [betaToken], so that it needs another one.
+  final keyRefused = ValueNotifier(false);
   ReboundApi({String? baseUrl, http.Client? client, this.betaToken})
     : baseUrl = baseUrl ?? _configuredUrl(),
       client = client ?? http.Client();
@@ -47,9 +50,10 @@ class ReboundApi {
   Future<dynamic> _request(String path, {Json? body, bool ai = false}) async {
     try {
       final uri = Uri.parse('$baseUrl$path');
+      final token = betaToken;
       final headers = <String, String>{
         'Accept': 'application/json',
-        if (betaToken != null) 'Authorization': 'Bearer $betaToken',
+        if (token != null) 'Authorization': 'Bearer $token',
       };
       final response =
           await (body == null
@@ -60,9 +64,13 @@ class ReboundApi {
                       body: jsonEncode(body),
                     ))
               .timeout(Duration(seconds: ai ? 70 : 15));
-      if (response.statusCode == 401) {
+      final refused = response.statusCode == 401;
+      if (token == betaToken && (refused || response.statusCode < 400)) {
+        keyRefused.value = refused;
+      }
+      if (refused) {
         throw const ApiFailure(
-          'This invitation key isn\'t active. Check it, or ask for a new one.',
+          'Your invitation key isn\'t active. Enter another one on the first screen, or ask for a new one.',
           unauthorized: true,
         );
       }
@@ -118,11 +126,11 @@ class ReboundApi {
   Future<Json> identify(Json draft) async =>
       Json.from(await _request('/formulas/identify', body: draft, ai: true));
   Future<AssessmentResult> assess(Json draft, SkinProfile profile) async =>
-      AssessmentResult(
-        Json.from(
-          await _request('/assessments', body: _assessment(draft, profile)),
-        ),
-      );
+      AssessmentResult({
+        ...await _request('/assessments', body: _assessment(draft, profile))
+            as Map,
+        'checkedFor': profile.avoidIngredients,
+      });
   Future<Json> explain(Json draft, SkinProfile profile) async => Json.from(
     await _request(
       '/assessments/explanation',
