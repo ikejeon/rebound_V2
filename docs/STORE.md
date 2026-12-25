@@ -77,7 +77,7 @@ ML Kit is Google's text reader. Its rows repeat what its own privacy manifest de
 | User IDs (invitation key) | Yes | No | App functionality, security | No |
 | Diagnostics, device or other IDs (ML Kit) | Yes | No | Analytics | No |
 
-Data is encrypted in transit. Users can delete local data in the app. For the usage record of an invitation key, they can write to [support address]; `OPERATIONS.md` says how to delete it.
+Data is encrypted in transit. Users can delete their profile, saved products and unfinished lists in the app. For the usage record of an invitation key, they can write to [support address]; `OPERATIONS.md` says how to delete it.
 
 ## Other forms in Google Play
 

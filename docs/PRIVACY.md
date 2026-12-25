@@ -11,10 +11,11 @@ Rebound checks the ingredient list of a skincare product for ingredients you avo
 - **Your skin profile:** skin type, whether your skin often reacts, what you care about, and the ingredients you avoid. It is sent when you check a label or ask for an explanation, as described below.
 - **Saved products** and their results.
 - **Ingredient lists you haven't finished checking,** with the text read from their photos.
+- **Your invitation key,** in the phone's protected storage.
 
 **Photos never leave your phone.** The text is read there, and the app then deletes its copy of the photo. Pictures in your photo library are not changed.
 
-On an iPhone, your own backup can include all of this. On Android, it is left out of the system backup and of a transfer to a new phone. You can delete it in the app under "Your skin", and removing the app deletes it too.
+On an iPhone, your own backup can include all of this. On Android, it is left out of the system backup and of a transfer to a new phone. You can delete everything but the key in the app under "Your skin". Removing the app deletes everything, except that an iPhone can keep the key.
 
 ## What we receive
 
@@ -26,12 +27,12 @@ On an iPhone, your own backup can include all of this. On Android, it is left ou
 
 ## If you ask for an AI explanation
 
-This happens only when you turn on or press "Explain the ingredients", or press "Try again" after it failed. Checking a product again does not ask for a new explanation by itself.
+This happens only when you turn on "Explain the ingredients with AI" for a label, press "Explain the ingredients" on a result, or press "Try again" after it failed. Checking a product again does not ask for a new explanation by itself.
 
 - **Tavily,** a search service, receives the names of the ingredients and nothing about you. It may keep search queries and use them to improve its service.
 - **DeepSeek,** an AI service based in China, receives the ingredients, the kind of product, how it is used, and your skin profile, including the ingredients you avoid. It does not receive your name, the product's name or your invitation key. It handles them under its own terms, may store them in China, and [may use them to improve its models – confirm for our account].
 
-While "Explain the ingredients" is on, the app also offers to look up a name on your label that it doesn't know. If you press that, the same goes to both, except your skin profile.
+While "Explain the ingredients with AI" is on, the app also offers to look up a name on your label that it doesn't know. If you press that, the same goes to both, except your skin profile.
 
 Only names that we recognize as ingredients, or that look like a misspelling of one, are sent on. Any other text on the label, such as a brand or an address, stays with Rebound and is not stored.
 

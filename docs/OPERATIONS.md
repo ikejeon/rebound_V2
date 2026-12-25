@@ -18,7 +18,7 @@ For the private beta, set `REBOUND_ENVIRONMENT=production` and `BETA_AUTH_ENABLE
 
 Issue an invitation with `java -jar app.jar --rebound.command=issue-beta-token` in a trusted environment with database access. The command prints a token ID and one-time access key. Revoke with `--rebound.command=revoke-beta-token --token-id=<UUID>`. With Compose, run the same commands as `docker compose run --rm api --rebound.command=issue-beta-token`; the steps for Render are below. Only key hashes are stored. Clearing local profile/history does not revoke beta access.
 
-When a tester asks you to delete their records, run `--rebound.command=delete-beta-token --token=<key or token ID>`. It deletes the key and its usage, and the key stops working; revoking keeps both. The server itself deletes the minutes of use after a day and keeps the number of AI requests per day until the key is deleted, so delete all keys when the beta is over. Older backups still contain them, so note the IDs you deleted and delete them again after restoring one.
+When a tester asks you to delete their records, run `--rebound.command=delete-beta-token --token=<key or token ID>`. It deletes the key and its usage, and the key stops working; revoking keeps both. The server itself deletes the minutes of use after a day and keeps the number of AI requests per day until the key is deleted, so delete all keys when the beta is over. No command lists them, so note the ID of each key that you issue, without the tester's name: the privacy policy says that you can't tell whose key is whose. Older backups still contain deleted keys, so note what you passed to the command and delete it again after restoring one.
 
 Production quotas are 10 identity checks and 10 explanations per key per UTC day, plus five AI requests per minute. The monthly ledger reserves peak-price maximums before each provider call, counts uncertain failures conservatively, alerts at 80%, and blocks new paid calls at the cap. Basic assessments and saved results remain available. Review aggregate `rebound.ai.*` metrics and provider dashboards without request bodies or profiles. Set `AI_ENABLED=false` and restart the service to stop new AI work during an incident.
 
@@ -39,8 +39,8 @@ Render's paid PostgreSQL plan provides point-in-time recovery. Before each schem
 
 `render.yaml` defines a paid Java API and PostgreSQL 17 in Render Ohio, health checks, manual deploys, and runtime secret prompts. `docker build -f backend/Dockerfile .` builds the image locally. These steps follow Render's documentation of 2026-12-25 and have not been tried on a Render account:
 
-1. Link an owner-controlled Git repository to the Blueprint, and set Auto Sync to No on the Blueprint's Settings page. Otherwise each push that changes `render.yaml` is deployed at once. A sync also puts back every value that `render.yaml` lists, such as `AI_BUDGET_USD`, so change those in the file and not in the dashboard.
-2. Run CI first, export the database, then deploy the tested revision manually. AI is off.
+1. Run CI, then link an owner-controlled Git repository to the Blueprint. Render creates the database and deploys the service at once; AI is off. Then set Auto Sync to No on the Blueprint's Settings page. Otherwise each push that changes `render.yaml` is deployed at once. A sync also puts back every value that `render.yaml` lists, such as `AI_BUDGET_USD`, so change those in the file and not in the dashboard.
+2. For each later version, run CI, export the database, then deploy the tested revision manually.
 3. Issue a key for each tester in the service's Shell, or over SSH. The first line must print `ready`; if it doesn't, that shell lacks the service's settings, and the second line fails without changing anything.
 
    ```sh
