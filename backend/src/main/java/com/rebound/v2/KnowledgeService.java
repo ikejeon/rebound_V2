@@ -76,9 +76,9 @@ class KnowledgeService {
 
   /**
    * The entries that providers may see and the cache may keep: recognized ingredients under their
-   * known names, and unclear ones that differ from known names by at most a letter in five. Any
-   * other entry can be a brand, an address or something else from the package. Water is skipped: it
-   * says nothing about a product, and its sources describe other ingredients.
+   * known names, and unclear ones that are known names with a few letters wrong. Any other entry
+   * can be a brand, an address or something else from the package. Water is skipped: it says
+   * nothing about a product, and its sources describe other ingredients.
    */
   private static List<Entry> entries(FormulaSnapshot formula, Normalizer dictionary) {
     Map<Integer, String> corrections =
@@ -89,14 +89,16 @@ class KnowledgeService {
       IngredientToken token = formula.ingredients().get(i);
       String id = token.ingredientId();
       if (id == null) {
-        Map<String, String> known = new LinkedHashMap<>();
+        List<String> known = new ArrayList<>();
+        List<String> names = new ArrayList<>();
         for (String name : Normalizer.splitIngredients(corrections.getOrDefault(i, ""))) {
           Ingredient ingredient = dictionary.identify(name);
-          if (ingredient != null && !Normalizer.WATER.equals(ingredient.id()))
-            known.put(name, ingredient.canonicalName());
+          if (ingredient == null) continue;
+          known.add(name);
+          if (!Normalizer.WATER.equals(ingredient.id())) names.add(ingredient.canonicalName());
         }
-        if (NearNames.contains(String.join(" ", known.keySet()), token.raw()))
-          entries.add(new Entry(i, token, List.copyOf(known.values())));
+        if (!names.isEmpty() && NearNames.isMisspelled(token.raw(), String.join(" ", known)))
+          entries.add(new Entry(i, token, names));
       } else if (!Normalizer.WATER.equals(id))
         entries.add(
             new Entry(

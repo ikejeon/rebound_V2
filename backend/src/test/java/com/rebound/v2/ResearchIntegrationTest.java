@@ -295,6 +295,18 @@ class ResearchIntegrationTest {
   }
 
   @Test
+  void otherTextInALongEntryIsNotSent() {
+    String names = "Water Glycerin Niacinamide Panthenol Sodium Hyaluronate Butylene Glycol";
+    String more = " Phenoxyethanol Ethylhexylglycerin Xanthan Gum Disodium EDTA Tocopherol";
+    explain(names + more + " call Maria 512-555-0199");
+    explain("EO Herbal Blend [Glycerin, Niacinamide, Panthenol, Sodium Hyaluronate, Squalane]");
+    assertEquals(0, providers.searched.size() + providers.research.size());
+
+    explain("Water Allantin Adenosine"); // Water does not count as other text.
+    assertEquals(List.of("Adenosine", "Allantoin"), sorted(providers.searched));
+  }
+
+  @Test
   void theUpgradeRemovesLabelTextThatWasKept() {
     String text = "Mango Glow Face Cream from Marias Kitchen";
     migrate("5");
