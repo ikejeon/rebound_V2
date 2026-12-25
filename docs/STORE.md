@@ -9,7 +9,7 @@ Drafts for the owner to approve. Each statement matches what the app does today;
 | Name | Rebound: Ingredient Checker |
 | Subtitle (iOS, 30) | Know what's in your skincare |
 | Short description (Android, 80) | Photograph an ingredient list and see at once if it has anything you avoid. |
-| Keywords (iOS, 100) | skincare,ingredients,scanner,INCI,fragrance free,paraben free,sensitive skin,cosmetics,label,beauty |
+| Keywords (iOS, 100) | skincare,ingredients,scanner,fragrance free,paraben free,sensitive skin,cosmetics,label,beauty,avoid |
 | Category | Lifestyle (not Medical or Health & Fitness, which the app does not claim to be) |
 
 Description:

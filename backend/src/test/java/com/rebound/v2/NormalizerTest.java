@@ -147,6 +147,7 @@ class NormalizerTest {
           """
           FD&C Yellow No. 5            | yellow
           FD & C Yellow #5             | yellow
+          D & C Red # 7                | red
           Yellow 5 Lake                | yellow
           D&C Red No. 7 (CI 15850)     | red
           Red 7 Calcium Lake           | red

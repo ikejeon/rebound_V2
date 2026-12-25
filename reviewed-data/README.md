@@ -18,6 +18,12 @@ Entries marked `"addition": true` are names that US rules use and the EU glossar
 
 Measured on 3,376 US labels from Open Beauty Facts, the current pack and code recognize 88% of entries, the previous ones 85% and the first 7.5%. On 759 recently updated US products it recognizes 94%. Much of the rest is not an ingredient: addresses, directions and scanning errors. Rebuild the pack with `scripts/build_identity_pack.py`, which documents the download.
 
+The website (`rebound-landing`) checks labels in the browser with these names and a copy of the matching. After publishing a new pack, or changing how names or avoided ingredients are matched:
+
+1. Write its names file: `python3 scripts/build_web_names.py reviewed-data/<pack>.json ../rebound-landing/public/data/names.txt`.
+2. Record the shared results, as `WebCheckerParityTest` describes, and copy `web-checker-results.json` to `../rebound-landing/tests/recorded-results.json`.
+3. Run `npm test` there. It fails until the copy gives the same results.
+
 ## Source coverage
 
 Checked 2026-09-22:

@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * Groups that shoppers avoid by one name. Labels list only their members, whose standard names show
- * that they belong to the group.
+ * Groups that shoppers avoid by one name. Labels list only their members, by names that need not
+ * show that they belong to the group.
  */
 enum IngredientGroup {
   PARABENS("a paraben", "parabens", "parabens?", "paraben\\b", "paraben"),
@@ -32,7 +32,50 @@ enum IngredientGroup {
       "iron oxides",
       "iron oxides?",
       "\\biron oxides?\\b|\\bci ?77(?:489|491|492|499)\\b",
-      "iron oxide");
+      "iron oxide"),
+  /**
+   * Formaldehyde and the preservatives that release it, which labels name without saying so: those
+   * that the FDA lists, and others that occur in cosmetics.
+   */
+  FORMALDEHYDE(
+      "a source of formaldehyde",
+      "sources of formaldehyde",
+      "formaldehyde(?:[ -](?:releas(?:ers?|ing.*)|donors?))?|formalin",
+      "^formaldehyde$|\\b(?:formalin|paraformaldehyde|methylene glycol|d?mdm hydantoin"
+          + "|(?:di|imid)azolidinyl urea|quaternium[ -]?15|bronopol"
+          + "|2-bromo-2-nitropropane-1,3-diol|5-bromo-5-nitro-1,3-dioxane"
+          + "|sodium hydroxymethylglycinate|methenamine|benzylhemiformal|polyoxymethylene"
+          + "|tosylamide/formaldehyde resin)\\b|\\btris\\(hydroxymethyl\\)nitromethane",
+      "formaldehyde",
+      "hydantoin",
+      "diazolidinyl urea",
+      "imidazolidinyl urea",
+      "hydroxymethylglycinate"),
+  ISOTHIAZOLINONES(
+      "an isothiazolinone",
+      "isothiazolinones",
+      "isothiazolinones?|mci/mi|mi/mci|cl ?\\+ ?me-isothiazolinone",
+      "isothiazolinone\\b",
+      "isothiazolinone"),
+  /** The 26 that the EU first required on labels, and the words that can stand for any of them. */
+  FRAGRANCE_ALLERGENS(
+      "a fragrance ingredient linked to allergies",
+      "fragrance ingredients linked to allergies",
+      "(?:eu )?(?:fragrance|perfume) allergens?",
+      "^(?:fragrances?|parfum|perfume|aroma|alpha-isomethyl ionone|amyl cinnamal"
+          + "|amylcinnamyl alcohol|anise alcohol|benzyl (?:alcohol|benzoate|cinnamate|salicylate)"
+          + "|butylphenyl methylpropional|cinnamal|cinnamyl alcohol|citral|citronellol|coumarin"
+          + "|eugenol|evernia (?:furfuracea|prunastri) extract|farnesol|geraniol|hexyl cinnamal"
+          + "|hydroxycitronellal|hydroxyisohexyl 3-cyclohexene carboxaldehyde|isoeugenol"
+          + "|limonene|linalool|methyl 2-octynoate)$",
+      "fragrance",
+      "limonene",
+      "linalool",
+      "citronellol",
+      "geraniol",
+      "cinnamal",
+      "coumarin",
+      "eugenol");
 
   final String one;
   final String many;

@@ -7,7 +7,7 @@ A scan-first skincare assessment app, in a new workspace. The older Rebound repo
 - Flutter app for iOS and Android: barcode lookup, on-device label reading that picks out the ingredient list, editable confirmation, assessment results, sources, local skin profile, saved snapshots, and comparison.
 - Nine selectable goals: hydration, dryness, barrier support, sensitivity, oiliness, breakouts, pigmentation, texture, and visible aging.
 - One Java 21 / Spring Boot backend and PostgreSQL database. Assessment requests are processed without storing profiles, photos, or personal explanations on the server.
-- Versioned ingredient identities, formula provenance, evidence, and assessment models. Unknown inputs remain unknown. Explicit ingredient avoidance is separate from suitability and covers single ingredients and four groups: parabens, sulfates, silicones and iron oxides.
+- Versioned ingredient identities, formula provenance, evidence, and assessment models. Unknown inputs remain unknown. Explicit ingredient avoidance is separate from suitability and covers single ingredients and seven groups: parabens, sulfates, silicones, iron oxides, formaldehyde releasers, isothiazolinones and fragrance allergens.
 - A resumable candidate import queue, review export, and immutable publication command. Candidate data cannot automatically become scoring evidence.
 - Optional DeepSeek V4.1 Flash explanations grounded in retrieved source excerpts, with shared ingredient/formula research cache. The beta API uses revocable invitation keys and a server-enforced AI/search budget.
 

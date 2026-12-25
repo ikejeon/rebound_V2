@@ -26,7 +26,7 @@ final class Normalizer {
   private static final Pattern US_COLOR =
       Pattern.compile(
           "(ext\\.? )?(?:f?d ?(?:&|and) ?c )?(black|blue|brown|green|orange|red|violet|yellow)"
-              + " ?(?:no\\.? ?|number |#)?(\\d{1,2})(?: (?:(?:aluminum|barium|calcium) )?lake)?");
+              + " ?(?:no\\.? ?|number |# ?)?(\\d{1,2})(?: (?:(?:aluminum|barium|calcium) )?lake)?");
   // A comma between digits is part of a name, as in 1,2-Hexanediol.
   private static final String FORM_SEPARATOR = "[/\\\\]|,(?!\\d)|(?<!\\d),";
   private static final Pattern NOT_IN_A_WORD = Pattern.compile("[^\\p{L}\\p{N}]+");

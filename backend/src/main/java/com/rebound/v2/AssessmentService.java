@@ -87,7 +87,7 @@ public class AssessmentService {
   }
 
   /** Checks each avoided name as the user typed it, which also matches names not in the pack. */
-  private static List<Finding> avoidanceFindings(
+  static List<Finding> avoidanceFindings(
       Profile profile, FormulaSnapshot formula, Normalizer dictionary) {
     if (profile == null || profile.avoidIngredients() == null) return List.of();
     Map<String, Finding> findings = new LinkedHashMap<>();
