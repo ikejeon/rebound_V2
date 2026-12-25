@@ -95,6 +95,28 @@ void main() {
     await store.close();
   });
 
+  test('Android copies nothing to a backup or to another phone', () {
+    const main = 'android/app/src/main';
+    final manifest = File('$main/AndroidManifest.xml').readAsStringSync();
+    expect(manifest, contains('android:allowBackup="false"'));
+    expect(
+      manifest,
+      contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
+    );
+    final rules = File(
+      '$main/res/xml/data_extraction_rules.xml',
+    ).readAsStringSync();
+    for (final way in ['cloud-backup', 'device-transfer']) {
+      final section = rules.split('<$way>')[1].split('</$way>')[0];
+      for (final place in ['root', 'file', 'database', 'sharedpref']) {
+        for (final domain in [place, 'device_$place']) {
+          expect(section, contains('<exclude domain="$domain" path="." />'));
+        }
+      }
+      expect(section, contains('<exclude domain="external" path="." />'));
+      expect(section, isNot(contains('<include')));
+    }
+  });
   test('what an earlier version stored is still there', () async {
     final folder = Directory.systemTemp.createTempSync('rebound-store');
     addTearDown(() => folder.deleteSync(recursive: true));
