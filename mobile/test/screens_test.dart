@@ -328,11 +328,17 @@ void main() {
     await tester.tap(find.text('Keep'));
     await tester.pumpAndSettle();
     expect(state.saved, hasLength(1));
+    await tester.enterText(avoidField, 'Retinol');
     await tester.tap(delete);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(state.saved, isEmpty);
+    expect(
+      tester.widget<TextField>(avoidField).controller!.text,
+      isEmpty,
+      reason: 'leaving the page would store it',
+    );
     expect((await store.profile()).skinType, 'unknown');
   });
 

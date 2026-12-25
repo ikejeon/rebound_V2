@@ -119,6 +119,8 @@ class ProfileScreenState extends State<ProfileScreen> {
     if (yes != true || !context.mounted) return;
     try {
       await context.read<AppState>().clear();
+      // Leaving the page would store it again.
+      if (mounted) setState(typed.clear);
       if (context.mounted) showMessage(context, 'Everything was deleted.');
     } catch (_) {
       if (context.mounted) {
