@@ -231,6 +231,7 @@ class AssessmentIntegrationTest {
           {"Water, Denat Alcohol", "Alcohol Denat.", "a denatured alcohol"},
           {"Water, Ethyl Alcohol (Denatured)", "Alcohol Denat.", "a denatured alcohol"},
           {"Water, SD Alcohol 40-B", "Denatured Ethanol", "a denatured alcohol"},
+          {"Water, SD Alcohol 40-B", "Alcohol Denat.", "you asked to avoid “Alcohol Denat.”"},
           {"Water, Alcohol Denat.", "SD Alcohol 40-B", "a denatured alcohol"},
         });
     assertFound(
@@ -270,6 +271,8 @@ class AssessmentIntegrationTest {
           {"Talc, C.I. 15850", "Red 7", "which can be the number for that color"},
           {"Mica, CI 77510", "Ferric Ferrocyanide", "which can be the number for that color"},
           {"Mica, Ferric Ferrocyanide", "CI 77510", "“Ferric Ferrocyanide”"},
+          {"Water, BHA", "BHA (beta hydroxy acid)", "usually a preservative, not a beta"},
+          {"Water, Butylated Hydroxyanisole", "Beta Hydroxy Acids", "usually a preservative"},
         });
     assertFound(
         "avoidance_conflict", new String[][] {{"Beeswax, BHA", "BHA", "“BHA” is on this label"}});
@@ -278,6 +281,7 @@ class AssessmentIntegrationTest {
           {"Water, Hesperetin, Bakuchiol", "Retinol"},
           {"Water, Bakuchiol (Natural Retinol Alternative)", "Retinyl Palmitate"},
           {"Water, Polyquaternium-15, Silicone Quaternium-15, DM Hydantoin", "Formaldehyde"},
+          {"Water, Beta Carotene (Pro-Vitamin A)", "Retinol"},
           {"Water, Salicylic Acid", "Butylated Hydroxyanisole"},
           {"Water, BHA", "Salicylic Acid"},
           {"Talc, Red 6 (CI 15850)", "Red 7"},
@@ -296,6 +300,10 @@ class AssessmentIntegrationTest {
           {"Water, Salicylic Acid", "Beta Hydroxy Acids", "a beta hydroxy acid (BHA)"},
           {"Water, Salicylic Acid", "BHA (beta hydroxy acid)", "a beta hydroxy acid (BHA)"},
         });
+    // It has a retinoid in it, but is not one.
+    assertFound(
+        "possible_avoidance",
+        new String[][] {{"Cod Liver Oil (contains Vitamin A)", "Retinoids", "“Cod Liver Oil"}});
     assertNothingFound(
         new String[][] {
           {"Water, Glycerin", "Retinoids"}, {"Water, Glycerin", "Formaldehyde releasers"},
@@ -336,6 +344,7 @@ class AssessmentIntegrationTest {
         new String[][] {
           {"Water, Glycerin, Paraben-Free", "Parabens"},
           {"Water, Paraben Free", "Methylparaben"},
+          {"Water, Paraben–Free", "Parabens"},
           {"Water, Silicone Free", "Silicones"},
           {"Water, Free from Paraben", "Parabens"},
           {"Water, Free of silicone and sulfates", "Sulfates"},

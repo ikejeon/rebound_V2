@@ -71,16 +71,16 @@ enum IngredientGroup {
       "\\bsalicylic acid\\b",
       List.of("salicylic acid"),
       "bha",
-      "which can also mean beta hydroxy acid");
+      "which is usually a preservative, not a beta hydroxy acid");
 
   private static final class Names {
     static final String DENATURED_ALCOHOL =
         "\\b(?:alcohol|ethanol),? denat|\\bdenat(?:ured|\\.)? (?:ethyl )?(?:alcohol|ethanol)\\b"
             + "|\\bsd[- ]?alcohol\\b";
-    // Bakuchiol is often called a retinol alternative.
+    // Bakuchiol is often called a retinol alternative, and beta-carotene pro-vitamin A.
     static final String RETINOID =
-        "retin(?:-?a|o|yl)(?!\\w*[- ](?:alternative|like)\\b)|\\bvitamin a\\b|\\badapalene"
-            + "|\\btazarotene|\\btrifarotene";
+        "retin(?:-?a|o|yl)(?!\\w*[- ](?:alternative|like)\\b)|(?<!\\bpro[- ])\\bvitamin a\\b"
+            + "|\\badapalene|\\btazarotene|\\btrifarotene";
   }
 
   /** How entries on a label are related to an avoided name, said of one entry and of several. */

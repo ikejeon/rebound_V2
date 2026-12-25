@@ -62,18 +62,19 @@ final class Normalizer {
           "twig", "wood");
 
   private static final String WORD = "[\\p{L}\\p{N}]++";
+  private static final String FREE = "[-‐‑–\\s]free\\b";
   private static final String CLAIM_START = "\\b(?:free\\s(?:of|from)|no|without|sans)\\s(?=\\p{L}{2})";
   // What a label says is not in the product: "Paraben-Free", "no parabens & no sulfates".
   private static final Pattern CLAIM =
       Pattern.compile(
-          "(?<![\\p{L}\\p{N}])" + WORD + "[-\\s]free\\b(?!\\s(?:of|from)\\b)"
+          "(?<![\\p{L}\\p{N}])" + WORD + FREE + "(?!\\s(?:of|from)\\b)"
               + "|" + CLAIM_START + "(?:(?:added|any|artificial|harsh|synthetic)\\s)*+" + WORD
               + "(?:(?:,?\\s(?:and|or|nor|&)\\s|,\\s|\\s?/\\s?)(?:no\\s)?" + WORD + ")*+",
           Pattern.CASE_INSENSITIVE);
   // A claim that may go on after its first word, as in "without sodium laureth sulfate".
   private static final Pattern OPEN_CLAIM =
       Pattern.compile(
-          CLAIM_START + "|(?:\\band\\s|\\bor\\s|[&/]\\s?)" + WORD + "[-\\s]free\\b",
+          CLAIM_START + "|(?:\\band\\s|\\bor\\s|[&/]\\s?)" + WORD + FREE,
           Pattern.CASE_INSENSITIVE);
 
   // Between names. Some brands use bullets, which are also read as a raised dot.

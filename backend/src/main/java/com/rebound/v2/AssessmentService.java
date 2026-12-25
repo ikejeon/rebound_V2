@@ -106,10 +106,11 @@ public class AssessmentService {
       String avoided, Ingredient ingredient, FormulaSnapshot formula, Normalizer dictionary) {
     IngredientGroup group = IngredientGroup.named(avoided);
     if (group != null) {
-      Finding found = groupFinding(group, formula);
+      Finding found = groupFinding(group, avoided, formula);
       if (found != null) return found;
     }
-    String id = ingredient == null ? null : ingredient.id();
+    // "BHA (beta hydroxy acid)" names a group, not the preservative BHA.
+    String id = ingredient == null || group != null ? null : ingredient.id();
     String name = Normalizer.key(avoided);
     Map<Relation, Set<String>> related = new LinkedHashMap<>();
     for (IngredientToken token : formula.ingredients()) {
@@ -216,14 +217,16 @@ public class AssessmentService {
         List.of());
   }
 
-  /** Null when the label does not list a member of the group for certain. */
-  private static Finding groupFinding(IngredientGroup group, FormulaSnapshot formula) {
+  /**
+   * Null when the label does not list a member of the group for certain. A recognized entry counts by
+   * what it is and not by what else it says, as in "Cod Liver Oil (contains Vitamin A)".
+   */
+  private static Finding groupFinding(
+      IngredientGroup group, String avoided, FormulaSnapshot formula) {
     List<String> members =
         formula.ingredients().stream()
             .filter(
-                token ->
-                    (token.ingredientId() != null && group.includes(token.name()))
-                        || (group.includes(token.raw()) && !Normalizer.hasOpenClaim(token.raw())))
+                token -> group.includes(token.name()) && !Normalizer.hasOpenClaim(token.name()))
             .map(token -> "“" + token.raw() + "”")
             .distinct()
             .toList();
@@ -235,7 +238,7 @@ public class AssessmentService {
             + (members.size() == 1
                 ? " is on this label. It is " + group.one
                 : " are on this label. They are " + group.many)
-            + ", and you asked to avoid those.",
+            + ", and you asked to avoid “" + avoided + "”.",
         null,
         List.of());
   }
