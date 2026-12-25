@@ -69,7 +69,7 @@
   {"name": "PETROLATUM", "aliases": ["Petroleum Jelly", "White Petrolatum"], "source": "https://precision.fda.gov/uniisearch/srs/unii/4T6H12BN9U"},
   {"name": "LIMONENE", "aliases": ["D-Limonene"], "source": "https://precision.fda.gov/uniisearch/srs/unii/GFD7C86Q1W"},
   {"name": "SODIUM BICARBONATE", "aliases": ["Baking Soda"], "source": "https://precision.fda.gov/uniisearch/srs/unii/8MDF5V39QO"},
-  {"name": "ALCOHOL DENAT.", "aliases": ["Alcohol Denat", "Alcohol Denatured", "Denatured Alcohol"], "source": "http://data.europa.eu/eli/dec_impl/2022/677/oj"},
+  {"name": "ALCOHOL DENAT.", "aliases": ["Alcohol Denat", "Alcohol Denatured", "Denatured Alcohol", "Denat. Alcohol", "Ethanol Denatured", "Denatured Ethanol", "Ethyl Alcohol Denatured", "Denatured Ethyl Alcohol"], "source": "http://data.europa.eu/eli/dec_impl/2022/677/oj"},
   {"name": "PYRIDOXINE HCL", "aliases": ["Pyridoxine Hydrochloride"], "source": "https://precision.fda.gov/uniisearch/srs/unii/68Y4CF58BV"},
   {"name": "CYCLOPENTASILOXANE", "aliases": ["Decamethylcyclopentasiloxane"], "source": "https://precision.fda.gov/uniisearch/srs/unii/0THT5PCI0R"},
   {"name": "CYCLOTETRASILOXANE", "aliases": ["Octamethylcyclotetrasiloxane"], "source": "https://precision.fda.gov/uniisearch/srs/unii/CZ227117JE"},
@@ -297,5 +297,5 @@
   {"name": "D&C Red No. 27", "aliases": ["Red 27", "CI 45410:1"], "source": "https://precision.fda.gov/uniisearch/srs/unii/2LRS185U6K", "addition": true},
   {"name": "D&C Orange No. 5", "aliases": ["Orange 5", "CI 45370:1"], "source": "https://precision.fda.gov/uniisearch/srs/unii/D510H7C5BZ", "addition": true},
   {"name": "Polyethylene Glycol", "aliases": [], "source": "https://precision.fda.gov/uniisearch/srs/unii/3WJQ0SDW1A", "addition": true},
-  {"name": "Ferric Ferrocyanide", "aliases": [], "source": "https://precision.fda.gov/uniisearch/srs/unii/TLE294X33A", "addition": true}
+  {"name": "Ferric Ferrocyanide", "aliases": ["Ferric Ferrocyanide (CI 77510)"], "source": "https://precision.fda.gov/uniisearch/srs/unii/TLE294X33A", "addition": true}
 ]

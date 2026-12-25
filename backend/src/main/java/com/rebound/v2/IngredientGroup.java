@@ -75,7 +75,8 @@ enum IngredientGroup {
 
   private static final class Names {
     static final String DENATURED_ALCOHOL =
-        "\\balcohol,? denat|\\bdenatured (?:ethyl )?alcohol\\b|\\bsd[- ]?alcohol\\b";
+        "\\b(?:alcohol|ethanol),? denat|\\bdenat(?:ured|\\.)? (?:ethyl )?(?:alcohol|ethanol)\\b"
+            + "|\\bsd[- ]?alcohol\\b";
     // Bakuchiol is often called a retinol alternative.
     static final String RETINOID =
         "retin(?:-?a|o|yl)(?!\\w*[- ](?:alternative|like)\\b)|\\bvitamin a\\b|\\badapalene"

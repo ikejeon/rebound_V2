@@ -20,8 +20,10 @@ final class Normalizer {
   // The closing bracket can be missing, as in "Water (Aqua".
   private static final Pattern PARENTHETICAL =
       Pattern.compile("[(\\[]([^()\\[\\]]*)(?:[)\\]]|$)");
-  // "CI 77891" is a color index number; small print is often read as "Cl" or without the space.
-  private static final Pattern COLOR_INDEX = Pattern.compile("\\bc[il1]\\s?(\\d{5})\\b");
+  // "CI 77891" is a color index number, also written "C.I. 77891" or "CI-77891"; small print is
+  // often read as "Cl" or without the space.
+  private static final Pattern COLOR_INDEX =
+      Pattern.compile("\\bc\\.?[il1][-.]?\\s?(\\d{5})\\b");
   // US labels write a certified color as "FD&C Yellow No. 5", "Yellow #5" or "Yellow 5 Lake".
   private static final Pattern US_COLOR =
       Pattern.compile(
@@ -343,16 +345,18 @@ final class Normalizer {
   }
 
   /**
-   * Whether an entry gives only a number that the avoided color shares with another, as CI 15850 is
-   * the number of D&C Red No. 6 and the first part of that of No. 7.
+   * Whether an entry gives only a number that the avoided color shares with another: CI 15850 is the
+   * number of D&C Red No. 6 and the first part of that of No. 7, and CI 77510 covers two blues. The
+   * name of the avoided color then says more than the number does.
    */
   boolean sharesColorNumber(String entry, String avoided) {
     String listed = plain(entry);
     if (US_COLOR.matcher(listed).find()) return false;
     return namesFor(avoided).stream()
-        .map(Normalizer::key)
-        .filter(name -> name.matches("ci \\d{5}:\\d"))
-        .anyMatch(name -> Pattern.compile(name.split(":")[0] + "(?![:\\d])").matcher(listed).find());
+        .map(Normalizer::plain)
+        .filter(name -> !COLOR_INDEX.matcher(name).matches())
+        .flatMap(name -> COLOR_INDEX.matcher(name).results())
+        .anyMatch(number -> Pattern.compile(number.group() + "(?![:\\d])").matcher(listed).find());
   }
 
   /**

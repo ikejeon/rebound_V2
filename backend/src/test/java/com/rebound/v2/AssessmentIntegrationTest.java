@@ -228,6 +228,9 @@ class AssessmentIntegrationTest {
           {"Water, SD Alcohol 39C", "denatured alcohol", "It is a denatured alcohol"},
           {"Water, SD Alcohol 40-B (Alcohol Denat.)", "Alcohol Denat.", "a denatured alcohol"},
           {"Water, Alcohol Denatured", "Alcohol Denat.", "a denatured alcohol"},
+          {"Water, Denat Alcohol", "Alcohol Denat.", "a denatured alcohol"},
+          {"Water, Ethyl Alcohol (Denatured)", "Alcohol Denat.", "a denatured alcohol"},
+          {"Water, SD Alcohol 40-B", "Denatured Ethanol", "a denatured alcohol"},
           {"Water, Alcohol Denat.", "SD Alcohol 40-B", "a denatured alcohol"},
         });
     assertFound(
@@ -264,6 +267,9 @@ class AssessmentIntegrationTest {
           {"Water, Salicylic Acid", "BHA", "a beta hydroxy acid (BHA)"},
           {"Talc, CI 15850", "Red 7", "which can be the number for that color"},
           {"Talc, Red Lake (CI 45410)", "Red 27", "which can be the number for that color"},
+          {"Talc, C.I. 15850", "Red 7", "which can be the number for that color"},
+          {"Mica, CI 77510", "Ferric Ferrocyanide", "which can be the number for that color"},
+          {"Mica, Ferric Ferrocyanide", "CI 77510", "“Ferric Ferrocyanide”"},
         });
     assertFound(
         "avoidance_conflict", new String[][] {{"Beeswax, BHA", "BHA", "“BHA” is on this label"}});
