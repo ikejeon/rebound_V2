@@ -35,7 +35,8 @@ final class AiOutput {
       Pattern.compile(
           "\\b(?:dermatitis|eczema|psoriasis|rosacea|scabies|vitiligo|melasma|striae|melanomas?"
               + "|cancers?|carcinomas?|tumou?rs?|infections?|diseases?|disorders?|syndromes?"
-              + "|lesions?|wounds?|ulcers?|patients?|pregnan(?:t|cy|cies)|breast-?feeding"
+              + "|lesions?|wounds?|ulcers?|patients?|pregnan(?:t|cy|cies)"
+              + "|breast[\\s-]?f(?:ed|eed(?:s|ing)?)|nursing"
               + "|prescri(?:b(?:e|es|ed|ing)|ptions?)|kill(?:s|ed|ing)?|heal(?:s|ed|ing)?"
               + "|(?:start|stop)\\s+(?:using|taking))\\b",
           Pattern.CASE_INSENSITIVE);
