@@ -115,7 +115,7 @@ public class AiService {
           "partial",
           assessment,
           knowledge,
-          "We found no reliable information about these ingredients yet.",
+          "We don't have reliable information about these ingredients yet.",
           "no_evidence");
     try {
       Generated<Personal> generated = generate(request, assessment, knowledge, ai);

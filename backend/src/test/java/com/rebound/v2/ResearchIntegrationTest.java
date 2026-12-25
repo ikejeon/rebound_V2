@@ -307,6 +307,15 @@ class ResearchIntegrationTest {
   }
 
   @Test
+  void ingredientsThatWereNotSearchedAreNotSaidToBe() {
+    JsonNode explanation = explain("Mango Glow Face Cream from Marias Kitchen");
+    assertEquals(List.of(), providers.searched);
+    assertEquals(
+        "We don't have reliable information about these ingredients yet.",
+        explanation.path("summary").asString());
+  }
+
+  @Test
   void theUpgradeRemovesLabelTextThatWasKept() {
     String text = "Mango Glow Face Cream from Marias Kitchen";
     migrate("5");
