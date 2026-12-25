@@ -123,8 +123,6 @@ class ReboundApi {
 
   Future<Json> resolve(Json draft) async =>
       Json.from(await _request('/formulas/resolve', body: draft));
-  Future<Json> identify(Json draft) async =>
-      Json.from(await _request('/formulas/identify', body: draft, ai: true));
   Future<AssessmentResult> assess(Json draft, SkinProfile profile) async =>
       AssessmentResult({
         ...await _request('/assessments', body: _assessment(draft, profile))

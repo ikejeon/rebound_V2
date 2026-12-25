@@ -13,7 +13,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'result.dart';
 
-enum _Task { photo, research, assess }
+enum _Task { photo, assess }
 
 /// Something that went wrong, in words for the user.
 class _Problem implements Exception {
@@ -81,8 +81,6 @@ class _FormulaScreenState extends State<FormulaScreen> {
   /// Which names are known, as of [resolvedRevision].
   Json? resolved;
   int resolvedRevision = -1;
-  Json? identity;
-
   bool get busy => task != null;
   bool get empty => ingredients.text.trim().isEmpty;
 
@@ -175,7 +173,6 @@ class _FormulaScreenState extends State<FormulaScreen> {
   /// Any change to the draft discards its confirmation and earlier answers.
   void invalidateDraft() {
     confirmed = false;
-    identity = null;
     failure = null;
     draftRevision++;
   }
@@ -325,18 +322,6 @@ class _FormulaScreenState extends State<FormulaScreen> {
       );
     });
   }
-
-  /// Has AI look for the names that the dictionary does not know.
-  Future<void> researchNames() => run(_Task.research, () async {
-    final revision = draftRevision;
-    final found = await context.read<ReboundApi>().identify(draft());
-    if (found['status'] == 'unavailable') {
-      throw const _Problem(
-        'We couldn\'t look that up. Try again, or continue without it.',
-      );
-    }
-    if (mounted && revision == draftRevision) setState(() => identity = found);
-  });
 
   Future<void> assess() => run(_Task.assess, () async {
     final submitted = draft();
@@ -518,12 +503,8 @@ class _FormulaScreenState extends State<FormulaScreen> {
               if (resolved case final resolved?)
                 _NamesCard(
                   resolved: resolved,
-                  identity: identity,
                   current: resolvedRevision == draftRevision && !busy,
-                  researching: task == _Task.research,
-                  problem: problem(_Task.research),
                   onAccept: applySuggestions,
-                  onResearch: useAi ? researchNames : null,
                   unclearPhoto: fromPhoto && known.length < total / 2,
                 ),
               if (missing.isNotEmpty) ...[
@@ -584,10 +565,7 @@ class _FormulaScreenState extends State<FormulaScreen> {
                   value: useAi,
                   onChanged: busy
                       ? null
-                      : (value) => setState(() {
-                          useAi = value;
-                          identity = null;
-                        }),
+                      : (value) => setState(() => useAi = value),
                   title: const Text('Explain the ingredients with AI'),
                   subtitle: const Text(aiDisclosure),
                 ),
@@ -658,27 +636,17 @@ class _Notice extends StatelessWidget {
 /// Which names were recognized, and corrections the user may accept.
 class _NamesCard extends StatelessWidget {
   final Json resolved;
-  final Json? identity;
 
   /// Whether this is about the text that is in the box now.
   final bool current;
-  final bool researching;
-
-  /// What went wrong when AI was asked for the names.
-  final String? problem;
   final ValueChanged<List<Json>> onAccept;
-  final VoidCallback? onResearch;
 
   /// Whether the names come from a photo that was mostly unreadable.
   final bool unclearPhoto;
   const _NamesCard({
     required this.resolved,
-    required this.identity,
     required this.current,
-    required this.researching,
-    required this.problem,
     required this.onAccept,
-    required this.onResearch,
     required this.unclearPhoto,
   });
 
@@ -689,21 +657,11 @@ class _NamesCard extends StatelessWidget {
     final total = (resolved['ingredients'] as List).length;
     final unresolved = List<String>.from(resolved['unresolved'] as List);
     final near = List<Json>.from(resolved['suggestions'] as List? ?? []);
-    final offered = {for (final suggestion in near) suggestion['tokenIndex']};
-    final researched = [
-      for (final suggestion in List<Json>.from(
-        identity?['suggestions'] as List? ?? [],
-      ))
-        if (offered.add(suggestion['tokenIndex'])) suggestion,
-    ];
-    final explained = {
-      for (final suggestion in [...near, ...researched]) suggestion['raw'],
-    };
+    final explained = {for (final suggestion in near) suggestion['raw']};
     final unknown = [
       for (final name in unresolved)
         if (!explained.contains(name)) name,
     ];
-    final sources = List<Json>.from(identity?['sources'] as List? ?? []);
     final known = unresolved.isEmpty;
     return SectionCard(
       children: [
@@ -741,7 +699,7 @@ class _NamesCard extends StatelessWidget {
                 : 'Did you mean these?',
           ),
         ],
-        for (final suggestion in [...near, ...researched])
+        for (final suggestion in near)
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Row(
@@ -755,12 +713,6 @@ class _NamesCard extends StatelessWidget {
                         style: textTheme.titleMedium,
                       ),
                       Hint('Your list says “${suggestion['raw']}”.'),
-                      SourcesButton(
-                        ids: List<String>.from(
-                          suggestion['sourceIds'] as List? ?? [],
-                        ),
-                        sources: sources,
-                      ),
                     ],
                   ),
                 ),
@@ -775,40 +727,20 @@ class _NamesCard extends StatelessWidget {
               ],
             ),
           ),
-        if (near.length + researched.length > 1) ...[
+        if (near.length > 1) ...[
           const SizedBox(height: 14),
           OutlinedButton(
-            onPressed: current
-                ? () => onAccept([...near, ...researched])
-                : null,
+            onPressed: current ? () => onAccept(near) : null,
             child: Text(
-              near.length + researched.length == 2
-                  ? 'Use both'
-                  : 'Use all ${near.length + researched.length}',
+              near.length == 2 ? 'Use both' : 'Use all ${near.length}',
             ),
           ),
         ],
         if (unknown.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(
-            '${identity == null ? 'We don\'t know' : 'AI found no match for'} ${unknown.join(', ')}. Check the spelling, or continue and check ${unknown.length == 1 ? 'it' : 'them'} yourself.',
+            'We don\'t know ${unknown.join(', ')}. Check the spelling, or continue and check ${unknown.length == 1 ? 'it' : 'them'} yourself.',
           ),
-          if (onResearch != null && identity == null) ...[
-            if (problem case final problem?)
-              ErrorText(problem)
-            else
-              const SizedBox(height: 10),
-            if (researching)
-              const Working('Looking for the names…')
-            else
-              OutlinedButton.icon(
-                onPressed: current ? onResearch : null,
-                icon: const Icon(Icons.auto_awesome_outlined),
-                label: Text(
-                  'Look ${unknown.length == 1 ? 'it' : 'them'} up with AI',
-                ),
-              ),
-          ],
         ],
       ],
     );

@@ -229,7 +229,7 @@ class _ScanHomeState extends State<ScanHome> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Photograph an ingredient list. Rebound finds the ingredients you avoid and explains the rest in plain words.',
+            'Photograph an ingredient list. Rebound looks for what you avoid and explains the rest in plain words.',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
           const SizedBox(height: 24),

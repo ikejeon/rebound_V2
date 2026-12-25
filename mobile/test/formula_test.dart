@@ -232,61 +232,22 @@ void main() {
     }
   });
 
-  testWidgets('AI looks up unknown names only when it is allowed', (
+  testWidgets('a name without a correction is left to the person', (
     tester,
   ) async {
-    final launched = <String>[];
-    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(launcher, (call) async {
-      launched.add((call.arguments as Map)['url'] as String);
-      return true;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
-    await open(tester, (path, body) {
-      if (path == '/formulas/resolve') {
-        return names(['Aqua', 'Glycerol X'], unknown: {'Glycerol X': null});
-      }
-      expect(path, '/formulas/identify');
-      return {
-        'suggestions': [
-          {
-            'tokenIndex': 1,
-            'raw': 'Glycerol X',
-            'proposedName': 'Glycerin',
-            'sourceIds': ['glycerin'],
-          },
-        ],
-        'sources': [
-          {'id': 'aqua', 'title': 'Aqua', 'url': 'https://fda.gov/aqua'},
-          {'id': 'glycerin', 'title': 'Glycerin', 'url': 'https://fda.gov/gly'},
-        ],
-      };
-    });
+    await open(
+      tester,
+      (path, body) =>
+          names(['Aqua', 'Moonlight'], unknown: {'Moonlight': null}),
+    );
     await tester.enterText(
       find.byKey(const Key('ingredient-input')),
-      'Aqua,Glycerol X',
+      'Aqua,Moonlight',
     );
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
-    expect(find.textContaining('We don\'t know Glycerol X.'), findsOne);
-    expect(find.text('Look it up with AI'), findsNothing);
-
-    await tester.tap(find.byType(Switch));
-    await tester.pump();
-    await tester.tap(find.text('Look it up with AI'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('1 source'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Open the page'));
-    await tester.pumpAndSettle();
-    expect(launched, ['https://fda.gov/gly']);
-    Navigator.pop(tester.element(find.text('Open the page')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Use'));
-    await tester.pumpAndSettle();
-    expect(find.text('Aqua,Glycerin'), findsOne);
+    expect(find.textContaining('We don\'t know Moonlight.'), findsOne);
+    expect(find.text('Use'), findsNothing);
   });
 
   void answer(
@@ -465,43 +426,6 @@ void main() {
       find.textContaining('couldn\'t find any text').hitTestable(),
       findsOne,
     );
-  });
-
-  testWidgets('a look-up with AI always ends with an answer', (tester) async {
-    Object found = {'status': 'unavailable', 'suggestions': []};
-    await open(tester, (path, body) {
-      if (path == '/formulas/identify') return found;
-      return names(
-        ['Aqua', 'Glycerol X', 'Moonlight'],
-        unknown: {'Glycerol X': null, 'Moonlight': null},
-      );
-    });
-    await tester.enterText(
-      find.byKey(const Key('ingredient-input')),
-      'Aqua, Glycerol X, Moonlight',
-    );
-    await tester.pump(const Duration(milliseconds: 700));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(Switch));
-    await tester.pump();
-    final lookUp = find.text('Look them up with AI');
-    await tester.tap(lookUp);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('couldn\'t look that up'), findsOne);
-    expect(lookUp, findsOne, reason: 'to try it again');
-
-    found = {
-      'status': 'available',
-      'suggestions': [
-        {'tokenIndex': 1, 'raw': 'Glycerol X', 'proposedName': 'Glycerin'},
-      ],
-    };
-    await tester.tap(lookUp);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('couldn\'t look that up'), findsNothing);
-    expect(find.text('Glycerin'), findsOne);
-    expect(find.textContaining('AI found no match for Moonlight.'), findsOne);
-    expect(lookUp, findsNothing);
   });
 
   testWidgets('only the list is taken, and names apart from it are offered', (

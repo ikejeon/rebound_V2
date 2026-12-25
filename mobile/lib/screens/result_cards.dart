@@ -167,7 +167,7 @@ class ExplanationCard extends StatelessWidget {
         ],
         const Divider(height: 28),
         if (uncovered.isNotEmpty) ...[
-          Hint('We found nothing reliable yet for ${uncovered.join(', ')}.'),
+          Hint('Not explained: ${uncovered.join(', ')}.'),
           const SizedBox(height: 8),
         ],
         const Hint(

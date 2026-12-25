@@ -777,7 +777,7 @@ void main() {
     );
     // Once as a heading over its facts, and once in the ingredient list.
     expect(find.text('Retinol'), findsNWidgets(2));
-    expect(find.textContaining('nothing reliable yet for Mica'), findsOne);
+    expect(find.text('Not explained: Mica.'), findsOne);
     await tester.tap(find.text('1 source').first);
     await tester.pumpAndSettle();
     expect(find.text('Study a'), findsOne);
