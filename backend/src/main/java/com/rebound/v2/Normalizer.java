@@ -52,6 +52,21 @@ final class Normalizer {
           "pigment", "pink", "powder", "purple", "red", "silver", "sodium", "ultramarine", "violet",
           "white", "yellow");
 
+  private static final String WORD = "[\\p{L}\\p{N}]++";
+  private static final String CLAIM_START = "\\b(?:free\\s(?:of|from)|no|without|sans)\\s(?=\\p{L}{2})";
+  // What a label says is not in the product: "Paraben-Free", "no parabens & no sulfates".
+  private static final Pattern CLAIM =
+      Pattern.compile(
+          "(?<![\\p{L}\\p{N}])" + WORD + "[-\\s]free\\b(?!\\s(?:of|from)\\b)"
+              + "|" + CLAIM_START + "(?:(?:added|any|artificial|harsh|synthetic)\\s)*+" + WORD
+              + "(?:(?:,?\\s(?:and|or|nor|&)\\s|,\\s|\\s?/\\s?)(?:no\\s)?" + WORD + ")*+",
+          Pattern.CASE_INSENSITIVE);
+  // A claim that may go on after its first word, as in "without sodium laureth sulfate".
+  private static final Pattern OPEN_CLAIM =
+      Pattern.compile(
+          CLAIM_START + "|(?:\\band\\s|\\bor\\s|[&/]\\s?)" + WORD + "[-\\s]free\\b",
+          Pattern.CASE_INSENSITIVE);
+
   // Between names. Some brands use bullets, which are also read as a raised dot.
   private static final String SEPARATORS = ",;\n•·∙●|";
   private static final Pattern SPACED_DASH = Pattern.compile("\\s[-–—]\\s");
@@ -288,24 +303,36 @@ final class Normalizer {
   }
 
   /**
+   * The entry without what it says is not in the product. "Phthalate-Free Fragrance" still names a
+   * fragrance, and "Paraben-Free" names nothing.
+   */
+  static String withoutClaims(String entry) {
+    return CLAIM.matcher(entry).replaceAll(" ");
+  }
+
+  /** Whether an entry has a claim that may go on after what {@link #withoutClaims} leaves out. */
+  static boolean hasOpenClaim(String entry) {
+    return OPEN_CLAIM.matcher(entry).find();
+  }
+
+  /**
    * Whether a label entry contains the words of an avoided name, as "Natural Fragrance" contains
    * "fragrance". This finds entries to check, not matches: they can be different ingredients.
    */
   boolean mentions(String entry, String avoided) {
-    for (String name : namesFor(avoided)) {
-      List<String> wanted = words(name);
-      if (wanted.isEmpty()) continue;
-      for (String form : namesFor(entry)) {
-        List<String> present = words(form);
-        if (Collections.indexOfSubList(present, wanted) >= 0) return true;
-      }
-    }
-    return false;
+    Set<String> forms = namesFor(withoutClaims(entry));
+    return namesFor(avoided).stream()
+        .map(Normalizer::words)
+        .filter(wanted -> !wanted.isEmpty())
+        .anyMatch(
+            wanted ->
+                forms.stream().anyMatch(form -> Collections.indexOfSubList(words(form), wanted) >= 0));
   }
 
   /** Whether an unclear entry holds what may be a misread name of an avoided ingredient. */
   boolean resembles(String entry, String avoided) {
-    return namesFor(avoided).stream().anyMatch(name -> NearNames.contains(entry, name));
+    String listed = withoutClaims(entry);
+    return namesFor(avoided).stream().anyMatch(name -> NearNames.contains(listed, name));
   }
 
   /** Whether a sentence or source is about an ingredient, judged by a word particular to it. */

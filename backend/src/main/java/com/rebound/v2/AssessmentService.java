@@ -159,11 +159,15 @@ public class AssessmentService {
       FormulaSnapshot formula,
       Normalizer dictionary) {
     Map<String, String> entries = new LinkedHashMap<>();
-    for (NameSuggestion suggestion : formula.suggestions())
+    for (NameSuggestion suggestion : formula.suggestions()) {
+      String raw = suggestion.raw();
+      // "No Fragrance" is close to "Fragrance" and says the opposite.
+      if (!Normalizer.withoutClaims(raw).equals(raw)) continue;
       for (String name : Normalizer.splitIngredients(suggestion.proposedName()))
         if ((id != null && id.equals(dictionary.identity(name)))
             || (group != null && group.includes(name)))
-          entries.putIfAbsent(suggestion.raw(), "which may be “" + name + "”");
+          entries.putIfAbsent(raw, "which may be “" + name + "”");
+    }
     for (String entry : formula.unresolved())
       if (group == null ? dictionary.resembles(entry, avoided) : group.resembles(entry))
         entries.putIfAbsent(entry, "which may include “" + avoided + "”");
@@ -181,11 +185,14 @@ public class AssessmentService {
         List.of());
   }
 
-  /** Null when the label lists no member of the group. */
+  /** Null when the label does not list a member of the group for certain. */
   private static Finding groupFinding(IngredientGroup group, FormulaSnapshot formula) {
     List<String> members =
         formula.ingredients().stream()
-            .filter(token -> group.includes(token.raw()) || group.includes(token.name()))
+            .filter(
+                token ->
+                    (token.ingredientId() != null && group.includes(token.name()))
+                        || (group.includes(token.raw()) && !Normalizer.hasOpenClaim(token.raw())))
             .map(token -> "“" + token.raw() + "”")
             .distinct()
             .toList();

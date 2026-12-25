@@ -57,12 +57,14 @@ enum IngredientGroup {
         .orElse(null);
   }
 
+  /** Whether an entry names a member, other than to say that the product is free of it. */
   boolean includes(String entry) {
-    return member.matcher(Normalizer.key(entry)).find();
+    return member.matcher(Normalizer.key(Normalizer.withoutClaims(entry))).find();
   }
 
   /** Whether an unclear entry holds what may be a misread member. */
   boolean resembles(String entry) {
-    return typical.stream().anyMatch(name -> NearNames.contains(entry, name));
+    String listed = Normalizer.withoutClaims(entry);
+    return typical.stream().anyMatch(name -> NearNames.contains(listed, name));
   }
 }

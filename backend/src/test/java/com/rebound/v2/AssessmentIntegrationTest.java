@@ -200,6 +200,50 @@ class AssessmentIntegrationTest {
     }
   }
 
+  void assertNothingFound(String[][] cases) {
+    for (String[] c : cases)
+      assertEquals(
+          List.of(),
+          findings(c[0], c[1]).stream().filter(f -> f.kind().contains("avoid")).toList(),
+          c[0] + " / " + c[1]);
+  }
+
+  @Test
+  void aClaimToBeFreeOfSomethingDoesNotCountAsHavingIt() {
+    assertNothingFound(
+        new String[][] {
+          {"Water, Glycerin, Paraben-Free", "Parabens"},
+          {"Water, Paraben Free", "Methylparaben"},
+          {"Water, Silicone Free", "Silicones"},
+          {"Water, Free from Paraben", "Parabens"},
+          {"Water, Free of silicone and sulfates", "Sulfates"},
+          {"Water, No parabens & no sulfates", "Sulfates"},
+          {"Water, Made without parabens or sulfates", "Parabens"},
+          {"Water, Glycerin (paraben-free)", "Parabens"},
+          {"Water, Fragrance-Free", "Fragrance"},
+          {"Water, No added fragrance", "Fragrance"},
+          {"Water, Alcohol-Free", "Alcohol Denat."},
+          {"Water, Alcohol-Free", "Alcohol"},
+          {"Water, Sans Parfum", "Fragrance"},
+          {"Water, Fragrance (paraben-free)", "Parabens"},
+        });
+    assertFound(
+        "possible_avoidance",
+        new String[][] {
+          {"Water, Phthalate-Free Fragrance", "Fragrance", "“Phthalate-Free Fragrance”"},
+          // What else the entry holds is not part of the claim for certain.
+          {"Water, Parabens & Dye Free", "Parabens", "“Parabens & Dye Free”"},
+          {"Water, Free of parabens fragrance sodium laureth sulfate", "Sulfates", "“Free of"},
+        });
+    assertFound(
+        "avoidance_conflict",
+        new String[][] {
+          {"Methylparaben, Paraben-Free Wax", "Parabens", "“Methylparaben” is on this label"},
+          {"Cruelty Free Sodium Laureth Sulfate", "Sulfates", "It is a sulfate"},
+          {"Talc, D&C Red No. 7", "Red 7", "is on this label"},
+        });
+  }
+
   @Test
   void aMisreadNameBesideAColorNumberIsStillAQuestion() {
     assertFound(
