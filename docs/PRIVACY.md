@@ -10,10 +10,11 @@ Rebound checks the ingredient list of a skincare product for ingredients you avo
 
 - **Your skin profile:** skin type, whether your skin often reacts, what you care about, and the ingredients you avoid. It is sent when you check a label or ask for an explanation, as described below.
 - **Saved products** and their results.
+- **Ingredient lists you haven't finished checking,** with the text read from their photos.
 
 **Photos never leave your phone.** The text is read there, and the app then deletes its copy of the photo. Pictures in your photo library are not changed.
 
-On an iPhone, your own backup can include the profile and saved products. On Android, they are not part of the system backup, but some phones can copy them when you move to a new phone. You can delete both in the app under "Your skin", and removing the app deletes them too.
+On an iPhone, your own backup can include all of this. On Android, it is left out of the system backup and of a transfer to a new phone. You can delete it in the app under "Your skin", and removing the app deletes it too.
 
 ## What we receive
 
