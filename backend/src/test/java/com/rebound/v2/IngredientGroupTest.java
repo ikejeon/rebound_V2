@@ -54,7 +54,7 @@ class IngredientGroupTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"Quaternium-18", "Quaternium-150", "Urea", "Butylene Glycol", "Glycerin"})
+  @ValueSource(strings = {"Quaternium-18", "Quaternium-150", "Silicone Quaternium-15", "Urea", "Butylene Glycol"})
   void formaldehydeLeavesOutNamesThatOnlyLookAlike(String name) {
     assertFalse(FORMALDEHYDE.includes(name));
   }

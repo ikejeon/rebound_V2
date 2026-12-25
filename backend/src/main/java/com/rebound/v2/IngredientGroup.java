@@ -42,7 +42,7 @@ enum IngredientGroup {
       "sources of formaldehyde",
       "formaldehyde(?:[ -](?:releas(?:ers?|ing.*)|donors?))?|formalin",
       "^formaldehyde$|\\b(?:formalin|paraformaldehyde|methylene glycol|d?mdm hydantoin"
-          + "|(?:di|imid)azolidinyl urea|quaternium[ -]?15|bronopol"
+          + "|(?:di|imid)azolidinyl urea|(?<!silicone )quaternium[ -]?15|bronopol"
           + "|2-bromo-2-nitropropane-1,3-diol|5-bromo-5-nitro-1,3-dioxane"
           + "|sodium hydroxymethylglycinate|methenamine|benzylhemiformal|polyoxymethylene"
           + "|tosylamide/formaldehyde resin)\\b|\\btris\\(hydroxymethyl\\)nitromethane",
