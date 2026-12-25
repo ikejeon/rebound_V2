@@ -23,6 +23,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int index = 0;
+  final skin = GlobalKey<ProfileScreenState>();
 
   @override
   void initState() {
@@ -46,6 +47,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> open(int tab) async {
+    if (tab != index && !await skin.currentState!.finish()) return;
+    if (mounted) setState(() => index = tab);
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -66,15 +72,15 @@ class _HomeScreenState extends State<HomeScreen> {
       child: IndexedStack(
         index: index,
         children: [
-          ScanHome(onEditAvoided: () => setState(() => index = 2)),
+          ScanHome(onEditAvoided: () => open(2)),
           const SavedScreen(),
-          const ProfileScreen(embedded: true),
+          ProfileScreen(key: skin, embedded: true),
         ],
       ),
     ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: index,
-      onDestinationSelected: (value) => setState(() => index = value),
+      onDestinationSelected: open,
       destinations: const [
         NavigationDestination(
           icon: Icon(Icons.document_scanner_outlined),

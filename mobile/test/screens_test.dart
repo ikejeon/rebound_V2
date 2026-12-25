@@ -208,6 +208,75 @@ void main() {
     expect(state.profile.avoidIngredients, ['retinol', 'gone']);
   });
 
+  testWidgets('a name that is only typed is added when the page is left', (
+    tester,
+  ) async {
+    await avoids(['Parabens']);
+    final checked = <Object?>[];
+    await show(
+      tester,
+      ResultScreen(
+        result: AssessmentResult(
+          assessed('one', ['Water', 'Fragrance'], avoids: ['Parabens']),
+        ),
+      ),
+      service: api((path, request) {
+        if (path != '/assessments') return <String>[];
+        final body = jsonDecode(request.body) as Map;
+        checked.add(body['profile']['avoidIngredients']);
+        return assessed('two', ['Water', 'Fragrance'], avoided: ['Fragrance']);
+      }),
+    );
+    for (final leave in [
+      () => tester.tap(find.text('Done')),
+      () => tester.pageBack(),
+    ]) {
+      await avoids(['Parabens']);
+      checked.clear();
+      await tester.tap(find.text('Change my skin profile'));
+      await tester.pumpAndSettle();
+      await tester.enterText(avoidField, 'Fragrance');
+      await tester.pump();
+      await leave();
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileScreen), findsNothing);
+      expect(checked, [
+        ['Parabens', 'Fragrance'],
+      ]);
+      expect((await store.profile()).avoidIngredients, [
+        'Parabens',
+        'Fragrance',
+      ]);
+      expect(find.text('Has an ingredient you avoid'), findsOne);
+    }
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(state.profile.avoidIngredients, ['Parabens']);
+  });
+
+  testWidgets('a name that is only typed is added when the tab is left', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ReboundApp(state: state, api: api((_, _) => <Object>[])),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Your skin'));
+    await tester.pumpAndSettle();
+    await tester.enterText(avoidField, 'A' * 101);
+    await tester.tap(find.text('Saved'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('You can list up to 40'), findsOne);
+    expect(avoidField.hitTestable(), findsOne, reason: 'to correct it');
+
+    await tester.enterText(avoidField, 'Fragrance');
+    await tester.tap(find.text('Saved'));
+    await tester.pumpAndSettle();
+    expect(avoidField.hitTestable(), findsNothing);
+    expect(state.profile.avoidIngredients, ['Fragrance']);
+    expect(find.textContaining('Fragrance was added'), findsOne);
+  });
+
   testWidgets('deleting everything asks first', (tester) async {
     await state.updateProfile(const SkinProfile(skinType: 'dry'));
     await state.save(AssessmentResult(assessed('one', ['Water'])));
