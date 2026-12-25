@@ -216,6 +216,35 @@ void main() {
     }
   });
 
+  test('a warning about a group stays, however the group is typed', () {
+    for (final name in ['Silicone', 'Silicones']) {
+      for (final (listed, older) in [
+        (['Dimethicone'], false),
+        (['Dimethicone', 'Dimethiconol'], false),
+        (['Dimethicone', 'Dimethiconol'], true),
+      ]) {
+        final names = listed.map((name) => '“$name”').join(', ');
+        final group = listed.length == 1
+            ? 'is on this label. It is a silicone'
+            : 'are on this label. They are silicones';
+        Verdict verdict(List<String> today) => result(
+          ingredients: [for (final name in listed) entry(name, name)],
+          avoided: [name, 'Ascorbic Acid'],
+          findings: [
+            finding(
+              'avoidance_conflict',
+              '$names $group, and you asked to avoid those.',
+            ),
+          ],
+          today: today,
+          older: older,
+        ).verdict;
+        expect(verdict([name, 'Vitamin C']), Verdict.avoid);
+        expect(verdict(['Ascorbic Acid']), Verdict.changed);
+      }
+    }
+  });
+
   test('dates are readable, and unreadable ones are left out', () {
     expect(formatDate('2026-09-22'), '22 Sep 2026');
     expect(formatDate('soon'), isNull);

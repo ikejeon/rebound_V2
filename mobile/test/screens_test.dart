@@ -452,7 +452,8 @@ void main() {
     );
     expect(find.textContaining('Nothing you avoid'), findsNothing);
     expect(find.textContaining('Has an ingredient you avoid'), findsOne);
-    expect(find.textContaining('Open each one and check it again'), findsOne);
+    // An older result cannot tell whether a name was only written differently.
+    expect(find.textContaining('may have changed since these'), findsOne);
   });
 
   /// A saved product with the explanation "Old summary."
@@ -544,6 +545,34 @@ void main() {
     expect(find.text('Old summary.'), findsOne);
     expect(find.textContaining('earlier check'), findsOne);
     expect(find.text(aiDisclosure), findsOne);
+  });
+
+  testWidgets('checking again keeps a warning that only AI has given', (
+    tester,
+  ) async {
+    const warning = '“Parfm” may be a misspelling of “Parfum”…';
+    final checked = assessed('one', ['Water', 'Parfm'], avoids: ['Parfum']);
+    await avoids(['Parfum']);
+    await show(
+      tester,
+      ResultScreen(
+        result: AssessmentResult({
+          ...checked,
+          'explanation': {
+            'status': 'available',
+            'summary': 'Old summary.',
+            'conflicts': [warning],
+          },
+        }),
+        saved: true,
+      ),
+      service: api((_, _) => checked),
+    );
+    await tester.tap(find.text('Check again with my current profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save changes'), findsOne);
+    expect(find.text('May have something you avoid'), findsOne);
+    expect(find.text(warning), findsOne);
   });
 
   testWidgets('an explanation for another avoid list is marked as such', (

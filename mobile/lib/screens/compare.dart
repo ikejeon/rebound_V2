@@ -59,7 +59,7 @@ class CompareScreen extends StatelessWidget {
             if (readings.any((reading) => reading.change != null) ||
                 (!_sameBasis && results.any((r) => r.score != null)))
               const Hint(
-                'Your skin profile has changed since these checks. Open each one and check it again to compare them fairly.',
+                'Your skin profile may have changed since these checks. Open each one and check it again to compare them fairly.',
               ),
             _Names('In both', shared, none: 'They share no ingredients.'),
             _Names('Only in ${results.first.name}', only(first, second)),

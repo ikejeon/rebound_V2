@@ -334,12 +334,14 @@ final _betweenWords = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 String _words(String name) =>
     name.toLowerCase().replaceAll(_betweenWords, ' ').trim();
 
-/// Whether [text] has the words of [name], or a word that ends in the name of a
-/// group: "Parabens" covers "Methylparaben".
+/// Whether [text] has the words of [name], also as the plural that the API uses
+/// for a group, or a word that ends in the name of a group: "Parabens" covers
+/// "Methylparaben".
 bool _mentions(String text, String name) {
   final words = ' ${_words(text)} ';
   final wanted = _words(name);
   return words.contains(' $wanted ') ||
+      words.contains(' ${wanted}s ') ||
       wanted.length > 4 &&
           wanted.endsWith('s') &&
           words.contains('${wanted.substring(0, wanted.length - 1)} ');
