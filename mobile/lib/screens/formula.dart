@@ -27,7 +27,7 @@ class _Problem implements Exception {
 class FormulaScreen extends StatefulWidget {
   final Json? candidate;
 
-  /// A label photo to read at once.
+  /// A label photo to read at once. It was taken for the list that was kept.
   final XFile? photo;
   const FormulaScreen({super.key, this.candidate, this.photo});
   @override
@@ -35,19 +35,26 @@ class FormulaScreen extends StatefulWidget {
 }
 
 class _FormulaScreenState extends State<FormulaScreen> {
-  late final ingredients = LabelController(
-    text: widget.candidate?['ingredientsText'] as String? ?? '',
-  );
-  late String category = widget.candidate?['category'] as String? ?? 'unknown';
-  late String useType = widget.candidate?['useType'] as String? ?? 'unknown';
+  /// The form as it opens for this product.
+  late final Json blank = {
+    'ingredientsText': widget.candidate?['ingredientsText'] ?? '',
+    'category': widget.candidate?['category'] ?? 'unknown',
+    'useType': widget.candidate?['useType'] ?? 'unknown',
+    'fromPhoto': false,
+    'photoText': null,
+    'outside': <String, String>{},
+  };
+  final ingredients = LabelController();
+  late String category;
+  late String useType;
   bool confirmed = false;
-  bool fromPhoto = false;
+  late bool fromPhoto;
 
   /// All the text in the photo, while the box holds only part of it.
   String? photoText;
 
   /// Ingredients anywhere in the photo, by ID, as they are printed.
-  Map<String, String> outside = {};
+  late Map<String, String> outside;
   ImageSource source = ImageSource.camera;
   bool useAi = false;
   _Task? task;
@@ -57,6 +64,19 @@ class _FormulaScreenState extends State<FormulaScreen> {
   /// What went wrong last, shown where its task was started.
   ({_Task task, Object error})? failure;
   final photoMessage = GlobalKey();
+
+  late final AppState app = context.read<AppState>();
+  String get product => widget.candidate?['id'] as String? ?? '';
+
+  /// Whether the form opened with a list that was not checked last time.
+  bool resumed = false;
+
+  /// The list that a photo or a button replaced last.
+  Json? replaced;
+  final replacedMessage = GlobalKey();
+
+  /// The list that was checked last, which need not be kept.
+  String? assessed;
 
   /// Which names are known, as of [resolvedRevision].
   Json? resolved;
@@ -69,19 +89,78 @@ class _FormulaScreenState extends State<FormulaScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.photo case final photo?) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => readPhoto(() async => photo),
-      );
-    }
+    final kept = app.drafts[product];
+    fill(kept ?? blank);
+    resumed = kept != null && !empty;
+    final photo = widget.photo;
+    if (photo == null && !resumed) return;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => photo == null
+          ? checkNames()
+          : readPhoto(() async => photo, rest: kept?['photo'] == 'rest'),
+    );
   }
 
   @override
   void dispose() {
     waiting?.cancel();
+    keep();
     ingredients.dispose();
     super.dispose();
   }
+
+  Json contents() => {
+    'ingredientsText': ingredients.text,
+    'category': category,
+    'useType': useType,
+    'fromPhoto': fromPhoto,
+    'photoText': photoText,
+    'outside': outside,
+  };
+
+  void fill(Json contents) {
+    ingredients.text = contents['ingredientsText'] as String;
+    category = contents['category'] as String;
+    useType = contents['useType'] as String;
+    fromPhoto = contents['fromPhoto'] as bool;
+    photoText = contents['photoText'] as String?;
+    outside = Map.from(contents['outside'] as Map);
+  }
+
+  /// Keeps a list that was not checked yet, so that leaving the page does not
+  /// lose it. Android can also close the app while the camera is open; [photo]
+  /// says what the photo is of then.
+  void keep({String? photo}) {
+    final text = ingredients.text.trim();
+    final kept =
+        photo != null ||
+        !['', blank['ingredientsText'].trim(), assessed].contains(text);
+    app.keepDraft(
+      product,
+      kept
+          ? {...contents(), 'candidate': widget.candidate, 'photo': ?photo}
+          : null,
+    );
+  }
+
+  /// Fills the form with [next] and offers the list that it held before.
+  Future<void> replaceForm(Json next) {
+    replaced = contents();
+    resumed = false;
+    show(replacedMessage);
+    return changeForm(next);
+  }
+
+  /// Fills the form with [next] and checks its names.
+  Future<void> changeForm(Json next) {
+    fill(next);
+    return replaceLabel(ingredients.text);
+  }
+
+  /// Brings a message into view, as its button can be further down the page.
+  void show(GlobalKey message) => WidgetsBinding.instance.addPostFrameCallback(
+    (_) => message.currentContext?.findRenderObject()?.showOnScreen(),
+  );
 
   Json draft() => {
     'formulaId': widget.candidate?['id'],
@@ -131,12 +210,7 @@ class _FormulaScreenState extends State<FormulaScreen> {
     } finally {
       if (mounted) setState(() => task = null);
     }
-    if (failure?.task == _Task.photo) {
-      // The photo can have been asked for further down the page.
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => photoMessage.currentContext?.findRenderObject()?.showOnScreen(),
-      );
-    }
+    if (failure?.task == _Task.photo) show(photoMessage);
   }
 
   /// Whether the phone keeps Rebound from the camera or the photos.
@@ -166,7 +240,13 @@ class _FormulaScreenState extends State<FormulaScreen> {
     Future<XFile?> Function() pick, {
     bool rest = false,
   }) => run(_Task.photo, () async {
-    final image = await pick();
+    keep(photo: rest ? 'rest' : 'list');
+    final XFile? image;
+    try {
+      image = await pick();
+    } finally {
+      if (mounted) keep();
+    }
     if (image == null) return;
     final read = await readPhotoText(image);
     if (!mounted) return;
@@ -177,17 +257,24 @@ class _FormulaScreenState extends State<FormulaScreen> {
     }
     final before = ingredients.text;
     final partial = read.list != read.all;
-    fromPhoto = true;
-    if (!rest) outside = {};
-    photoText = !partial && (!rest || photoText == null)
-        ? null
-        : rest
-        ? '${photoText ?? before}\n${read.all}'
-        : read.all;
+    final next = {
+      ...contents(),
+      'ingredientsText': rest
+          ? addNames(before, splitNames(read.list))
+          : read.list,
+      'fromPhoto': true,
+      if (!rest) 'outside': <String, String>{},
+      'photoText': !partial && (!rest || photoText == null)
+          ? null
+          : rest
+          ? '${photoText ?? before}\n${read.all}'
+          : read.all,
+    };
     await Future.wait([
-      replaceLabel(rest ? addNames(before, splitNames(read.list)) : read.list),
+      rest ? changeForm(next) : replaceForm(next),
       if (partial) findOutside(read.all),
     ]);
+    if (mounted) keep();
   });
 
   /// Finds ingredients in [all] the text of a photo, as part of a list can be
@@ -217,6 +304,7 @@ class _FormulaScreenState extends State<FormulaScreen> {
   /// the label, so a failed request is not reported.
   Future<void> checkNames() async {
     waiting?.cancel();
+    keep();
     final revision = draftRevision;
     if (empty) {
       setState(() => resolved = null);
@@ -255,6 +343,8 @@ class _FormulaScreenState extends State<FormulaScreen> {
     final profile = context.read<AppState>().profile;
     final result = await context.read<ReboundApi>().assess(submitted, profile);
     if (!mounted) return;
+    assessed = submitted['ingredientsText'] as String;
+    keep();
     setState(() => task = null);
     await Navigator.push(
       context,
@@ -365,6 +455,20 @@ class _FormulaScreenState extends State<FormulaScreen> {
                     const SizedBox(height: 16),
                   ],
                 ),
+              if (replaced case final earlier?
+                  when earlier['ingredientsText'].trim() != '')
+                _Notice(
+                  'This replaced the list you had.',
+                  key: replacedMessage,
+                  action: 'Bring it back',
+                  onPressed: busy ? null : () => replaceForm(earlier),
+                )
+              else if (resumed)
+                _Notice(
+                  'This is the list you were working on.',
+                  action: 'Start over',
+                  onPressed: busy ? null : () => replaceForm(blank),
+                ),
               TextField(
                 key: const Key('ingredient-input'),
                 enabled: !busy,
@@ -400,10 +504,11 @@ class _FormulaScreenState extends State<FormulaScreen> {
                       TextButton.icon(
                         onPressed: busy
                             ? null
-                            : () {
-                                photoText = null;
-                                replaceLabel(all);
-                              },
+                            : () => replaceForm({
+                                ...contents(),
+                                'ingredientsText': all,
+                                'photoText': null,
+                              }),
                         icon: const Icon(Icons.notes),
                         label: const Text('Show all the text'),
                       ),
@@ -522,6 +627,32 @@ class _FormulaScreenState extends State<FormulaScreen> {
       ),
     );
   }
+}
+
+/// Says what happened to the list in the box, with a way to undo it.
+class _Notice extends StatelessWidget {
+  final String text;
+  final String action;
+  final VoidCallback? onPressed;
+  const _Notice(
+    this.text, {
+    super.key,
+    required this.action,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        Semantics(liveRegion: true, child: Text(text)),
+        TextButton(onPressed: onPressed, child: Text(action)),
+      ],
+    ),
+  );
 }
 
 /// Which names were recognized, and corrections the user may accept.

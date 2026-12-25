@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,6 +95,64 @@ void main() {
     await store.close();
   });
 
+  test('what an earlier version stored is still there', () async {
+    final folder = Directory.systemTemp.createTempSync('rebound-store');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final path = '${folder.path}/rebound.db';
+    final old = await databaseFactoryFfiNoIsolate.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, _) async {
+          await db.execute(
+            'CREATE TABLE profile (id INTEGER PRIMARY KEY CHECK (id=1), body TEXT NOT NULL)',
+          );
+          await db.execute(
+            'CREATE TABLE saved_assessments (id TEXT PRIMARY KEY, body TEXT NOT NULL, saved_at TEXT NOT NULL)',
+          );
+        },
+      ),
+    );
+    await old.insert('profile', {
+      'id': 1,
+      'body': '{"skinType":"dry","avoidIngredients":["Fragrance"]}',
+    });
+    await old.insert('saved_assessments', {
+      'id': 'one',
+      'body': jsonEncode(fixture),
+      'saved_at': '2026-12-01T00:00:00Z',
+    });
+    await old.close();
+
+    Future<void> opened(Future<void> Function(AppState) use) async {
+      final store = await LocalStore.open(
+        factory: databaseFactoryFfiNoIsolate,
+        databasePath: path,
+      );
+      final app = AppState(store);
+      await app.load();
+      await use(app);
+      app.dispose();
+      await store.close();
+    }
+
+    await opened((app) async {
+      expect(app.profile.avoidIngredients, ['Fragrance']);
+      expect(app.saved.single.name, AssessmentResult(fixture).name);
+      await app.keepDraft('', {'ingredientsText': 'Water'});
+      await app.keepDraft('a', {'ingredientsText': 'Mica'});
+      await app.keepDraft('', {'ingredientsText': 'Water, Mica'});
+      await app.keepDraft('b', {'ingredientsText': 'Talc'});
+      await app.keepDraft('b', null);
+    });
+    await opened((app) async {
+      expect(app.drafts.keys, ['a', '']);
+      expect(app.drafts['']?['ingredientsText'], 'Water, Mica');
+      await app.clear();
+      expect(app.drafts, isEmpty);
+    });
+    await opened((app) async => expect(app.drafts, isEmpty));
+  });
   test(
     'local profile/history survive reload, and clearing removes both',
     () async {

@@ -45,7 +45,7 @@ class AboutScreen extends StatelessWidget {
             children: [
               _Point(
                 Icons.phone_iphone,
-                'Your skin profile and saved products are kept on this phone, and in your own backup if you make one. Delete them at any time under “Your skin”.',
+                'Your skin profile, saved products and unfinished lists are kept on this phone, and in your own backup if you make one. Delete them at any time under “Your skin”.',
               ),
               _Point(
                 Icons.photo_camera_outlined,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -555,6 +556,168 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('hard to read'), findsNothing);
   });
+
+  const product = {...candidate, 'brand': 'Example'};
+  const box = Key('ingredient-input');
+  String label(WidgetTester tester) =>
+      tester.widget<TextField>(find.byKey(box)).controller!.text;
+
+  testWidgets('a list is kept until it is checked', (tester) async {
+    await open(tester, screen: const HomeScreen(), (path, _) {
+      if (path == '/products') return [product];
+      return path == '/assessments' ? assessment : names(['Aqua', 'Mica']);
+    });
+    Future<void> check(String product) async {
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(product));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> leave() async {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+
+    const mine = 'Check an ingredient list';
+    await check(mine);
+    expect(find.text('Start over'), findsNothing);
+    await tester.enterText(find.byKey(box), 'Aqua, Mica');
+    await leave();
+
+    // Each product has its own list.
+    await check('Test serum');
+    expect(label(tester), 'Aqua, Glycerol X');
+    expect(find.text('Start over'), findsNothing);
+    await tester.enterText(find.byKey(box), 'Aqua, Glycerin');
+    await leave();
+    await check('Test serum');
+    expect(label(tester), 'Aqua, Glycerin');
+    await tester.tap(find.text('Start over'));
+    await tester.pumpAndSettle();
+    expect(label(tester), 'Aqua, Glycerol X');
+    await leave();
+
+    await check(mine);
+    expect(label(tester), 'Aqua, Mica');
+    expect(find.text('This is the list you were working on.'), findsOne);
+    expect(find.text('We recognize every name.'), findsOne);
+    expect(assessButton(tester).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('confirm-label')));
+    await tester.pump();
+    await tester.tap(find.text('See my result'));
+    await tester.pumpAndSettle();
+    await leave();
+    expect(label(tester), 'Aqua, Mica');
+    await leave();
+    await check(mine);
+    expect(label(tester), isEmpty);
+  });
+
+  testWidgets('a list that was replaced can be brought back', (tester) async {
+    await photograph(
+      tester,
+      ['GLOW, soft skin', 'Ingredients: Aqua, Mxca, Talc'],
+      {'Aqua', 'Mica', 'Talc'},
+    );
+    final bringBack = find.text('Bring it back');
+    expect(bringBack, findsNothing);
+    Future<void> press(String button) async {
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(find.byKey(box), 'Aqua, Mica, Talc');
+    await press('Show all the text');
+    expect(label(tester), startsWith('GLOW'));
+    await press('Bring it back');
+    expect(label(tester), 'Aqua, Mica, Talc');
+    expect(find.text('Show all the text'), findsOne);
+    // Bringing it back replaced the other, which is not lost either.
+    await press('Bring it back');
+    expect(label(tester), startsWith('GLOW'));
+    await press('Bring it back');
+
+    showText(tester, ['Ingredients: Silica, Kaolin, Retinol']);
+    await press('Take photo');
+    expect(label(tester), 'Silica, Kaolin, Retinol');
+    await press('Bring it back');
+    expect(label(tester), 'Aqua, Mica, Talc');
+  });
+
+  testWidgets('the way back to a replaced list is in view', (tester) async {
+    await photograph(
+      tester,
+      ['GLOW, soft skin', 'Ingredients: Aqua, Mica, Talc'],
+      {'Aqua', 'Mica', 'Talc'},
+      size: const Size(375, 667),
+    );
+    await tester.ensureVisible(find.text('Show all the text'));
+    await tester.pumpAndSettle();
+    expect(find.text('My photos').hitTestable(), findsNothing);
+    await tester.tap(find.text('Show all the text'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bring it back').hitTestable(), findsOne);
+  });
+
+  testWidgets(
+    'a photo of the rest joins its list after Android closed the app',
+    (tester) async {
+      Future<void> start(Object? Function(MethodCall) camera) async {
+        answer(tester, 'plugins.flutter.io/image_picker', camera);
+        await open(tester, screen: const HomeScreen(), (path, body) {
+          if (path == '/products') return [product];
+          return names(splitNames(body['ingredientsText'] as String));
+        });
+        await tester.pumpAndSettle();
+      }
+
+      final photo = File('${Directory.systemTemp.path}/rebound-rest-photo.jpg')
+        ..createSync();
+      showText(tester, ['Ingredients: Aqua, Mxca, Talc,']);
+      var closed = false;
+      await start(
+        (call) => call.method == 'retrieve'
+            ? null
+            : closed
+            ? Completer<Object?>().future
+            : photo.path,
+      );
+      await tester.tap(find.text('Test serum'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take photo'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(box), 'Aqua, Mica, Talc');
+      await tester.pumpAndSettle();
+      closed = true;
+      await tester.tap(find.text('Add a photo of the rest'));
+      await tester.pump();
+
+      // The app is gone. It starts again with only what the phone has kept.
+      final stored = AppState(store);
+      addTearDown(stored.dispose);
+      await tester.runAsync(stored.load);
+      await tester.pumpWidget(const SizedBox());
+      final running = state;
+      state = stored;
+      addTearDown(() => state = running);
+      photo.createSync();
+      showText(tester, ['Talc, Silica, Kaolin, Retinol, Panthenol']);
+      await start((call) {
+        expect(call.method, 'retrieve');
+        return {
+          'type': 'image',
+          'path': photo.path,
+          'pathList': [photo.path],
+        };
+      });
+      expect(
+        label(tester),
+        'Aqua, Mica, Talc, Silica, Kaolin, Retinol, Panthenol',
+      );
+      expect(find.text('Test serum'), findsOne);
+      expect(find.text('This is the list you were working on.'), findsOne);
+    },
+  );
 
   testWidgets('a photo survives Android closing the app behind the camera', (
     tester,

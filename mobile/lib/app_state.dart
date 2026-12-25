@@ -6,11 +6,28 @@ class AppState extends ChangeNotifier {
   final LocalStore store;
   SkinProfile profile = const SkinProfile();
   List<AssessmentResult> saved = [];
+
+  /// Ingredient lists that were not checked yet, by the ID of their product, or
+  /// '' for none. The one changed last is at the end.
+  Map<String, Json> drafts = {};
   AppState(this.store);
   Future<void> load() async {
     profile = await store.profile();
     saved = await store.saved();
+    drafts = await store.drafts();
     notifyListeners();
+  }
+
+  /// Keeps an unfinished list; null forgets it. A phone that cannot store it
+  /// still has it until the app is closed.
+  Future<void> keepDraft(String product, Json? draft) async {
+    if (drafts.remove(product) == null && draft == null) return;
+    if (draft != null) drafts[product] = draft;
+    try {
+      await store.keepDraft(product, draft);
+    } on Exception {
+      // Losing it later is better than an error about something unasked.
+    }
   }
 
   /// Shows the change at once, and takes it back if it cannot be stored.
@@ -62,6 +79,7 @@ class AppState extends ChangeNotifier {
     await store.clear();
     profile = const SkinProfile();
     saved = [];
+    drafts = {};
     notifyListeners();
   }
 }

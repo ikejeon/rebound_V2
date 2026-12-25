@@ -41,9 +41,20 @@ class _HomeScreenState extends State<HomeScreen> {
       return; // The user can take the photo again.
     }
     if (photo == null || !mounted) return;
+    final draft = context
+        .read<AppState>()
+        .drafts
+        .values
+        .where((draft) => draft['photo'] != null)
+        .lastOrNull;
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(builder: (_) => FormulaScreen(photo: photo)),
+      MaterialPageRoute<void>(
+        builder: (_) => FormulaScreen(
+          candidate: draft?['candidate'] as Json?,
+          photo: photo,
+        ),
+      ),
     );
   }
 

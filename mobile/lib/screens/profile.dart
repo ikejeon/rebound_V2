@@ -100,7 +100,7 @@ class ProfileScreenState extends State<ProfileScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Delete everything?'),
         content: const Text(
-          'This deletes your skin profile and all saved products from this phone. It can\'t be undone.',
+          'This deletes your skin profile, all saved products and unfinished lists from this phone. It can\'t be undone.',
         ),
         actions: [
           TextButton(
