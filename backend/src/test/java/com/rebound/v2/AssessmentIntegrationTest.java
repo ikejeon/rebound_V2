@@ -189,6 +189,28 @@ class AssessmentIntegrationTest {
             "Silicones"));
   }
 
+  /** The avoidance finding for each label, avoided name and expected words in the explanation. */
+  void assertFound(String kind, String[][] cases) {
+    for (String[] c : cases) {
+      var found =
+          findings(c[0], c[1]).stream().filter(f -> f.kind().contains("avoidance")).toList();
+      assertEquals(List.of(kind), found.stream().map(Finding::kind).toList(), c[0] + " / " + c[1]);
+      String detail = found.getFirst().detail();
+      assertTrue(detail.contains(c[2]), detail);
+    }
+  }
+
+  @Test
+  void aMisreadNameBesideAColorNumberIsStillAQuestion() {
+    assertFound(
+        "possible_avoidance",
+        new String[][] {
+          {"Water, Parfurn Titanium Dioxide (CI 77891), Mica", "Fragrance", "Parfurn Titanium"},
+          {"Water, Fragance Red 40 (CI 16035)", "Fragrance", "Fragance Red 40"},
+          {"Methylparabon Yellow 5 (CI 19140)", "Parabens", "Methylparabon Yellow 5"},
+        });
+  }
+
   @Test
   void ingredientNamesAreSuggestedWhileTyping() throws Exception {
     var client = HttpClient.newHttpClient();

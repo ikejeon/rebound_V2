@@ -175,6 +175,24 @@ class NormalizerTest {
     assertEquals(id, found == null ? null : found.id());
   }
 
+  @Test
+  void aColorNumberDoesNotStandForTheOtherNamesInItsEntry() {
+    var colors =
+        new Normalizer(
+            List.of(
+                new Ingredient("white", "Titanium Dioxide", List.of("CI 77891"), "x"),
+                new Ingredient("red", "CI 16035", List.of("Red 40"), "x"),
+                new Ingredient("fragrance", "Fragrance", List.of("Parfum"), "x")),
+            "v");
+    for (String entry :
+        List.of("Parfurn Titanium Dioxide (CI 77891)", "Butylpheny Ide (CI 77891)", "Aqa CI 77891"))
+      assertNull(colors.identify(entry), entry);
+    for (String entry : List.of("Titanium Dioxide - CI 77891", "FD&C Red Aluminum Lake CI 16035"))
+      assertNotNull(colors.identify(entry), entry);
+    var resolved = colors.resolve(request("Fragance Red 40 (CI 16035)"), null);
+    assertEquals(List.of("Fragance Red 40 (CI 16035)"), resolved.unresolved());
+  }
+
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',

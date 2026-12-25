@@ -44,8 +44,13 @@ final class Normalizer {
   private static final int MAX_CORRECTIONS = 60;
   private static final int MAX_EFFORT = 3000;
   private static final int MAX_NAME_LINES = 3;
-  // As in "Yellow 5 Aluminum Lake (CI 19140)"; more words are another name run together with it.
-  private static final int MAX_COLOR_WORDS = 6;
+  // What can stand beside a color index number, as in "Yellow 5 Aluminum Lake (CI 19140)".
+  private static final Set<String> COLOR_WORDS =
+      Set.of(
+          "aluminum", "ammonium", "barium", "black", "blue", "brilliant", "bronze", "brown",
+          "calcium", "color", "ferric", "gold", "green", "iron", "lake", "orange", "oxide", "pearl",
+          "pigment", "pink", "powder", "purple", "red", "silver", "sodium", "ultramarine", "violet",
+          "white", "yellow");
 
   // Between names. Some brands use bullets, which are also read as a raised dot.
   private static final String SEPARATORS = ",;\n•·∙●|";
@@ -148,11 +153,18 @@ final class Normalizer {
     if (named != null) return named;
     // "Red Lake (CI 15850)" is not a known name, but its number is.
     String entry = plain(text);
-    if (entry.split(" ").length > MAX_COLOR_WORDS
-        || forms(outer(entry)).stream().anyMatch(Objects::nonNull)) return null;
+    if (forms(outer(entry)).stream().anyMatch(Objects::nonNull)) return null;
     Set<Ingredient> colors = new HashSet<>();
     COLOR_INDEX.matcher(entry).results().forEach(m -> colors.add(lookup(m.group())));
-    return only(colors);
+    Ingredient color = only(colors);
+    if (color == null) return null;
+    // Any other word can belong to a misread name that runs together with the color.
+    Set<String> known = new HashSet<>(COLOR_WORDS);
+    allNames(color).forEach(name -> known.addAll(words(name)));
+    return words(COLOR_INDEX.matcher(entry).replaceAll(" ")).stream()
+            .allMatch(word -> word.length() < 3 || known.contains(word))
+        ? color
+        : null;
   }
 
   /** The ingredient that the words of an entry name, leaving out color index numbers. */
