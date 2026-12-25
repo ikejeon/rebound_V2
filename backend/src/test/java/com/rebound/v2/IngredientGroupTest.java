@@ -34,7 +34,7 @@ class IngredientGroupTest {
     assertNull(named(name));
   }
 
-  /** The seven that https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics lists. */
+  /** Those that https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics lists, and others. */
   @ParameterizedTest
   @ValueSource(
       strings = {
@@ -47,6 +47,9 @@ class IngredientGroupTest {
         "Quaternium-15",
         "2-Bromo-2-Nitropropane-1,3-Diol",
         "Methylene Glycol",
+        "7-Ethylbicyclooxazolidine",
+        "Dimethyl Oxazolidine",
+        "Polymethoxy Bicyclic Oxazolidine",
         "Formaldehyde",
       })
   void formaldehydeIncludesWhatReleasesIt(String name) {
