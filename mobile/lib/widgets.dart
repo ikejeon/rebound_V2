@@ -20,11 +20,17 @@ void showMessage(
     ),
   );
 
-/// Opens a web page outside the app and says so when it cannot be opened.
-Future<void> openPage(BuildContext context, String? url) async {
+/// Opens a web page outside the app, or the [email] app for an address, and
+/// says so when it cannot be opened.
+Future<void> openPage(
+  BuildContext context,
+  String? url, {
+  bool email = false,
+}) async {
   final uri = Uri.tryParse(url ?? '');
+  final mail = email && uri?.scheme == 'mailto';
   var opened = false;
-  if (uri != null && ['http', 'https'].contains(uri.scheme)) {
+  if (uri != null && (mail || ['http', 'https'].contains(uri.scheme))) {
     try {
       opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (_) {
@@ -32,7 +38,12 @@ Future<void> openPage(BuildContext context, String? url) async {
     }
   }
   if (!opened && context.mounted) {
-    showMessage(context, 'This page could not be opened.');
+    showMessage(
+      context,
+      mail
+          ? 'We couldn\'t open your email app. Write to ${uri!.path}.'
+          : 'This page could not be opened.',
+    );
   }
 }
 

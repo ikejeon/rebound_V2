@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -805,6 +806,40 @@ void main() {
     }
   });
 
+  testWidgets('a problem can be reported when there is an address for it', (
+    tester,
+  ) async {
+    final launched = <String>[];
+    var opens = true;
+    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(launcher, (call) async {
+      if (opens) launched.add((call.arguments as Map)['url'] as String);
+      return opens;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
+
+    final report = find.text('Report a problem');
+    await show(tester, const AboutScreen());
+    expect(report, findsNothing);
+    for (final address in [
+      'mailto:help@example.com',
+      'https://example.com/help',
+    ]) {
+      await show(tester, AboutScreen(support: address));
+      await tester.tap(report);
+      await tester.pumpAndSettle();
+      expect(launched.removeLast(), address);
+    }
+
+    // A phone without an email app still shows where to write.
+    opens = false;
+    await show(tester, const AboutScreen(support: 'mailto:help@example.com'));
+    await tester.tap(report);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('help@example.com'), findsOne);
+  });
+
   final long = AssessmentResult(
     assessed(
       'one',
@@ -818,7 +853,7 @@ void main() {
     'saved result': ResultScreen(result: long, saved: true),
     'compare': CompareScreen(results: [long, long]),
     'profile': const ProfileScreen(),
-    'about': const AboutScreen(),
+    'about': const AboutScreen(support: 'mailto:help@example.com'),
   };
   for (final MapEntry(key: name, value: screen) in screens.entries) {
     testWidgets('$name fits a small phone with double-size text', (
