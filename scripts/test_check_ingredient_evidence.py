@@ -1,7 +1,14 @@
+import contextlib
 import copy
+import io
 import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
+from urllib.error import HTTPError
 
+import check_ingredient_evidence
 from check_ingredient_evidence import (
     PACK,
     QUEUE,
@@ -91,6 +98,60 @@ class IngredientEvidenceTest(unittest.TestCase):
                 self.assertEqual([], problems(entry, known), f"{file.name} {entry['id']}")
                 ranks.append(entry["rank"])
         self.assertEqual(list(range(1, len(ranks) + 1)), ranks)
+
+
+class OnlineCheckTest(unittest.TestCase):
+    """Runs the whole online check against a server that gives the [answers] in turn."""
+
+    PAPER = {
+        "title": ENTRY["claims"][0]["source"]["title"],
+        "abstractText": "It led to improvement of stratum corneum hydration.",
+    }
+    BAD_REQUEST = (400, "Bad Request", {})
+
+    def check(self, *answers):
+        remaining = list(answers)
+
+        def server(request, timeout):
+            answer = remaining.pop(0)
+            if isinstance(answer, tuple):
+                error = HTTPError(request.full_url, *answer, io.BytesIO())
+                self.addCleanup(error.close)
+                raise error
+            return io.BytesIO(json.dumps({"resultList": {"result": answer}}).encode())
+
+        check_ingredient_evidence.fetch.cache_clear()
+        self.addCleanup(check_ingredient_evidence.fetch.cache_clear)
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch("check_ingredient_evidence.urlopen", server),
+            mock.patch("check_ingredient_evidence.time.sleep") as sleep,
+            mock.patch("sys.argv", ["check", "--online", f"{folder}/claims.json"]),
+            contextlib.redirect_stdout(io.StringIO()) as printed,
+        ):
+            Path(folder, "claims.json").write_text(json.dumps([ENTRY]))
+            status = check_ingredient_evidence.main()
+        self.waits = [call.args[0] for call in sleep.call_args_list]
+        self.assertEqual([], remaining)
+        return status, printed.getvalue()
+
+    def test_tries_a_refused_source_again_at_the_end(self):
+        self.assertEqual(0, self.check(self.BAD_REQUEST, [self.PAPER])[0])
+
+    def test_waits_as_long_as_the_server_asks(self):
+        busy = (429, "Too Many Requests", {"Retry-After": "30"})
+        self.assertEqual(0, self.check(busy, [self.PAPER])[0])
+        self.assertEqual([30], self.waits)
+
+    def test_a_source_that_stays_closed_is_not_a_failed_claim(self):
+        status, printed = self.check(self.BAD_REQUEST, self.BAD_REQUEST)
+        self.assertEqual(2, status)
+        self.assertIn("Glycerin: could not open", printed)
+
+    def test_a_claim_without_its_passage_or_source_fails(self):
+        other = self.PAPER | {"abstractText": "Something else."}
+        for answer in ([other], [], (404, "Not Found", {})):
+            self.assertEqual(1, self.check(answer)[0], answer)
 
 
 if __name__ == "__main__":
