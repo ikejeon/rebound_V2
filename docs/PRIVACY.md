@@ -10,24 +10,31 @@ Rebound checks the ingredient list of a skincare product for ingredients you avo
 
 - **Your skin profile:** skin type, whether your skin often reacts, what you care about, and the ingredients you avoid. It is sent when you check a label or ask for an explanation, as described below.
 - **Saved products** and their results.
+- **Ingredient lists you haven't finished checking,** with the text read from their photos.
+- **Your invitation key,** in the phone's protected storage.
 
 **Photos never leave your phone.** The text is read there, and the app then deletes its copy of the photo. Pictures in your photo library are not changed.
 
-On an iPhone, your own backup can include the profile and saved products. On Android, they are not part of the system backup. You can delete both in the app under "Your skin", and removing the app deletes them too.
+On an iPhone, your own backup can include all of this. On Android, it is left out of the system backup and of a transfer to a new phone. You can delete everything but the key in the app under "Your skin". Removing the app deletes everything, except that an iPhone can keep the key.
 
 ## What we receive
 
-- **When you add or edit a label:** its text, to check the names. **When you ask for the result:** also the kind of product and your skin profile. We use them to answer and do not store them.
+- **When you add or edit a label:** its text, the kind of product and how it is used, to check the names. After a photo, this can be all the text that was read in it, not only the ingredient list. **When you ask for the result:** also your skin profile. **When you check a product again, or ask about a saved one:** also the name you gave it. We use all this to answer and do not store it.
 - **When you add an ingredient you avoid:** the letters you type, to suggest names. **When you look up a barcode:** its number.
-- **Your invitation key,** while Rebound is open to invited testers only. We store a one-way code made from it, and how many AI requests it made and when, to keep within daily limits.
+- **Your invitation key,** while Rebound is open to invited testers only. We store a one-way code made from it, when it was issued or blocked, and how many AI requests it made, to keep within the limits. The minute of each request is deleted after about a day. The number per day is kept until we delete the key: when you ask us to, or at the latest [period] after the test ends. Backups can contain it for another [period].
+- **If you write to us:** your message and your address, to answer you. We delete them [period] after the matter is closed.
 - **Technical data.** Our hosting provider, [Render], can log your IP address, the time and the address requested. That address includes barcodes and the letters typed for a suggestion, but not label texts or profiles. It keeps these logs for [period].
 
 ## If you ask for an AI explanation
 
-This happens only when you turn on or press "Explain the ingredients".
+This happens only when you turn on "Explain the ingredients with AI" for a label, press "Explain the ingredients" on a result, or press "Try again" after it failed. Checking a product again does not ask for a new explanation by itself.
 
-- **Tavily,** a search service, receives the ingredient names and nothing about you. It may keep search queries and use them to improve its service.
-- **DeepSeek,** an AI service based in China, receives the ingredients, the kind of product and your skin profile, without your name, the product's name or your invitation key. It handles them under its own terms, may store them in China, and [may use them to improve its models – confirm for our account].
+- **Tavily,** a search service, receives the names of the ingredients and nothing about you. It may keep search queries and use them to improve its service.
+- **DeepSeek,** an AI service based in China, receives the ingredients, the kind of product, how it is used, and your skin profile, including the ingredients you avoid. It does not receive your name, the product's name or your invitation key. It handles them under its own terms, may store them in China, and [may use them to improve its models – confirm for our account].
+
+While "Explain the ingredients with AI" is on, the app also offers to look up a name on your label that it doesn't know. If you press that, the same goes to both, except your skin profile.
+
+Only names that we recognize as ingredients, or that look like a misspelling of one, are sent on. Any other text on the label, such as a brand or an address, stays with Rebound and is not stored.
 
 We keep the general research about ingredients, such as which studies mention them, to answer the next request sooner. It contains no profile and no product name. We do not keep your explanation, which is saved on your phone if you save the result.
 
@@ -43,7 +50,7 @@ Sources open in your browser, and those websites have their own policies.
 
 ## Your rights
 
-Depending on where you live, you can ask what we hold about you, have it corrected or deleted, or complain to a data protection authority. We hold little that we can connect to a person: for a tester, the usage record of an invitation key. Write to the address above.
+Depending on where you live, you can ask what we hold about you, have it corrected or deleted, or complain to a data protection authority. We hold little that we can connect to a person: for a tester, the usage record of an invitation key. To have it deleted, write to the address above and include the key, because we can't tell from your name which one is yours. The key stops working then.
 
 ## Children
 

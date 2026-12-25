@@ -8,12 +8,13 @@ services:
     dockerContext: .
     autoDeployTrigger: "off"
     healthCheckPath: /actuator/health
+    # Each sync puts these values back, whatever was set in the dashboard. AI_ENABLED isn't
+    # listed, so that a sync can't switch AI on again after an incident. It is off until
+    # someone switches it on in the dashboard.
     envVars:
       - key: REBOUND_ENVIRONMENT
         value: production
       - key: BETA_AUTH_ENABLED
-        value: "true"
-      - key: AI_ENABLED
         value: "true"
       - key: AI_BUDGET_USD
         value: "50"

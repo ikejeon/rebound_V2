@@ -261,8 +261,8 @@
    }
   },
   "explained": {
-   "id": "4d538434a5c1b6c94fe1d4247ff62a6e0fe10054a6706c2942bfc0eb17912bda",
-   "assessedAt": "2026-12-24T15:21:39.627027106Z",
+   "id": "66c9ed2dc3948c812ace398607545662a5874ef3a7a8e030537e55768ed5a8a5",
+   "assessedAt": "2026-12-25T06:54:08.716828589Z",
    "formula": {
     "formulaId": null,
     "name": "Soft Comfort Cream",
@@ -270,7 +270,7 @@
     "market": "US",
     "category": "moisturizer",
     "useType": "leave_on",
-    "rawText": "Water, Urea, Lactic Acid, Shea Butter, Paraffin",
+    "rawText": "Water, Glycerin, Urea, Beeswax",
     "ingredients": [
      {
       "raw": "Water",
@@ -278,24 +278,19 @@
       "name": "Water"
      },
      {
+      "raw": "Glycerin",
+      "ingredientId": "glycerin",
+      "name": "Glycerin"
+     },
+     {
       "raw": "Urea",
       "ingredientId": "urea",
       "name": "Urea"
      },
      {
-      "raw": "Lactic Acid",
-      "ingredientId": "lactic acid",
-      "name": "Lactic Acid"
-     },
-     {
-      "raw": "Shea Butter",
-      "ingredientId": "butyrospermum parkii butter",
-      "name": "Butyrospermum Parkii Butter"
-     },
-     {
-      "raw": "Paraffin",
-      "ingredientId": "paraffin",
-      "name": "Paraffin"
+      "raw": "Beeswax",
+      "ingredientId": "beeswax",
+      "name": "Beeswax"
      }
     ],
     "unresolved": [],
@@ -306,7 +301,7 @@
     "retrievedAt": null,
     "concentrations": {},
     "normalizationVersion": "identity-2026-12-23",
-    "hash": "58e883a44f8c2ed4bb12ec6ecb66fe0cb9689dbc23ce6779226f44b61f7d7769"
+    "hash": "0b8918fb393d42f25eefac00039c2d23ac2c5b402f7d157826f7ef0a7e32ad2b"
    },
    "profile": {
     "skinType": "combination",
@@ -350,12 +345,12 @@
     }
    ],
    "coverage": {
-    "labelEntries": 5,
-    "scoredGoals": 0,
-    "requestedGoals": 1,
     "unresolvedIngredients": 0,
-    "scientificReview": "pending_review",
-    "identifiedIngredients": 5
+    "requestedGoals": 1,
+    "scoredGoals": 0,
+    "labelEntries": 4,
+    "identifiedIngredients": 4,
+    "scientificReview": "pending_review"
    }
   }
  },
@@ -372,15 +367,23 @@
  ],
  "explanation": {
   "status": "available",
-  "assessmentId": "8a594f911dee5fa7405511b578756da5789a452cffc686aa8d71aaa5434994d8",
-  "explanationId": "071439147f76027342a726c038fc72b8fdb74fdc37dd3cb8caaa9c4973a3c4a0",
-  "knowledgeRevision": "fe80e4c6beac1afe8d322437a059f358044e432449b6f78139eae806becc104a",
-  "summary": "This moisturizer leans on urea, a natural part of your skin's moisture system, to support hydration and softness. Shea butter is a gentle botanical butter that was shown to be skin-compatible.",
+  "assessmentId": null,
+  "explanationId": "store-picture",
+  "knowledgeRevision": null,
+  "summary": "Glycerin is a humectant that conditions skin. Urea is part of your skin's own moisture system and helps hold water in. Beeswax is known for helping skin hold on to moisture and for softening the feel of skin.",
   "summarySourceIds": [
+   "b11b2b0a4c70b8e55e5018a7273d11ed7e5d1f908fe2efce4ee8acff5e0dc4e4",
    "d36c9f792b7ba8cd3a441793bc40f1ed8778e5ce09679eae6795d13db3c13911",
-   "7d380dc570f66ea7e2ffaee40ee26479e3341129e323e0aa74f922079a5e2e99"
+   "c314f09bb121c919b981deade520c2ae70e991542ba5ad0ab3141c94c8bd1513"
   ],
   "claims": [
+   {
+    "text": "Glycerin functions in cosmetics as a humectant that conditions the skin.",
+    "ingredient": "Glycerin",
+    "sourceIds": [
+     "b11b2b0a4c70b8e55e5018a7273d11ed7e5d1f908fe2efce4ee8acff5e0dc4e4"
+    ]
+   },
    {
     "text": "Urea is a component of the skin's natural moisturizing factor and helps preserve skin hydration and integrity.",
     "ingredient": "Urea",
@@ -389,29 +392,38 @@
     ]
    },
    {
-    "text": "Urea is hygroscopic, meaning it is capable of absorbing water, and it supports the hydration and integrity of the stratum corneum.",
+    "text": "Urea is hygroscopic, meaning it can absorb water, and it supports the hydration and integrity of the outer skin layer.",
     "ingredient": "Urea",
     "sourceIds": [
      "f63b9ba382f439a89fcd07765f24032f531341e4ee85078569974c2491d6d323"
     ]
    },
    {
-    "text": "Urea improves skin barrier function and is a common moisturizer and keratolytic agent in dermatology.",
-    "ingredient": "Urea",
+    "text": "Beeswax acts as an occlusive that helps create a semi-occlusive skin barrier and minimizes transepidermal water loss.",
+    "ingredient": "Beeswax",
     "sourceIds": [
-     "f63b9ba382f439a89fcd07765f24032f531341e4ee85078569974c2491d6d323"
+     "c314f09bb121c919b981deade520c2ae70e991542ba5ad0ab3141c94c8bd1513"
     ]
    },
    {
-    "text": "Shea butter was shown to be compatible with skin, with no interference with the skin barrier and no adverse reactions reported.",
-    "ingredient": "Shea Butter",
+    "text": "Beeswax serves as an emollient that helps soften and soothe the skin.",
+    "ingredient": "Beeswax",
     "sourceIds": [
-     "7d380dc570f66ea7e2ffaee40ee26479e3341129e323e0aa74f922079a5e2e99"
+     "c314f09bb121c919b981deade520c2ae70e991542ba5ad0ab3141c94c8bd1513"
     ]
    }
   ],
   "conflicts": [],
   "sources": [
+   {
+    "id": "b11b2b0a4c70b8e55e5018a7273d11ed7e5d1f908fe2efce4ee8acff5e0dc4e4",
+    "title": "Safety Assessment of Glycerin as Used in Cosmetics.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/31840548/",
+    "excerpt": "",
+    "retrievedAt": "2026-12-23T02:36:43.512163515Z",
+    "contentHash": "c1b34e5c7bc10d2947ac56b8d78ccf9184689da7ff3863a90b9c0ef455fee2cb",
+    "provenance": "web_source"
+   },
    {
     "id": "d36c9f792b7ba8cd3a441793bc40f1ed8778e5ce09679eae6795d13db3c13911",
     "title": "Topical urea in skincare: A review.",
@@ -431,19 +443,19 @@
     "provenance": "web_source"
    },
    {
-    "id": "7d380dc570f66ea7e2ffaee40ee26479e3341129e323e0aa74f922079a5e2e99",
-    "title": "Butyrospermum parkii butter increased the photostability and in vivo SPF of a molded sunscreen system.",
-    "url": "https://pubmed.ncbi.nlm.nih.gov/32385930/",
+    "id": "c314f09bb121c919b981deade520c2ae70e991542ba5ad0ab3141c94c8bd1513",
+    "title": "A review of the use of beeswax in skincare.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/36999457/",
     "excerpt": "",
-    "retrievedAt": "2026-12-23T02:36:46.035335437Z",
-    "contentHash": "f86d7f40552e5fafafb1a292f1212e7d0ba6ab57a4f41d91bfaad512fd35b728",
+    "retrievedAt": "2026-12-23T02:36:53.404072321Z",
+    "contentHash": "634a9281718644f42c5819c9942e899e22b70664f6c94443e493cf317f86ec08",
     "provenance": "web_source"
    }
   ],
   "uncovered": [],
   "model": "deepseek-flash",
   "promptVersion": "explanation-v3",
-  "generatedAt": "2026-12-23T02:36:50.690229115Z",
+  "generatedAt": "2026-12-23T02:36:53.388142605Z",
   "reason": null
  }
 }

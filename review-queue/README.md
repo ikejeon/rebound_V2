@@ -14,6 +14,8 @@
 
 Result on 2026-12-24: 1,075 claims written, 997 kept. 133 ingredients have a `gap`.
 
+Run step 4 again before a review. A claim that fails ends the check with exit code 1. A source that still can't be opened at the end is listed apart, with exit code 2: that says something about its server, not about the claim.
+
 ## One claim
 
 | Field | Meaning |

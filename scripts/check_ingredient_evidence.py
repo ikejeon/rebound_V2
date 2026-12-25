@@ -6,6 +6,9 @@ Usage: check_ingredient_evidence.py [--online] [file ...]
 Without --online it checks the form of the files. With it, it also opens every
 source and looks for the quoted passage. review-queue/README.md explains the
 files.
+
+The exit code is 1 when a claim fails, and 2 when the only trouble is a source
+that could not be opened, which says nothing about its claim.
 """
 
 import html
@@ -17,6 +20,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
+from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
@@ -41,6 +45,9 @@ CLAIM_KEYS = {
 }  # fmt: skip
 SOURCE_KEYS = {"title", "publisher", "year", "url", "pmid", "pmcid"}
 NCBI_TURN = threading.Lock()
+UNOPENED = "could not open"
+CONNECTION = (OSError, HTTPException)  # What can go wrong with one.
+LONGEST_WAIT = 60  # Seconds.
 
 
 def problems(entry: dict, known: set[str]) -> list[str]:
@@ -81,6 +88,12 @@ def machine_address(url: str) -> str:
     return url
 
 
+def wait_after(error: Exception, attempt: int) -> int:
+    """Seconds until the next try: what the server asks for, or a bit more each time."""
+    asked = error.headers.get("Retry-After", "") if isinstance(error, HTTPError) else ""
+    return int(asked) if asked.isdecimal() else 2 + 3 * attempt
+
+
 @lru_cache(maxsize=None)  # Several claims can cite one source.
 def fetch(url: str) -> bytes:
     url = machine_address(url)
@@ -94,13 +107,12 @@ def fetch(url: str) -> bytes:
         try:
             with urlopen(Request(url, headers=headers), timeout=20) as response:
                 return response.read()
-        except HTTPError as error:
-            if attempt == 3 or error.code in (400, 401, 403, 404):
+        except CONNECTION as error:
+            refused = getattr(error, "code", None) in (400, 401, 403, 404, 410)
+            wait = wait_after(error, attempt)
+            if attempt == 3 or refused or wait > LONGEST_WAIT:
                 raise
-        except OSError:
-            if attempt == 3:
-                raise
-        time.sleep(2 + 3 * attempt)
+        time.sleep(wait)
     raise AssertionError
 
 
@@ -158,8 +170,12 @@ def online_problem(claim: dict) -> str | None:
                 return "another title"
         if comparable(claim["passage"]) not in comparable(source_text(source)):
             return "passage not in the source"
-    except (OSError, LookupError, subprocess.SubprocessError) as error:
-        return f"could not open: {error}"
+    except HTTPError as error:
+        return "page is gone" if error.code in (404, 410) else f"{UNOPENED}: {error}"
+    except (*CONNECTION, KeyError, ValueError, subprocess.SubprocessError) as error:
+        return f"{UNOPENED}: {error}"
+    except LookupError as error:
+        return str(error)
     return None
 
 
@@ -168,6 +184,7 @@ def main() -> int:
     files = [Path(name) for name in sys.argv[1:] if name != "--online"]
     known = {item["id"] for item in json.loads(PACK.read_text())["ingredients"]}
     failed = 0
+    unopened = []
     for file in files or sorted(QUEUE.glob("*.json")):
         entries = json.loads(file.read_text())
         found = [(e["name"], p) for e in entries for p in problems(e, known)]
@@ -175,16 +192,25 @@ def main() -> int:
         if online:
             with ThreadPoolExecutor(6) as pool:
                 results = pool.map(online_problem, [claim for _, claim in claims])
-                found += [
-                    (name, f"{problem}: {claim['text']}")
-                    for (name, claim), problem in zip(claims, results)
-                    if problem
-                ]
+                for (name, claim), problem in zip(claims, results):
+                    if problem and problem.startswith(UNOPENED):
+                        unopened.append((file, name, claim))
+                    elif problem:
+                        found.append((name, f"{problem}: {claim['text']}"))
         for name, problem in found:
             print(f"{file.name}: {name}: {problem}")
         print(f"{file.name}: {len(entries)} ingredients, {len(claims)} claims")
         failed += len(found)
-    return 1 if failed else 0
+    closed = 0
+    fetch.cache_clear()  # It can hold a busy page that came in place of the source.
+    for file, name, claim in unopened:  # Most refusals are brief, so ask once more.
+        if problem := online_problem(claim):
+            print(f"{file.name}: {name}: {problem}: {claim['text']}")
+            closed += problem.startswith(UNOPENED)
+            failed += not problem.startswith(UNOPENED)
+    if closed:
+        print(f"{closed} claims are unchecked because their source could not be opened")
+    return 1 if failed else 2 if closed else 0
 
 
 if __name__ == "__main__":

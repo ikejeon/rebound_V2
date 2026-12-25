@@ -78,7 +78,7 @@ final screens =
     >[
       (
         name: '1-avoided',
-        tagline: 'Finds the ingredients\nyou avoid',
+        tagline: 'Looks out for\nwhat you avoid',
         screen: () => ResultScreen(result: result('avoided')),
         prepare: null,
       ),
@@ -94,7 +94,8 @@ final screens =
         screen: () =>
             ResultScreen(result: result('explained', explained: true)),
         prepare: (tester) async {
-          // Leaves the heading just below the title bar.
+          // Leaves the heading just below the title bar, unless the screen is so
+          // tall that the list can't go that far.
           final heading = find.text('What the ingredients do');
           final gap =
               tester.getTopLeft(heading).dy -
@@ -102,7 +103,9 @@ final screens =
           final list = tester.state<ScrollableState>(
             find.byType(Scrollable).first,
           );
-          list.position.jumpTo(gap - 8);
+          if (gap - 8 <= list.position.maxScrollExtent) {
+            list.position.jumpTo(gap - 8);
+          }
         },
       ),
       (

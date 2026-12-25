@@ -4,7 +4,9 @@
 Usage: answers.py http://127.0.0.1:8080/api/v1
 
 The AI explanation is kept, because it costs money and comes out differently
-every time. It was written for exactly the label of the cream.
+every time. It fits exactly the label of the cream. DeepSeek wrote its sentences
+in the tests, and those were chosen that hold up against their sources. Check
+a new one the same way before it goes into a store picture.
 """
 
 import json
@@ -38,7 +40,7 @@ PRODUCTS = {
     "explained": (
         "Soft Comfort Cream",
         "moisturizer",
-        "Water, Urea, Lactic Acid, Shea Butter, Paraffin",
+        "Water, Glycerin, Urea, Beeswax",
     ),
 }
 
