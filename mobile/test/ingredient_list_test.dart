@@ -73,4 +73,53 @@ void main() {
     expect(read.list, 'Water, Shea Butter, Mica');
     expect(read.all, 'GLOW\nIngredients: Water, Shea Butter, Mica');
   });
+
+  group('a photo that is turned', () {
+    const list = 'Ingredients: Water, Glycerin, Squalane, Mica, Panthenol';
+    Future<(PhotoText, List<int>)> read(Map<int, List<String>> texts) async {
+      final turns = <int>[];
+      final text = await PhotoText.turning([0, 1, 3, 2], (turn) async {
+        turns.add(turn);
+        return texts[turn] ?? (throw const FormatException('no picture'));
+      });
+      return (text, turns);
+    }
+
+    test('is read once when the list is upright', () async {
+      final (text, turns) = await read({
+        0: [list],
+      });
+      expect(text.list, startsWith('Water, Glycerin'));
+      expect(turns, [0]);
+    });
+
+    test('is turned until the list shows up', () async {
+      final (text, turns) = await read({
+        0: ['GENTLE DAILY CREAM', 'G.'],
+        1: ['(D', 'O'],
+        3: [list],
+      });
+      expect(text.list, startsWith('Water, Glycerin'));
+      expect(turns, [0, 1, 3]);
+    });
+
+    test('keeps the reading with whole words when there is no list', () async {
+      final (text, turns) = await read({
+        0: ['(D', 'G.'],
+        1: ['Water Glycerin\nMica'],
+        3: ['O'],
+        2: [],
+      });
+      expect(text.all, 'Water Glycerin\nMica');
+      expect(turns, [0, 1, 3, 2]);
+    });
+
+    test('keeps what was read when it cannot be turned', () async {
+      final (text, _) = await read({
+        0: ['Water Glycerin'],
+      });
+      expect(text.all, 'Water Glycerin');
+      expect(read({}), throwsFormatException);
+    });
+  });
 }
