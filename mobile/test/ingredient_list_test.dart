@@ -56,6 +56,66 @@ void main() {
     ],
     [list, 'Titanium Dioxide. Limonene, Linalool'],
   );
+  for (final claim in [
+    'Paraben-free, sulfate-free, fragrance-free',
+    'Paraben free. Sulfate & silicone free!',
+    'Contains no parabens, sulfates, or fragrance',
+    'Contains no parabens, sulfates,\nor fragrance.',
+    'Free of parabens, sulfates and dyes.',
+    'Without parabens, silicones, dyes',
+    'Does not contain parabens, sulfates, dyes',
+    'No parabens, sulfates, or fragrance',
+    'NO PARABENS, NO SULFATES, NO PHTHALATES, NO SILICONES, NO DYES',
+    'No parabens • No sulfates • No dyes',
+    '0% parabens, 0% silicones, 0% dyes',
+  ]) {
+    final name = claim.replaceAll('\n', ' ');
+    finds('no list in the claim "$name"', [claim], []);
+    finds(
+      'no claim after a list: "$name"',
+      ['Ingredients: $list.\n$claim'],
+      ['$list.'],
+    );
+    finds(
+      'no claim beside a list: "$name"',
+      ['Ingredients: $list', claim],
+      [list],
+    );
+    finds(
+      'the list after the claim "$name"',
+      ['$claim\nIngredients: $list'],
+      [list],
+    );
+  }
+  finds(
+    'every ingredient around a claim',
+    [
+      'Ingredients (paraben-free): Water, Avena Sativa (Gluten-Free Oat) Flour, Rose Water (free from alcohol), Mica (talc-free), Fragrance. Paraben-free. May contain: Yellow No. 5, Iron Oxides',
+    ],
+    [
+      'Water, Avena Sativa (Gluten-Free Oat) Flour, Rose Water, Mica, Fragrance. May contain: Yellow No. 5, Iron Oxides',
+    ],
+  );
+  // The two parts of a hair dye are numbered, and "No 1:" is easily misread.
+  finds(
+    'a list after a number that reads like "no"',
+    [
+      'Ingredients: No k $list, Panthenol, Allantoin, Carbomer, Menthol, Alcohol',
+    ],
+    ['No k $list, Panthenol, Allantoin, Carbomer, Menthol, Alcohol'],
+  );
+  finds(
+    'names apart where a claim is elsewhere',
+    ['Ingredients: Hydrolyzed Prot., Water, Glycerin, Mica.\nParaben-free'],
+    ['Hydrolyzed Prot., Water, Glycerin, Mica.'],
+  );
+  test('reads long text without a wait', () {
+    final watch = Stopwatch()..start();
+    for (final part in ['a and ', 'paraben-free ', 'no ', '\n', ' ', ', . ']) {
+      findIngredientLists(['paraben-free ${part * (12000 ~/ part.length)}']);
+    }
+    expect(watch.elapsedMilliseconds, lessThan(1500));
+  });
   finds('no list in advertising', [
     'Made with the best ingredients for your skin, hair, and nails',
     'Gentle, soft, and kind to the skin that you live in, every day',
@@ -112,6 +172,15 @@ void main() {
       });
       expect(text.all, 'Water Glycerin\nMica');
       expect(turns, [0, 1, 3, 2]);
+    });
+
+    test('is turned further when the front only makes claims', () async {
+      final (text, turns) = await read({
+        0: ['NO PARABENS, NO SULFATES, NO PHTHALATES, NO SILICONES, NO DYES'],
+        1: [list],
+      });
+      expect(text.list, startsWith('Water, Glycerin'));
+      expect(turns, [0, 1]);
     });
 
     test('keeps what was read when it cannot be turned', () async {
