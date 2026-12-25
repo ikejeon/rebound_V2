@@ -7,6 +7,7 @@ import java.net.URI;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -69,6 +70,7 @@ class ResearchIntegrationTest {
 
   @LocalServerPort int port;
   @Autowired BetaAccess beta;
+  @Autowired AiGateway gateway;
   @Autowired JdbcClient db;
   final HttpClient http = HttpClient.newHttpClient();
   BetaAccess.IssuedToken tester;
@@ -208,6 +210,16 @@ class ResearchIntegrationTest {
     for (int i = 0; i < 12 && !providers.searched.contains(name); i++) Thread.sleep(100);
     assertTrue(providers.searched.contains(name));
     for (var response : pending) assertEquals(1, explained(explanation(response)).size());
+  }
+
+  @Test
+  void anAnswerThatStallsAfterItsHeadersIsCutOff() {
+    providers.textMillis = 10_000;
+    long start = System.nanoTime();
+    assertThrows(
+        AiGateway.Unavailable.class,
+        () -> gateway.complete("", "{}", new AiRequest(Duration.ofSeconds(3))));
+    assertTrue(System.nanoTime() - start < 6_000_000_000L);
   }
 
   @Test

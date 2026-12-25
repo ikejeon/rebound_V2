@@ -32,6 +32,8 @@ final class MockProviders {
   final Set<String> skipped = ConcurrentHashMap.newKeySet();
   volatile long searchMillis;
   volatile long chatMillis;
+  /** How long the text of an answer comes after its headers. */
+  volatile long textMillis;
   volatile int excerptLength;
   volatile int pages;
 
@@ -56,6 +58,7 @@ final class MockProviders {
     skipped.clear();
     searchMillis = 0;
     chatMillis = 0;
+    textMillis = 0;
     excerptLength = 100;
     pages = 1;
   }
@@ -151,10 +154,12 @@ final class MockProviders {
     return Map.of("text", text, "ingredient", ingredient, "sourceIds", List.of(source));
   }
 
-  private static void reply(HttpExchange exchange, int status, Object body) throws IOException {
+  private void reply(HttpExchange exchange, int status, Object body) throws IOException {
     byte[] bytes = JSON.writeValueAsBytes(body);
     exchange.sendResponseHeaders(status, bytes.length);
     try (var out = exchange.getResponseBody()) {
+      out.flush();
+      pause(textMillis);
       out.write(bytes);
     }
   }

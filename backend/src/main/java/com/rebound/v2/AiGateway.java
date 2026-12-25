@@ -202,13 +202,18 @@ public class AiGateway {
       try {
         HttpRequest message =
             HttpRequest.newBuilder(url)
-                .timeout(timeout)
                 .header("Authorization", "Bearer " + key)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
-        HttpResponse<String> response =
-            client.send(message, HttpResponse.BodyHandlers.ofString());
+        // A time limit in the message would end at the headers, and the text can stall after them.
+        var pending = client.sendAsync(message, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response;
+        try {
+          response = pending.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
+        } finally {
+          pending.cancel(true);
+        }
         if (response.statusCode() != 200 || response.body().length() > MAX_RESPONSE_LENGTH)
           throw new Unavailable();
         Map<?, ?> parsed = Json.MAPPER.readValue(response.body(), Map.class);
