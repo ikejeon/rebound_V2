@@ -9,15 +9,50 @@ final _parenthetical = RegExp(r'[(\[][^()\[\]]*[)\]]');
 class PhotoText {
   final String all;
   final String list;
-  const PhotoText._(this.all, this.list);
+
+  /// Whether [list] was found; otherwise it is all of the text.
+  final bool hasList;
+  const PhotoText._(this.all, this.list, {required this.hasList});
 
   /// Reads [paragraphs] in the order they are printed.
   factory PhotoText(List<String> paragraphs) {
     final all = joinWrappedLines(paragraphs).trim();
     final list = joinWrappedLines(findIngredientLists(paragraphs)).trim();
-    return PhotoText._(all, list.isEmpty ? all : list);
+    return PhotoText._(
+      all,
+      list.isEmpty ? all : list,
+      hasList: list.isNotEmpty,
+    );
   }
+
+  /// Reads a photo turned by each of [quarterTurns] until a list shows up.
+  ///
+  /// Without a list, the way up that gives the most whole words counts.
+  static Future<PhotoText> turning(
+    Iterable<int> quarterTurns,
+    Future<List<String>> Function(int quarterTurn) read,
+  ) async {
+    PhotoText? best;
+    for (final turn in quarterTurns) {
+      final PhotoText text;
+      try {
+        text = PhotoText(await read(turn));
+      } on Exception {
+        // What was read before is still good, but a first failure is one.
+        if (best == null) rethrow;
+        break;
+      }
+      if (text.hasList) return text;
+      if (best == null || text._wholeWords > best._wholeWords) best = text;
+    }
+    return best ?? PhotoText(const []);
+  }
+
+  int get _wholeWords => _wholeWord.allMatches(all).length;
 }
+
+/// Text that is read the wrong way up gives only loose letters.
+final _wholeWord = RegExp(r'\p{L}{4,}', unicode: true);
 
 /// Rejoins ingredient names that a photographed label wraps onto the next line.
 ///
