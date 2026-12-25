@@ -4,6 +4,7 @@ import io
 import json
 import tempfile
 import unittest
+from http.client import IncompleteRead
 from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError
@@ -114,6 +115,10 @@ class OnlineCheckTest(unittest.TestCase):
 
         def server(request, timeout):
             answer = remaining.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            if isinstance(answer, bytes):
+                return io.BytesIO(answer)
             if isinstance(answer, tuple):
                 error = HTTPError(request.full_url, *answer, io.BytesIO())
                 self.addCleanup(error.close)
@@ -137,6 +142,13 @@ class OnlineCheckTest(unittest.TestCase):
 
     def test_tries_a_refused_source_again_at_the_end(self):
         self.assertEqual(0, self.check(self.BAD_REQUEST, [self.PAPER])[0])
+
+    def test_opens_a_page_again_that_was_not_the_source(self):
+        self.assertEqual(0, self.check(b"<html>Busy</html>", [self.PAPER])[0])
+
+    def test_a_lost_connection_does_not_end_the_check(self):
+        self.assertEqual(0, self.check(IncompleteRead(b""), [self.PAPER])[0])
+        self.assertEqual(2, self.check(*[IncompleteRead(b"")] * 8)[0])
 
     def test_waits_as_long_as_the_server_asks(self):
         busy = (429, "Too Many Requests", {"Retry-After": "30"})

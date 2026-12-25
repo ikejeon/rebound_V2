@@ -20,6 +20,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
+from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
@@ -45,6 +46,7 @@ CLAIM_KEYS = {
 SOURCE_KEYS = {"title", "publisher", "year", "url", "pmid", "pmcid"}
 NCBI_TURN = threading.Lock()
 UNOPENED = "could not open"
+CONNECTION = (OSError, HTTPException)  # What can go wrong with one.
 LONGEST_WAIT = 60  # Seconds.
 
 
@@ -86,7 +88,7 @@ def machine_address(url: str) -> str:
     return url
 
 
-def wait_after(error: OSError, attempt: int) -> int:
+def wait_after(error: Exception, attempt: int) -> int:
     """Seconds until the next try: what the server asks for, or a bit more each time."""
     asked = error.headers.get("Retry-After", "") if isinstance(error, HTTPError) else ""
     return int(asked) if asked.isdecimal() else 2 + 3 * attempt
@@ -105,7 +107,7 @@ def fetch(url: str) -> bytes:
         try:
             with urlopen(Request(url, headers=headers), timeout=20) as response:
                 return response.read()
-        except OSError as error:
+        except CONNECTION as error:
             refused = getattr(error, "code", None) in (400, 401, 403, 404, 410)
             wait = wait_after(error, attempt)
             if attempt == 3 or refused or wait > LONGEST_WAIT:
@@ -170,7 +172,7 @@ def online_problem(claim: dict) -> str | None:
             return "passage not in the source"
     except HTTPError as error:
         return "page is gone" if error.code in (404, 410) else f"{UNOPENED}: {error}"
-    except (OSError, KeyError, ValueError, subprocess.SubprocessError) as error:
+    except (*CONNECTION, KeyError, ValueError, subprocess.SubprocessError) as error:
         return f"{UNOPENED}: {error}"
     except LookupError as error:
         return str(error)
@@ -200,6 +202,7 @@ def main() -> int:
         print(f"{file.name}: {len(entries)} ingredients, {len(claims)} claims")
         failed += len(found)
     closed = 0
+    fetch.cache_clear()  # It can hold a busy page that came in place of the source.
     for file, name, claim in unopened:  # Most refusals are brief, so ask once more.
         if problem := online_problem(claim):
             print(f"{file.name}: {name}: {problem}: {claim['text']}")
