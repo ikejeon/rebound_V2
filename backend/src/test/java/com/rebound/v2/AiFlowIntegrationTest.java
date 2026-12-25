@@ -7,14 +7,17 @@ import com.sun.net.httpserver.HttpServer;
 import java.net.*;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -22,7 +25,7 @@ import org.testcontainers.junit.jupiter.*;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "rebound.pack=../reviewed-data/identity-2026-12-25.json", "rebound.ai-enabled=true",
+    "rebound.ai-enabled=true",
     "rebound.deepseek-key=mock", "rebound.tavily-key=mock",
     "rebound.beta-auth-enabled=true", "rebound.requests-per-minute=10000"})
 @Testcontainers
@@ -53,7 +56,7 @@ class AiFlowIntegrationTest {
         searches.incrementAndGet();
         reply(exchange, Map.of("results", List.of(Map.of("url", SOURCE_URL,
             "title", "Beta ingredient reference",
-            "raw_content", parabenSuggestion.get() ? PARABEN_TEXT : SOURCE_TEXT))));
+            "content", parabenSuggestion.get() ? PARABEN_TEXT : SOURCE_TEXT))));
       });
       server.createContext("/chat", exchange -> {
         String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
@@ -103,8 +106,24 @@ class AiFlowIntegrationTest {
     try (var out = exchange.getResponseBody()) { out.write(bytes); }
   }
 
+  /** The reviewed pack and "Beta ingredient": only entries close to a known name are researched. */
+  static String packWithBetaIngredient() {
+    try {
+      Pack pack = json.readValue(
+          Files.readString(Path.of("../reviewed-data/identity-2026-12-25.json")), Pack.class);
+      List<Ingredient> ingredients = new ArrayList<>(pack.ingredients());
+      ingredients.add(new Ingredient("beta-ingredient", "Beta ingredient", List.of(), SOURCE_URL));
+      Path copy = Files.createTempFile("pack", ".json");
+      copy.toFile().deleteOnExit();
+      Files.writeString(copy, json.writeValueAsString(new Pack(pack.version(), ingredients,
+          pack.evidence(), pack.formulas(), pack.model())));
+      return copy.toString();
+    } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+  }
+
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
+    registry.add("rebound.pack", AiFlowIntegrationTest::packWithBetaIngredient);
     registry.add("spring.datasource.url", postgres::getJdbcUrl);
     registry.add("spring.datasource.username", postgres::getUsername);
     registry.add("spring.datasource.password", postgres::getPassword);
@@ -117,6 +136,8 @@ class AiFlowIntegrationTest {
   @LocalServerPort int port;
   @Autowired BetaAccess beta;
   @Autowired JdbcClient db;
+  @Autowired DataCommands commands;
+  @Autowired ScheduledTaskHolder scheduled;
   final HttpClient http = HttpClient.newHttpClient();
 
   HttpResponse<String> post(String route, String token, Object body) throws Exception {
@@ -237,6 +258,17 @@ class AiFlowIntegrationTest {
     }
   }
 
+  @Test @Order(4) void aCorrectionPointsToItsPlaceOnTheLabel() throws Exception {
+    // The model is not given the first two entries, so it counts from the third.
+    var formula = new ResolveRequest(
+        null, "Mango Glow Face Cream, Water, Beta ingredent", "serum", "leave_on", false, "US");
+    var response = post("/formulas/identify", beta.issue().token(), formula);
+    assertEquals(200, response.statusCode(), response.body());
+    var suggestion = json.readTree(response.body()).path("suggestions").get(0);
+    assertEquals(2, suggestion.path("tokenIndex").asInt(), response.body());
+    assertEquals("Beta ingredent", suggestion.path("raw").asString());
+  }
+
   @Test @Order(5) void historicalRevisionMarksExpiredSourcesAsStale() throws Exception {
     String token = beta.issue().token();
     var formula = new ResolveRequest(
@@ -300,6 +332,45 @@ class AiFlowIntegrationTest {
     assertThrows(BetaAccess.QuotaExceeded.class, () -> beta.charge(minute.id(), "identify"));
     assertEquals(10, usage("beta_minute_usage", minute.id()));
     assertEquals(0, usage("beta_usage", minute.id()));
+  }
+
+  private void command(String... arguments) throws Exception {
+    commands.run(new DefaultApplicationArguments(arguments));
+  }
+
+  @Test @Order(8) void aTestersRecordsAreDeletedByKeyOrId() throws Exception {
+    var formula = new ResolveRequest(
+        null, "Beta ingredent", "serum", "leave_on", false, "US");
+    var other = beta.issue();
+    beta.charge(other.id(), "identify");
+    for (boolean byKey : new boolean[] {true, false}) {
+      var tester = beta.issue();
+      beta.charge(tester.id(), "identify");
+      beta.charge(tester.id(), "explanation");
+      if (byKey) beta.revoke(tester.id());
+      String delete = "--token=" + (byKey ? tester.token() : tester.id());
+      command("--rebound.command=delete-beta-token", delete);
+      assertEquals(401, post("/formulas/identify", tester.token(), formula).statusCode());
+      for (String table : List.of("beta_usage", "beta_minute_usage"))
+        assertEquals(0, usage(table, tester.id()));
+      assertEquals(0, db.sql("SELECT count(*) FROM beta_tokens WHERE id=:id")
+          .param("id", tester.id()).query(Integer.class).single());
+      assertThrows(NoSuchElementException.class,
+          () -> command("--rebound.command=delete-beta-token", delete));
+    }
+    assertEquals(1, usage("beta_usage", other.id()));
+    assertEquals(200, post("/formulas/identify", other.token(), formula).statusCode());
+  }
+
+  @Test @Order(8) void minutesOfUseAreForgottenAfterADay() {
+    var tester = beta.issue();
+    db.sql("INSERT INTO beta_minute_usage(token_id,minute,calls)"
+            + " VALUES(:id,now()-interval '25 hours',1),(:id,now()-interval '23 hours',1)")
+        .param("id", tester.id()).update();
+    beta.forgetMinutes();
+    assertEquals(1, usage("beta_minute_usage", tester.id()));
+    assertTrue(scheduled.getScheduledTasks().stream()
+        .anyMatch(task -> task.toString().contains("forgetMinutes")));
   }
 
   private int usage(String table, UUID token) {

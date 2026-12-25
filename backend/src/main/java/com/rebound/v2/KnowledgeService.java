@@ -16,15 +16,18 @@ import org.springframework.stereotype.Service;
 
 /**
  * Researches formulas and caches the shared, non-personal result. Cache keys and stored content
- * never include a profile, product name or barcode.
+ * never include a profile, product name or barcode, nor label text that is not an ingredient.
  */
 @Service
 class KnowledgeService {
   private static final Duration FRESH = Duration.ofDays(30);
   private static final Duration NO_EVIDENCE = Duration.ofDays(1);
+  // Research that lacks an ingredient because its search failed.
+  private static final Duration INCOMPLETE = Duration.ofMinutes(10);
   private static final Duration PEER_POLL = Duration.ofMillis(150);
-  private static final int MAX_PEER_POLLS = 360;
   private static final int MAX_SEARCHES = 8;
+  // Leaves two thirds of a request's time for the model, which is called twice.
+  private static final Duration SEARCH_LIMIT = Duration.ofSeconds(20);
   private static final int MAX_TITLE = 200;
   private static final int MAX_EXCERPT = 1200;
   private static final String RESEARCH_PROMPT =
@@ -66,13 +69,50 @@ class KnowledgeService {
 
   private record Facts(List<Claim> claims, List<IdentitySuggestion> suggestions) {}
 
-  private record Gathered(List<Source> sources, List<String> uncovered) {}
+  private record Gathered(List<Source> sources, boolean complete, boolean failed) {}
+
+  /** A label entry to research, its place on the label, and the known names to search for. */
+  private record Entry(int index, IngredientToken token, List<String> names) {}
+
+  /**
+   * The entries that providers may see and the cache may keep: recognized ingredients under their
+   * known names, and unclear ones that are known names with a few letters wrong. Any other entry
+   * can be a brand, an address or something else from the package. Water is skipped: it says
+   * nothing about a product, and its sources describe other ingredients.
+   */
+  private static List<Entry> entries(FormulaSnapshot formula, Normalizer dictionary) {
+    Map<Integer, String> corrections =
+        formula.suggestions().stream()
+            .collect(Collectors.toMap(NameSuggestion::tokenIndex, NameSuggestion::proposedName));
+    List<Entry> entries = new ArrayList<>();
+    for (int i = 0; i < formula.ingredients().size(); i++) {
+      IngredientToken token = formula.ingredients().get(i);
+      String id = token.ingredientId();
+      if (id == null) {
+        List<String> known = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (String name : Normalizer.splitIngredients(corrections.getOrDefault(i, ""))) {
+          Ingredient ingredient = dictionary.identify(name);
+          if (ingredient == null) continue;
+          known.add(name);
+          if (!Normalizer.WATER.equals(ingredient.id())) names.add(ingredient.canonicalName());
+        }
+        if (!names.isEmpty() && NearNames.isMisspelled(token.raw(), String.join(" ", known)))
+          entries.add(new Entry(i, token, names));
+      } else if (!Normalizer.WATER.equals(id))
+        entries.add(
+            new Entry(
+                i, new IngredientToken(token.name(), id, token.name()), List.of(token.name())));
+    }
+    return entries;
+  }
 
   /**
    * Returns the requested revision, the cached knowledge, or new research. Only one worker
-   * researches a formula at a time; others wait for its result. Null means nothing is available.
+   * researches a formula at a time; others wait for its result, and one of them takes over if it
+   * gives up. Null means nothing is available.
    */
-  Knowledge acquire(FormulaSnapshot formula, String requestedRevision, Deadline deadline) {
+  Knowledge acquire(FormulaSnapshot formula, String requestedRevision, AiRequest request) {
     String key =
         Hashes.of(formula.hash() + "|" + formula.normalizationVersion() + "|" + researchVersion);
     if (requestedRevision != null && !requestedRevision.isBlank())
@@ -83,9 +123,13 @@ class KnowledgeService {
       return existing;
     }
     UUID owner = UUID.randomUUID();
-    if (!claimLease(key, owner)) return awaitPeer(key, existing, deadline);
     try {
-      Knowledge fresh = research(formula, key, deadline);
+      while (!claimLease(key, owner))
+        if (!pause(request.deadline())) return markStale(existing);
+      // A worker publishes its result before it gives up the lease.
+      Knowledge peer = latest(key);
+      if (peer != null && !expired(peer)) return peer;
+      Knowledge fresh = research(formula, key, request);
       return publish(fresh, owner) ? fresh : markStale(latest(key));
     } catch (AiGateway.Unavailable | InvalidResponse e) {
       metrics.counter("rebound.ai.cache", "result", "error").increment();
@@ -135,7 +179,6 @@ class KnowledgeService {
         knowledge.sources(),
         knowledge.claims(),
         knowledge.suggestions(),
-        knowledge.uncovered(),
         knowledge.createdAt(),
         knowledge.expiresAt());
   }
@@ -154,19 +197,15 @@ class KnowledgeService {
         .isPresent();
   }
 
-  private Knowledge awaitPeer(String key, Knowledge existing, Deadline deadline) {
-    Instant known = existing == null ? Instant.EPOCH : Instant.parse(existing.createdAt());
-    for (int poll = 0; poll < MAX_PEER_POLLS && !deadline.passed(); poll++) {
-      try {
-        Thread.sleep(PEER_POLL);
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        return existing;
-      }
-      Knowledge peer = latest(key);
-      if (peer != null && Instant.parse(peer.createdAt()).isAfter(known)) return peer;
+  /** False when the request has no time left to wait. */
+  private static boolean pause(Deadline deadline) {
+    try {
+      Thread.sleep(PEER_POLL);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      return false;
     }
-    return markStale(existing);
+    return !deadline.passed();
   }
 
   /** Fencing prevents a worker whose lease expired from publishing late results. */
@@ -185,13 +224,22 @@ class KnowledgeService {
         == 1;
   }
 
-  private Knowledge research(FormulaSnapshot formula, String key, Deadline deadline) {
-    Gathered gathered = gather(formula, deadline);
-    List<Source> sources = gathered.sources();
+  private Knowledge research(FormulaSnapshot formula, String key, AiRequest request) {
+    Normalizer dictionary = store.dictionary(formula.normalizationVersion());
+    List<Entry> entries = entries(formula, dictionary);
+    Gathered gathered = gather(entries, request);
+    List<Source> sources = fitting(formula, entries, gathered.sources());
     Facts facts =
         sources.isEmpty()
             ? new Facts(List.of(), List.of())
-            : extractFacts(formula, sources, deadline);
+            : extractFacts(formula, entries, sources, dictionary, request);
+    // The missing pages may hold the facts, so this must not pass for "no evidence".
+    if (gathered.failed() && facts.claims().isEmpty()) throw new AiGateway.Unavailable();
+    long wanted =
+        formula.ingredients().stream()
+            .filter(token -> !Normalizer.WATER.equals(token.ingredientId()))
+            .count();
+    boolean complete = !sources.isEmpty() && gathered.complete() && entries.size() == wanted;
     Instant now = Instant.now();
     String revision =
         Hashes.of(
@@ -199,67 +247,86 @@ class KnowledgeService {
     return new Knowledge(
         revision,
         key,
-        sources.isEmpty() || !gathered.uncovered().isEmpty() ? "partial" : "available",
+        complete ? "available" : "partial",
         sources,
         facts.claims(),
         facts.suggestions(),
-        gathered.uncovered(),
         now.toString(),
-        now.plus(lifetime(sources)).toString());
+        now.plus(gathered.failed() ? INCOMPLETE : lifetime(sources)).toString());
   }
 
   private static Duration lifetime(List<Source> sources) {
     return sources.isEmpty() ? NO_EVIDENCE : FRESH;
   }
 
-  private record Search(String name, CompletableFuture<List<Source>> result) {}
-
   /**
-   * Collects sources per ingredient, unknown names first, within the per-formula search limit.
-   * Water is skipped: it says nothing about a product, and its sources describe other ingredients.
+   * Collects sources per ingredient, in label order, within the per-formula search limit. A search
+   * that fails or takes too long leaves out its own ingredient only.
    */
-  private Gathered gather(FormulaSnapshot formula, Deadline deadline) {
-    Map<String, String> names = new LinkedHashMap<>();
-    for (String unresolved : formula.unresolved())
-      names.putIfAbsent(Normalizer.key(unresolved), unresolved);
-    for (IngredientToken ingredient : formula.ingredients())
-      if (!Normalizer.WATER.equals(ingredient.ingredientId()))
-        names.putIfAbsent(Normalizer.key(ingredient.name()), ingredient.name());
+  private Gathered gather(List<Entry> entries, AiRequest request) {
+    Set<String> names = new LinkedHashSet<>();
+    for (Entry entry : entries) names.addAll(entry.names());
 
-    Map<String, Source> sources = new LinkedHashMap<>();
-    List<String> uncovered = new ArrayList<>();
-    List<Search> searches = new ArrayList<>();
-    for (String name : names.values()) {
+    Deadline deadline = request.deadline().within(SEARCH_LIMIT);
+    List<Future<List<Source>>> results = new ArrayList<>();
+    int searches = 0;
+    for (String name : names) {
       String key = Hashes.of(Normalizer.key(name) + "|" + researchVersion);
       Optional<List<Source>> cached = cachedSources(key);
-      if (cached.isPresent()) {
-        cached.get().forEach(s -> sources.putIfAbsent(s.id(), s));
-        if (cached.get().isEmpty()) uncovered.add(name);
-      } else if (searches.size() < MAX_SEARCHES) {
-        searches.add(
-            new Search(name, CompletableFuture.supplyAsync(() -> searchIngredient(name, key))));
-      } else uncovered.add(name);
+      if (cached.isPresent()) results.add(CompletableFuture.completedFuture(cached.get()));
+      else if (searches++ < MAX_SEARCHES)
+        results.add(
+            CompletableFuture.supplyAsync(
+                () -> searchIngredient(name, key, request, deadline),
+                Thread::startVirtualThread));
     }
-    for (Search search : searches) {
-      List<Source> found = await(search, searches, deadline);
-      found.forEach(s -> sources.putIfAbsent(s.id(), s));
-      if (found.isEmpty()) uncovered.add(search.name());
+    List<List<Source>> found = new ArrayList<>();
+    boolean failed = false;
+    for (Future<List<Source>> result : results) {
+      try {
+        List<Source> pages = result.get(deadline.remaining().toNanos(), TimeUnit.NANOSECONDS);
+        if (!pages.isEmpty()) found.add(pages);
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new AiGateway.Unavailable();
+      } catch (ExecutionException | TimeoutException e) {
+        if (e.getCause() instanceof AiBudget.BudgetExceeded exceeded) throw exceeded;
+        failed = true;
+      }
     }
-    return new Gathered(List.copyOf(sources.values()), List.copyOf(uncovered));
+    return new Gathered(inOrder(found), found.size() == names.size(), failed);
   }
 
-  private static List<Source> await(Search search, List<Search> all, Deadline deadline) {
-    try {
-      if (deadline.passed()) throw new TimeoutException();
-      return search.result().get(deadline.remaining().toNanos(), TimeUnit.NANOSECONDS);
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new AiGateway.Unavailable();
-    } catch (ExecutionException | TimeoutException e) {
-      all.forEach(s -> s.result().cancel(true));
-      if (e.getCause() instanceof AiBudget.BudgetExceeded exceeded) throw exceeded;
-      throw new AiGateway.Unavailable();
+  /** The first page about every ingredient, then the second ones. */
+  private static List<Source> inOrder(List<List<Source>> found) {
+    Map<String, Source> sources = new LinkedHashMap<>();
+    for (int page = 0; page < AiGateway.MAX_SEARCH_RESULTS; page++)
+      for (List<Source> pages : found)
+        if (page < pages.size()) sources.putIfAbsent(pages.get(page).id(), pages.get(page));
+    return List.copyOf(sources.values());
+  }
+
+  /** As many of the first sources as one prompt can hold, so that a long label is not refused. */
+  private List<Source> fitting(
+      FormulaSnapshot formula, List<Entry> entries, List<Source> sources) {
+    int fit = 0;
+    int tooMany = sources.size() + 1;
+    while (tooMany - fit > 1) {
+      int middle = (fit + tooMany) / 2;
+      if (generator.fits(RESEARCH_PROMPT, material(formula, entries, sources.subList(0, middle))))
+        fit = middle;
+      else tooMany = middle;
     }
+    return sources.subList(0, fit);
+  }
+
+  private static Map<String, Object> material(
+      FormulaSnapshot formula, List<Entry> entries, List<Source> sources) {
+    return Map.of(
+        "labelTokens", entries.stream().map(Entry::token).toList(),
+        "category", formula.category(),
+        "useType", formula.useType(),
+        "sources", sources);
   }
 
   private Optional<List<Source>> cachedSources(String key) {
@@ -272,9 +339,11 @@ class KnowledgeService {
         .map(s -> List.of(Json.MAPPER.readValue(s, Source[].class)));
   }
 
-  private List<Source> searchIngredient(String name, String key) {
+  private List<Source> searchIngredient(
+      String name, String key, AiRequest request, Deadline deadline) {
     List<Source> sources = new ArrayList<>();
-    for (Map<?, ?> result : gateway.search(name)) toSource(result).ifPresent(sources::add);
+    for (Map<?, ?> result : gateway.search(name, request, deadline))
+      toSource(result).ifPresent(sources::add);
     for (Source source : sources)
       db.sql(
               "INSERT INTO ai_sources(id,content) VALUES(:id,CAST(:content AS jsonb))"
@@ -297,7 +366,6 @@ class KnowledgeService {
   private static Optional<Source> toSource(Map<?, ?> result) {
     String url = text(result, "url");
     String content = text(result, "content");
-    if (content.isBlank()) content = text(result, "raw_content");
     if (!TrustedSources.allows(url) || content.isBlank()) return Optional.empty();
     String digest = Hashes.of(content);
     return Optional.of(
@@ -319,40 +387,60 @@ class KnowledgeService {
     return text.substring(0, Math.min(text.length(), max));
   }
 
-  private Facts extractFacts(FormulaSnapshot formula, List<Source> sources, Deadline deadline) {
-    Map<String, Object> material =
-        Map.of(
-            "labelTokens", formula.ingredients(),
-            "unknownNames", formula.unresolved(),
-            "category", formula.category(),
-            "useType", formula.useType(),
-            "sources", sources);
-    Normalizer dictionary = store.dictionary(formula.normalizationVersion());
+  private Facts extractFacts(
+      FormulaSnapshot formula,
+      List<Entry> entries,
+      List<Source> sources,
+      Normalizer dictionary,
+      AiRequest request) {
+    List<IngredientToken> tokens = entries.stream().map(Entry::token).toList();
     Facts facts =
         generator
             .generate(
                 RESEARCH_PROMPT,
-                material,
-                deadline,
+                material(formula, entries, sources),
+                request,
                 response -> {
-                  var output =
-                      new AiOutput(response, formula.ingredients(), sources, dictionary);
+                  var output = new AiOutput(response, tokens, sources, dictionary);
                   return new Facts(output.claims(), output.suggestions());
                 })
             .value();
     facts.suggestions().forEach(this::saveAlias);
-    return new Facts(facts.claims(), withKnownAliases(facts.suggestions(), formula, sources));
+    return new Facts(
+        facts.claims().stream().map(claim -> underKnownName(claim, dictionary)).toList(),
+        withKnownAliases(onLabel(facts.suggestions(), entries), entries, sources));
+  }
+
+  /** Labels that name an ingredient differently share the same facts about it. */
+  private static Claim underKnownName(Claim claim, Normalizer dictionary) {
+    Ingredient known = dictionary.identify(claim.ingredient());
+    return known == null
+        ? claim
+        : new Claim(claim.text(), known.canonicalName(), claim.sourceIds());
+  }
+
+  /** The model counts the entries that it was given, which can be fewer than the label has. */
+  private static List<IdentitySuggestion> onLabel(
+      List<IdentitySuggestion> suggestions, List<Entry> entries) {
+    return suggestions.stream()
+        .map(
+            s ->
+                new IdentitySuggestion(
+                    entries.get(s.tokenIndex()).index(),
+                    s.raw(),
+                    s.proposedName(),
+                    s.sourceIds()))
+        .toList();
   }
 
   /** Adds corrections learned from other labels when this formula's sources support them too. */
   private List<IdentitySuggestion> withKnownAliases(
-      List<IdentitySuggestion> suggestions, FormulaSnapshot formula, List<Source> sources) {
+      List<IdentitySuggestion> suggestions, List<Entry> entries, List<Source> sources) {
     Set<String> available = sources.stream().map(Source::id).collect(Collectors.toSet());
     List<IdentitySuggestion> all = new ArrayList<>(suggestions);
-    List<IngredientToken> tokens = formula.ingredients();
-    for (int i = 0; i < tokens.size(); i++)
-      if (tokens.get(i).ingredientId() == null)
-        all.addAll(knownAliases(i, tokens.get(i).raw(), available));
+    for (Entry entry : entries)
+      if (entry.token().ingredientId() == null)
+        all.addAll(knownAliases(entry.index(), entry.token().raw(), available));
     return List.copyOf(
         all.stream()
             .collect(

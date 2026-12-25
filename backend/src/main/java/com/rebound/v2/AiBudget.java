@@ -83,13 +83,6 @@ public class AiBudget {
         });
   }
 
-  /** A failed or uncertain provider request retains its full reservation as spend. */
-  public void settleUncertain(UUID id) {
-    long amount = db.sql("SELECT reserved_micro_usd FROM ai_budget_reservations WHERE id=:id")
-        .param("id", id).query(Long.class).single();
-    settle(id, amount);
-  }
-
   private record Reservation(LocalDate month, long amount) {}
 
   public static final class BudgetExceeded extends RuntimeException {}

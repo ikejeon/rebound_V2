@@ -4,13 +4,16 @@ import java.security.SecureRandom;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.*;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
+@EnableScheduling
 public class BetaAccess {
   private static final Set<String> KINDS = Set.of("identify", "explanation");
   private static final int CALLS_PER_DAY = 10;
@@ -59,6 +62,30 @@ public class BetaAccess {
     if (revoked != 1) throw new NoSuchElementException("Active beta token not found");
   }
 
+  /** Deletes a tester's key and usage records, given the key or its ID. */
+  public void delete(String keyOrId) {
+    transactions.executeWithoutResult(
+        ignored -> {
+          // Locks out calls that are being counted, as they lock the same row.
+          UUID id =
+              db.sql("SELECT id FROM beta_tokens WHERE token_hash=:hash OR id::text=:id FOR UPDATE")
+                  .param("hash", Hashes.of(keyOrId))
+                  .param("id", keyOrId.toLowerCase(Locale.ROOT))
+                  .query(UUID.class)
+                  .optional()
+                  .orElseThrow(() -> new NoSuchElementException("Beta token not found"));
+          db.sql("DELETE FROM beta_minute_usage WHERE token_id=:id").param("id", id).update();
+          db.sql("DELETE FROM beta_usage WHERE token_id=:id").param("id", id).update();
+          db.sql("DELETE FROM beta_tokens WHERE id=:id").param("id", id).update();
+        });
+  }
+
+  /** The minutes of use only serve the limit per minute, so they are deleted after a day. */
+  @Scheduled(initialDelay = 1, fixedDelay = 60, timeUnit = TimeUnit.MINUTES)
+  void forgetMinutes() {
+    db.sql("DELETE FROM beta_minute_usage WHERE minute<now()-interval '1 day'").update();
+  }
+
   /** Returns the active token's ID, or null when the header does not hold a valid key. */
   public UUID authenticate(String authorization) {
     if (!enabled || authorization == null || !authorization.startsWith(BEARER)) return null;
@@ -71,9 +98,13 @@ public class BetaAccess {
         .orElse(null);
   }
 
-  /** Counts one AI call against the token's daily and per-minute quotas, or refuses it. */
-  public void charge(UUID token, String kind) {
-    if (!enabled) return;
+  /**
+   * Counts one AI call against the token's daily and per-minute quotas, or refuses it. Returns the
+   * day that it counts for.
+   */
+  public LocalDate charge(UUID token, String kind) {
+    LocalDate day = LocalDate.now(ZoneOffset.UTC);
+    if (!enabled) return day;
     if (token == null || !KINDS.contains(kind))
       throw new IllegalArgumentException("Invalid beta request");
     transactions.executeWithoutResult(
@@ -84,12 +115,28 @@ public class BetaAccess {
               .query(UUID.class)
               .optional()
               .orElseThrow(QuotaExceeded::new);
-          chargeDay(token, kind);
+          chargeDay(token, kind, day);
           chargeMinute(token);
         });
+    return day;
   }
 
-  private void chargeDay(UUID token, String kind) {
+  /**
+   * Gives back a daily call that cost nothing. The call still counts for its minute, so a request
+   * that keeps failing cannot be repeated without limit.
+   */
+  public void refund(UUID token, String kind, LocalDate day) {
+    if (!enabled) return;
+    db.sql(
+            "UPDATE beta_usage SET calls=calls-1"
+                + " WHERE token_id=:id AND kind=:kind AND day=:day AND calls>0")
+        .param("id", token)
+        .param("kind", kind)
+        .param("day", day)
+        .update();
+  }
+
+  private void chargeDay(UUID token, String kind, LocalDate day) {
     int calls =
         db.sql(
                 "INSERT INTO beta_usage(token_id,kind,day,calls) VALUES(:id,:kind,:day,1)"
@@ -97,7 +144,7 @@ public class BetaAccess {
                     + " RETURNING calls")
             .param("id", token)
             .param("kind", kind)
-            .param("day", LocalDate.now(ZoneOffset.UTC))
+            .param("day", day)
             .query(Integer.class)
             .single();
     if (calls > CALLS_PER_DAY) throw new QuotaExceeded(); // Rolls back the increment.

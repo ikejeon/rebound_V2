@@ -17,7 +17,7 @@ public final class AiContracts {
       List<String> sourceIds) {}
   public record Knowledge(String revision, String cacheKey, String status,
       List<Source> sources, List<Claim> claims, List<IdentitySuggestion> suggestions,
-      List<String> uncovered, String createdAt, String expiresAt) {}
+      String createdAt, String expiresAt) {}
   public record IdentityResult(String formulaHash, String status,
       List<IdentitySuggestion> suggestions, List<String> unresolved, List<Source> sources,
       String knowledgeRevision) {}

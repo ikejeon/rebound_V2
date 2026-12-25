@@ -78,9 +78,21 @@ final class NearNames {
    * run together or cut off around it make no difference.
    */
   static boolean contains(String entry, String name) {
+    return contains(entry, name, Integer.MAX_VALUE);
+  }
+
+  /**
+   * Whether an entry is these names with a few letters wrong. A share of its letters would be too
+   * many for a long entry, which can also hold an address or a brand.
+   */
+  static boolean isMisspelled(String entry, String names) {
+    return contains(names, entry, MAX_DISTANCE);
+  }
+
+  private static boolean contains(String entry, String name, int most) {
     String text = letters(entry);
     String wanted = letters(name);
-    int limit = (wanted.length() - 1) / 5;
+    int limit = Math.min(most, (wanted.length() - 1) / 5);
     if (limit == 0) return false;
     int[] row = new int[wanted.length() + 1];
     for (int i = 0; i < row.length; i++) row[i] = i;

@@ -30,8 +30,8 @@ rebound:
   deepseek-key: ${DEEPSEEK_API_KEY:}
   tavily-key: ${TAVILY_API_KEY:}
   ai-budget-usd: ${AI_BUDGET_USD:50}
-  research-version: research-v3
-  prompt-version: explanation-v3
+  research-version: research-v4
+  prompt-version: explanation-v4
   pack: ${REBOUND_PACK:../reviewed-data/identity-2026-12-25.json}
   requests-per-minute: ${REQUESTS_PER_MINUTE:120}
   model-version: ${ASSESSMENT_MODEL_VERSION:pending-review-v4}
