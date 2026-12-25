@@ -91,7 +91,9 @@ class ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _leave() async {
-    if (await finish() && mounted) Navigator.pop(context);
+    if (!await finish() || !mounted) return;
+    // A second tap can have closed this page while the name was stored.
+    if (ModalRoute.of(context)!.isCurrent) Navigator.pop(context);
   }
 
   Future<void> _clear(BuildContext context) async {

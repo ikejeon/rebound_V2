@@ -63,6 +63,16 @@ Json assessed(
   ],
 };
 
+/// A phone that takes a moment to store the profile.
+class _SlowState extends AppState {
+  _SlowState(super.store);
+  @override
+  Future<void> updateProfile(SkinProfile value) async {
+    await super.updateProfile(value);
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
@@ -253,6 +263,36 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(state.profile.avoidIngredients, ['Parabens']);
+  });
+
+  testWidgets('a second tap on Done does not close the result as well', (
+    tester,
+  ) async {
+    await avoids(['Parabens']);
+    final slow = _SlowState(store);
+    addTearDown(slow.dispose);
+    await slow.load();
+    final fast = state;
+    state = slow;
+    addTearDown(() => state = fast);
+    final result = AssessmentResult(
+      assessed('one', ['Water'], avoids: ['Parabens']),
+    );
+    await show(tester, const SizedBox(), service: api((_, _) => <String>[]));
+    Navigator.of(tester.element(find.byType(SizedBox).first)).push(
+      MaterialPageRoute<void>(builder: (_) => ResultScreen(result: result)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Change my skin profile'));
+    await tester.pumpAndSettle();
+    await tester.enterText(avoidField, 'Fragrance');
+    await tester.pump();
+    await tester.tap(find.text('Done'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsNothing);
+    expect(find.byType(ResultScreen), findsOne);
   });
 
   testWidgets('a name that is only typed is added when the tab is left', (
