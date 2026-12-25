@@ -196,6 +196,40 @@ void main() {
     expect(assessButton(tester).onPressed, isNull, reason: 'the list changed');
   });
 
+  testWidgets('a correction is used where the label spells the name apart', (
+    tester,
+  ) async {
+    // The API tidies "l, 2-" and joins a name that is printed on two lines.
+    await open(tester, (path, body) {
+      final fixed = (body['ingredientsText'] as String).contains('diol');
+      return fixed
+          ? names(['Sodium PCA', '1,2-Hexanediol', 'Mica'])
+          : names(
+              ['Sodium PCA', '1,2-Hexanedoil', 'Mica'],
+              unknown: {'1,2-Hexanedoil': '1,2-Hexanediol'},
+            );
+    });
+    for (final apart in ['1, 2-Hexanedoil', 'l, 2-Hexanedoil']) {
+      final box = find.byKey(const Key('ingredient-input'));
+      await tester.enterText(box, 'Sodium\nPCA, $apart, Mica');
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+      final text = tester
+          .widget<TextField>(box)
+          .controller!
+          .buildTextSpan(context: tester.element(box), withComposing: false);
+      expect(
+        text.children?.whereType<TextSpan>().map((span) => span.text),
+        contains(apart),
+        reason: 'it is underlined',
+      );
+      await tester.tap(find.text('Use'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sodium\nPCA, 1,2-Hexanediol, Mica'), findsOne);
+      expect(find.text('Use'), findsNothing);
+    }
+  });
+
   testWidgets('AI looks up unknown names only when it is allowed', (
     tester,
   ) async {

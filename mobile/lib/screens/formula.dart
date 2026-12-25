@@ -253,13 +253,13 @@ class _FormulaScreenState extends State<FormulaScreen> {
     var offset = 0;
     final tokens = List<Json>.from(resolved?['ingredients'] as List? ?? []);
     for (final (index, token) in tokens.indexed) {
-      final raw = token['raw'] as String;
-      final at = text.indexOf(raw, offset);
-      if (at < 0) continue; // The API may tidy an entry, such as "1, 2-…".
-      offset = at + raw.length;
+      final entry = entryPattern(token['raw'] as String);
+      final found = entry.allMatches(text, offset).firstOrNull;
+      if (found == null) continue;
+      offset = found.end;
       if (names[index] case final name?) {
         label
-          ..write(text.substring(copied, at))
+          ..write(text.substring(copied, found.start))
           ..write(name);
         copied = offset;
       }

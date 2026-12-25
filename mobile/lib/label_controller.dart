@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'label_text.dart';
 import 'theme.dart';
 
 /// An ingredient list that underlines the names Rebound does not know.
@@ -19,7 +20,8 @@ class LabelController extends TextEditingController {
   }) {
     final names = [
       for (final name in _unknown)
-        if (text.contains(name)) RegExp.escape(name),
+        if (entryPattern(name) case final entry when entry.hasMatch(text))
+          entry.pattern,
     ]..sort((a, b) => b.length - a.length);
     // A keyboard marks the word it is still changing, which must stay visible.
     if (names.isEmpty || (withComposing && value.isComposingRangeValid)) {

@@ -87,6 +87,16 @@ class PastedLabelFormatter extends TextInputFormatter {
   }
 }
 
+/// Finds [entry] on a label. The API returns names tidied, so a label can have
+/// other spaces in them, or a letter for the first number in "1,2-Hexanediol".
+RegExp entryPattern(String entry) => RegExp(
+  entry
+      .split(RegExp(r'\s+'))
+      .map((word) => RegExp.escape(word).replaceAll(',', r',\s*'))
+      .join(r'\s+')
+      .replaceFirst(RegExp('^1(?=,)'), '[1lI]'),
+);
+
 /// Splits names pasted together, one per line or separated by commas.
 List<String> splitNames(String text) => [
   for (final line in text.split('\n'))
