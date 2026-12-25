@@ -205,7 +205,7 @@ class ResearchIntegrationTest {
     tester = beta.issue(); // Five requests a minute.
     String name = names(1).getFirst();
     pending.add(send(name, Map.of()));
-    Thread.sleep(500);
+    for (int i = 0; i < 12 && !providers.searched.contains(name); i++) Thread.sleep(100);
     assertTrue(providers.searched.contains(name));
     for (var response : pending) assertEquals(1, explained(explanation(response)).size());
   }
