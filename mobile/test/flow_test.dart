@@ -575,6 +575,46 @@ void main() {
     expect(await BetaKey.read(), key);
     api.close();
   });
+  testWidgets('a key that stops working can be replaced without a restart', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var active = 'a' * 43;
+    final api = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      betaToken: active,
+      client: MockClient(
+        (request) async => request.headers['Authorization'] == 'Bearer $active'
+            ? http.Response('[{"name":"Shelf item","brand":"Brand"}]', 200)
+            : http.Response('', 401),
+      ),
+    );
+    await tester.pumpWidget(ReboundApp(state: state, api: api));
+    await tester.pumpAndSettle();
+    expect(find.text('Shelf item'), findsOne);
+
+    active = 'b' * 43;
+    Navigator.of(tester.element(find.byType(HomeScreen))).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const LookupScreen(barcode: '8809416470009'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('first screen'), findsOne);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enter invitation key'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), active);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter invitation key'), findsNothing);
+    expect(find.text('Shelf item'), findsOne);
+    api.close();
+  });
   testWidgets('saving during an outage keeps evidence fetched earlier', (
     tester,
   ) async {
