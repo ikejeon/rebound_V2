@@ -118,6 +118,11 @@ void main() {
     finds('no claim in "$list"', ['Ingredients: $list'], [list]);
   }
   finds(
+    'the names after two headings in a row',
+    ['Ingredients: Inactive ingredients: $list'],
+    [list],
+  );
+  finds(
     'the words of a claim that is printed as a column',
     ['Ingredients: $list\nFree from:\nParabens\nSulfates\nDyes'],
     ['$list\nFree from:\nParabens\nSulfates\nDyes'],

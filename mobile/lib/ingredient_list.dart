@@ -112,7 +112,11 @@ List<_Heading> _headings(String text) {
           caseSensitive: false,
         ).hasMatch(before.group(0)!);
     found.add((
-      start: word.start - row.length + lead.length,
+      // One heading can follow another on the same line.
+      start: max(
+        found.lastOrNull?.end ?? 0,
+        word.start - row.length + lead.length,
+      ),
       end: word.end + after.end,
       active: active,
     ));
