@@ -25,7 +25,6 @@ class KnowledgeService {
   // Research that lacks an ingredient because its search failed.
   private static final Duration INCOMPLETE = Duration.ofMinutes(10);
   private static final Duration PEER_POLL = Duration.ofMillis(150);
-  private static final int MAX_PEER_POLLS = 360;
   private static final int MAX_SEARCHES = 8;
   // Leaves two thirds of a request's time for the model, which is called twice.
   private static final Duration SEARCH_LIMIT = Duration.ofSeconds(20);
@@ -108,7 +107,8 @@ class KnowledgeService {
 
   /**
    * Returns the requested revision, the cached knowledge, or new research. Only one worker
-   * researches a formula at a time; others wait for its result. Null means nothing is available.
+   * researches a formula at a time; others wait for its result, and one of them takes over if it
+   * gives up. Null means nothing is available.
    */
   Knowledge acquire(FormulaSnapshot formula, String requestedRevision, AiRequest request) {
     String key =
@@ -121,8 +121,12 @@ class KnowledgeService {
       return existing;
     }
     UUID owner = UUID.randomUUID();
-    if (!claimLease(key, owner)) return awaitPeer(key, existing, request.deadline());
     try {
+      while (!claimLease(key, owner))
+        if (!pause(request.deadline())) return markStale(existing);
+      // A worker publishes its result before it gives up the lease.
+      Knowledge peer = latest(key);
+      if (peer != null && !expired(peer)) return peer;
       Knowledge fresh = research(formula, key, request);
       return publish(fresh, owner) ? fresh : markStale(latest(key));
     } catch (AiGateway.Unavailable | InvalidResponse e) {
@@ -191,19 +195,15 @@ class KnowledgeService {
         .isPresent();
   }
 
-  private Knowledge awaitPeer(String key, Knowledge existing, Deadline deadline) {
-    Instant known = existing == null ? Instant.EPOCH : Instant.parse(existing.createdAt());
-    for (int poll = 0; poll < MAX_PEER_POLLS && !deadline.passed(); poll++) {
-      try {
-        Thread.sleep(PEER_POLL);
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        return existing;
-      }
-      Knowledge peer = latest(key);
-      if (peer != null && Instant.parse(peer.createdAt()).isAfter(known)) return peer;
+  /** False when the request has no time left to wait. */
+  private static boolean pause(Deadline deadline) {
+    try {
+      Thread.sleep(PEER_POLL);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      return false;
     }
-    return markStale(existing);
+    return !deadline.passed();
   }
 
   /** Fencing prevents a worker whose lease expired from publishing late results. */

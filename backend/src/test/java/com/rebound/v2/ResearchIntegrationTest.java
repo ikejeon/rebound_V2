@@ -318,6 +318,35 @@ class ResearchIntegrationTest {
   }
 
   @Test
+  void aWaitingRequestTakesOverWhenTheFirstOneFails() throws Exception {
+    providers.searchMillis = 1500;
+    String name = names(1).getFirst();
+    providers.failures.put(name, 1);
+    long start = System.nanoTime();
+    var first = send(name, Map.of());
+    Thread.sleep(500);
+    var second = send(name, Map.of());
+    assertEquals("unavailable", explanation(first).path("status").asString());
+    assertEquals("available", explanation(second).path("status").asString());
+    assertTrue(System.nanoTime() - start < 10_000_000_000L);
+    assertEquals(2, providers.searched.size());
+  }
+
+  @Test
+  void aWaitingRequestSharesTheResultOfTheFirstOne() throws Exception {
+    providers.searchMillis = 1500;
+    String name = names(1).getFirst();
+    var first = send(name, Map.of());
+    Thread.sleep(500);
+    var second = send(name, Map.of());
+    assertEquals(
+        explanation(first).path("knowledgeRevision"),
+        explanation(second).path("knowledgeRevision"));
+    assertEquals(1, providers.searched.size());
+    assertEquals(1, providers.research.size());
+  }
+
+  @Test
   void anExplanationThatNeverReachesAProviderIsNotCounted() {
     var unknownRevision = send(names(1).getFirst(), Map.of("knowledgeRevision", "unknown")).join();
     assertEquals(400, unknownRevision.statusCode());
