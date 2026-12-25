@@ -64,6 +64,8 @@ void main() {
     'Free of parabens, sulfates and dyes.',
     'Without parabens, silicones, dyes',
     'Does not contain parabens, sulfates, dyes',
+    'Doesn’t contain parabens, sulfates, dyes',
+    'FREE FROM: PARABENS, SULFATES, SILICONES, MINERAL OIL, DYES',
     'No parabens, sulfates, or fragrance',
     'NO PARABENS, NO SULFATES, NO PHTHALATES, NO SILICONES, NO DYES',
     'No parabens • No sulfates • No dyes',
@@ -95,6 +97,30 @@ void main() {
     [
       'Water, Avena Sativa (Gluten-Free Oat) Flour, Rose Water, Mica, Fragrance. May contain: Yellow No. 5, Iron Oxides',
     ],
+  );
+  for (final (label, list) in [
+    (
+      'Active ingredients: Avobenzone 3.0% Sunscreen\nHomosalate 10.0% Sunscreen\nInactive ingredients: Water, Mica, Talc',
+      'Avobenzone, Homosalate',
+    ),
+    (
+      'Active ingredient: Benzoyl peroxide 10.0% Acne treatment\nInactive ingredients: Water, Mica, Talc',
+      'Benzoyl peroxide',
+    ),
+  ]) {
+    finds('the amounts in "$list"', [label], [list, 'Water, Mica, Talc']);
+  }
+  for (final list in [
+    'Water, SD Alcohol 40.0% w/w, Fragrance, Mica',
+    'Water, Niacinamide 5,0 % Zinc PCA, Fragrance, Mica',
+    'Water, Mica, FD&C Yellow\nNo S, Fragrance, Talc',
+  ]) {
+    finds('no claim in "$list"', ['Ingredients: $list'], [list]);
+  }
+  finds(
+    'the words of a claim that is printed as a column',
+    ['Ingredients: $list\nFree from:\nParabens\nSulfates\nDyes'],
+    ['$list\nFree from:\nParabens\nSulfates\nDyes'],
   );
   // The two parts of a hair dye are numbered, and "No 1:" is easily misread.
   finds(

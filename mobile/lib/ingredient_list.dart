@@ -177,9 +177,11 @@ const _allFree =
 
 /// "Contains no parabens, dyes or fragrance", up to the end of the sentence. It
 /// goes on after a line that ends in a comma, or before one that starts with "or".
+/// Words without a name after them, as in "Free from:" above a column, stay: the
+/// names alone would read as ingredients. So do "10.0% Zinc" and a misread "No S".
 const _none =
-    r"(?:(?<!\p{L})(?:made\s{1,3})?(?:(?:does\s{1,3})?not\s{1,3}contain|contain(?:s|ing)?\s{1,3}no|free\s{1,3}(?:of|from)|without)(?!\p{L})"
-    r"|(?=[nz0])(?<=(?:^|[\n,;.:!•·∙●|(\[])\s{0,3})(?:(?:no|zero)\s{1,3}|0\s?%\s{0,3})(?=\p{L}))"
+    r"(?:(?<!\p{L})(?:made\s{1,3})?(?:(?:does\s{1,3}not|doesn['’]t|not)\s{1,3}contain|contain(?:s|ing)?\s{1,3}no|free\s{1,3}(?:of|from)|without)(?!\p{L})(?:\s{0,3}:(?![^\S\n]{0,3}\n))?(?=\s{0,3}[^\s.,:;!()\[\]•·∙●|])"
+    r"|(?=[nz0])(?<=(?:^|[\n,;.:!•·∙●|(\[])\s{0,3})(?:(?:no|zero)\s{1,3}|(?<!\d[.,][^\S\n]{0,3})0\s?%\s{0,3})(?=\p{L}{3}))"
     r"(?:[^.:;!()\[\]\n•·∙●|]|(?<=(?:[,&]|(?<!\p{L})(?:or|and|no|of|from|without|contain))[^\S\n]{0,3})\n|\n(?=\s{0,3}(?:or|and|&)\s))*";
 
 final _claim = RegExp(
