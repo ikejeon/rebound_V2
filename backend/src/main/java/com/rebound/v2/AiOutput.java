@@ -10,7 +10,8 @@ import java.util.stream.Collectors;
 /**
  * Validates untrusted model output against the label and the sources it was given. Anything
  * uncited, out of bounds, or outside the permitted wording rejects the whole response. A
- * well-formed claim that strays from its ingredient or into medicine is only left out.
+ * well-formed claim that strays from its ingredient, into medicine or into judging how well
+ * something suits a person is only left out.
  */
 final class AiOutput {
   private static final int MAX_CLAIMS = 12;
@@ -20,14 +21,30 @@ final class AiOutput {
       Pattern.compile(
           "\\b\\d+(?:\\.\\d+)?\\s*%"
               + "|\\b(cure[sd]?|curing|treat(?:s|ed|ing|ment|ments)?"
-              + "|diagnos(?:e|es|ed|ing|is|tic)|spf|concentrations?|scores?|ratings?)\\b",
+              + "|diagnos(?:e|es|ed|ing|is|tic)|spf|concentrations?|scores?|ratings?"
+              + "|per\\s?cent(?:s|ages?)?)\\b"
+              // Ratings such as "9 out of 10" and "9/10", but not Nylon-12/6/66 or Nylon 6/12.
+              + "|\\bout\\s+of\\s+(?:\\d|five\\b|ten\\b|(?:a|one)\\s+hundred\\b)"
+              + "|(?<![\\w/-])\\d+(?:\\.\\d+)?\\s*/\\s*(?:5|10|20|100)\\b"
+              + "|\\b(?:\\d|one|two|three|four|five)[\\s-]stars?\\b"
+              // Links and web addresses. The app shows the sources itself.
+              + "|://|\\]\\(|[\\p{L}\\d-]{2,}\\.\\p{L}{2,}",
           Pattern.CASE_INSENSITIVE);
 
   private static final Pattern MEDICAL =
       Pattern.compile(
           "\\b(?:dermatitis|eczema|psoriasis|rosacea|scabies|vitiligo|melasma|striae|melanomas?"
               + "|cancers?|carcinomas?|tumou?rs?|infections?|diseases?|disorders?|syndromes?"
-              + "|lesions?|wounds?|ulcers?|patients?)\\b",
+              + "|lesions?|wounds?|ulcers?|patients?|pregnan(?:t|cy|cies)|breast-?feeding"
+              + "|prescri(?:b(?:e|es|ed|ing)|ptions?)|kill(?:s|ed|ing)?|heal(?:s|ed|ing)?"
+              + "|(?:start|stop)\\s+(?:using|taking))\\b",
+          Pattern.CASE_INSENSITIVE);
+
+  private static final Pattern JUDGES_FIT =
+      Pattern.compile(
+          "\\b(?:(?:un)?suit(?:s|ed|able|ability)?|(?:in)?compatib(?:le|ility)|match(?:es|ed|ing)?"
+              + "|fits?|ideal(?:ly)?|perfect(?:ly)?|recommend(?:s|ed|ations?)?"
+              + "|(?:good|great|best|right|bad|wrong|safe)\\s+(?:choice\\s+)?for\\s+your?)\\b",
           Pattern.CASE_INSENSITIVE);
 
   static final class InvalidResponse extends RuntimeException {}
@@ -40,7 +57,10 @@ final class AiOutput {
   static String rules(String ingredientNames) {
     return "Leave out diseases, medical conditions and drug-like effects such as relieving pain, "
         + "killing microbes or fighting cancer, even when a source reports them: no eczema, "
-        + "dermatitis, rosacea, wounds, infections or patients. "
+        + "dermatitis, rosacea, wounds, infections or patients. Do not mention pregnancy, "
+        + "breastfeeding or a prescription, never write kill or heal, and never tell anyone to "
+        + "start or stop using something. Never judge how well something suits a person: do not "
+        + "write suitable, compatible, match, fit, ideal, perfect, recommend or good for you. "
         + "Software checks the reply and discards all of it if any rule is broken. "
         + "Copy each ingredient exactly from "
         + ingredientNames
@@ -50,7 +70,8 @@ final class AiOutput {
         + MAX_CLAIMS
         + " claims, each a single sentence under 300 characters that cites one to "
         + MAX_REFERENCES
-        + " source IDs, copied in full. Never write a percentage or the words cure, treat, "
+        + " source IDs, copied in full. Never write a percentage, a rating such as 9/10 or a web "
+        + "address, or the words cure, treat, "
         + "treatment, diagnose, diagnosis, SPF, concentration, score or rating in any form, "
         + "even to repeat a source or to say that something does not apply. "
         + "Reword the fact without them or leave it out. ";
@@ -75,7 +96,7 @@ final class AiOutput {
 
   String summary() {
     String summary = safeText(response.get("summary"), 700);
-    if (MEDICAL.matcher(summary).find()) throw new InvalidResponse();
+    if (strays(summary)) throw new InvalidResponse();
     return summary;
   }
 
@@ -95,10 +116,14 @@ final class AiOutput {
       String ingredient = bounded(entry.get("ingredient"), 150);
       Claim claim = new Claim(text, ingredient, references(entry.get("sourceIds")));
       if (names.contains(Normalizer.key(ingredient))
-          && !MEDICAL.matcher(text).find()
+          && !strays(text)
           && isAboutItsIngredient(claim)) result.add(claim);
     }
     return List.copyOf(result);
+  }
+
+  private static boolean strays(String text) {
+    return MEDICAL.matcher(text).find() || JUDGES_FIT.matcher(text).find();
   }
 
   /**
