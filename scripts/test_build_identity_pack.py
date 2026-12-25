@@ -52,6 +52,13 @@ class IdentityPackTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             build(names, SEED, [{"name": "Unknown", "aliases": [], "source": "x"}], "new", "m2")
 
+    def test_names_of_one_substance_become_one_ingredient(self):
+        names = ["COLOPHONIUM", "RETINOL", "ROSIN"]
+        rosin = {"name": "ROSIN", "aliases": ["Colophonium", "Colophony"], "source": "https://r"}
+        pack = build(names, SEED, [rosin], "new", "m2")
+        self.assertEqual([i["id"] for i in pack["ingredients"]], ["water", "rosin", "retinol"])
+        self.assertEqual(pack["ingredients"][1]["aliases"], ["Colophonium", "Colophony"])
+
     def test_a_name_outside_the_glossary_must_be_marked(self):
         red = {"name": "D&C Red No. 7", "aliases": ["Red 7"], "source": "x", "addition": True}
         pack = build(["AQUA"], SEED, [red], "new", "m2")
@@ -60,7 +67,7 @@ class IdentityPackTest(unittest.TestCase):
             build(["D&C RED NO. 7"], SEED, [red], "new", "m2")
 
     def test_published_pack_has_one_owner_per_name(self):
-        pack = json.loads((DATA / "identity-2026-12-23.json").read_text(encoding="utf-8"))
+        pack = json.loads((DATA / "identity-2026-12-25.json").read_text(encoding="utf-8"))
         owner = {}
         for item in pack["ingredients"]:
             for name in {item["id"], item["canonicalName"], *item["aliases"]}:

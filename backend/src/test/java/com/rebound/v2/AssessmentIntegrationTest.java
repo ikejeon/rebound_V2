@@ -22,12 +22,12 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
-      "rebound.pack=../reviewed-data/identity-2026-12-23.json",
+      "rebound.pack=../reviewed-data/identity-2026-12-25.json",
       "rebound.requests-per-minute=10000"
     })
 @Testcontainers
 class AssessmentIntegrationTest {
-  static final Path PACK = Path.of("../reviewed-data/identity-2026-12-23.json");
+  static final Path PACK = Path.of("../reviewed-data/identity-2026-12-25.json");
 
   @Container static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17.11");
 
@@ -116,6 +116,16 @@ class AssessmentIntegrationTest {
           {"Mica (CI 77019)", "Mica"},
           {"Talc, Red 7 Lake (CI 15850)", "D&C Red No. 7"},
           {"White Petrolatum USP (100%)", "Petroleum Jelly"},
+          {"Water, Colophonium, Beeswax", "Rosin"},
+          {"Water, Rosin", "Colophonium"},
+          {"Water, Rosin", "Colophony"},
+          {"Citrus Aurantium Bergamia (Bergamot) Peel Oil", "Bergamot Oil"},
+          {"Eucalyptus Globulus Oil", "Eucalyptus Oil"},
+          {"Eugenia Caryophyllus (Clove) Flower Oil", "Clove Oil"},
+          {"Citrus Sinensis (Sweet Orange) Peel Oil", "Orange Oil"},
+          {"Citrus Medica Limonum (Lemon) Peel Oil", "Lemon Oil"},
+          {"Lavandula Officinalis Oil", "Lavender Oil"},
+          {"Talc, CI 45380", "Red 22"},
           {"Water, Zyxmollient", "zyxmollient"}, // Not a known name, but the same text.
         }) {
       var found = findings(pair[0], pair[1]).getFirst();
@@ -625,6 +635,6 @@ class AssessmentIntegrationTest {
             new AssessmentRequest(
                 formula(), profile("Phenoxyethanol"), List.of("hydration"), model.version()));
     assertNull(changed.overallScore());
-    assertEquals("pending-review-v3", store.currentModel().version());
+    assertEquals("pending-review-v4", store.currentModel().version());
   }
 }

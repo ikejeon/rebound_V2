@@ -5,8 +5,8 @@ The glossary is Commission Implementing Decision (EU) 2022/677. Download it once
 
     curl -L -H 'Accept: application/xhtml+xml' -H 'Accept-Language: eng' \\
       -o glossary.xhtml http://publications.europa.eu/resource/celex/32022D0677
-    python3 scripts/build_identity_pack.py glossary.xhtml --version identity-2026-12-23 \\
-      --model pending-review-v3 --output reviewed-data/identity-2026-12-23.json
+    python3 scripts/build_identity_pack.py glossary.xhtml --version identity-2026-12-25 \\
+      --model pending-review-v4 --output reviewed-data/identity-2026-12-25.json
 
 The output depends only on the inputs, so a published pack can be rebuilt and compared.
 """

@@ -11,7 +11,7 @@ A scan-first skincare assessment app, in a new workspace. The older Rebound repo
 - A resumable candidate import queue, review export, and immutable publication command. Candidate data cannot automatically become scoring evidence.
 - Optional DeepSeek V4.1 Flash explanations grounded in retrieved source excerpts, with shared ingredient/formula research cache. The beta API uses revocable invitation keys and a server-enforced AI/search budget.
 
-**This is an engineering preview, not a validated predictive scoring product.** The bundled model is `pending-review-v3`; all numerical scores are unavailable. The current executor supports only exact, reviewer-approved formula/profile cases. A broadly applicable prediction method, calibration and validation must be specified with the scientific reviewers and implemented against that specification. There are no invented ingredient weights, default scores, or preference-match percentages.
+**This is an engineering preview, not a validated predictive scoring product.** The bundled model is `pending-review-v4`; all numerical scores are unavailable. The current executor supports only exact, reviewer-approved formula/profile cases. A broadly applicable prediction method, calibration and validation must be specified with the scientific reviewers and implemented against that specification. There are no invented ingredient weights, default scores, or preference-match percentages.
 
 ## Run locally
 

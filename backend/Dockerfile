@@ -6,7 +6,7 @@ RUN mvn -B -DskipTests package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/rebound-v2-0.1.0.jar app.jar
-COPY reviewed-data/identity-2026-12-23.json /data/identity.json
+COPY reviewed-data/identity-2026-12-25.json /data/identity.json
 USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
