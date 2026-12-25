@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../api.dart';
@@ -13,6 +14,14 @@ import '../widgets.dart';
 import 'result.dart';
 
 enum _Task { photo, research, assess }
+
+/// Something that went wrong, in words for the user.
+class _Problem implements Exception {
+  final String message;
+  const _Problem(this.message);
+  @override
+  String toString() => message;
+}
 
 /// Collects an ingredient list and has the user confirm it before it is used.
 class FormulaScreen extends StatefulWidget {
@@ -44,7 +53,10 @@ class _FormulaScreenState extends State<FormulaScreen> {
   _Task? task;
   Timer? waiting;
   int draftRevision = 0;
-  String? error;
+
+  /// What went wrong last, shown where its task was started.
+  ({_Task task, Object error})? failure;
+  final photoMessage = GlobalKey();
 
   /// Which names are known, as of [resolvedRevision].
   Json? resolved;
@@ -85,6 +97,7 @@ class _FormulaScreenState extends State<FormulaScreen> {
   void invalidateDraft() {
     confirmed = false;
     identity = null;
+    failure = null;
     draftRevision++;
   }
 
@@ -105,24 +118,43 @@ class _FormulaScreenState extends State<FormulaScreen> {
     return checkNames();
   }
 
-  /// Runs one task at a time and shows [failure], or the error itself.
-  Future<void> run(
-    _Task next,
-    Future<void> Function() action, {
-    String? failure,
-  }) async {
+  /// Runs one task at a time and shows what goes wrong.
+  Future<void> run(_Task next, Future<void> Function() action) async {
     setState(() {
       task = next;
-      error = null;
+      failure = null;
     });
     try {
       await action();
-    } catch (e) {
-      if (mounted) setState(() => error = failure ?? '$e');
+    } catch (error) {
+      if (mounted) setState(() => failure = (task: next, error: error));
     } finally {
       if (mounted) setState(() => task = null);
     }
+    if (failure?.task == _Task.photo) {
+      // The photo can have been asked for further down the page.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => photoMessage.currentContext?.findRenderObject()?.showOnScreen(),
+      );
+    }
   }
+
+  /// Whether the phone keeps Rebound from the camera or the photos.
+  static bool _isBlocked(Object error) =>
+      error is PlatformException && error.code.contains('_access_');
+
+  /// What to say about the last [of] these tasks, if it failed.
+  String? problem(_Task of) => switch (failure) {
+    (:final task, :final error) when task == of => switch (error) {
+      PlatformException(:final code) when _isBlocked(error) =>
+        'Rebound isn\'t allowed to use your ${code.startsWith('photo') ? 'photos' : 'camera'}. Allow it in Settings, or type the ingredients.',
+      _Problem() || ApiFailure() => '$error',
+      _ when of == _Task.photo =>
+        'We couldn\'t read that photo. Try again, or type the ingredients.',
+      _ => 'Something went wrong. Try again.',
+    },
+    _ => null,
+  };
 
   Future<void> takePhoto(ImageSource from, {bool rest = false}) {
     source = from;
@@ -133,39 +165,30 @@ class _FormulaScreenState extends State<FormulaScreen> {
   Future<void> readPhoto(
     Future<XFile?> Function() pick, {
     bool rest = false,
-  }) => run(
-    _Task.photo,
-    failure:
-        'We couldn\'t read that photo. Check that Rebound may use the camera and photos, or type the ingredients.',
-    () async {
-      final image = await pick();
-      if (image == null) return;
-      final read = await readPhotoText(image);
-      if (!mounted) return;
-      if (read.all.isEmpty) {
-        setState(
-          () => error =
-              'We couldn\'t find any text in that photo. Try again closer, in good light, with the label flat.',
-        );
-        return;
-      }
-      final before = ingredients.text;
-      final partial = read.list != read.all;
-      fromPhoto = true;
-      if (!rest) outside = {};
-      photoText = !partial && (!rest || photoText == null)
-          ? null
-          : rest
-          ? '${photoText ?? before}\n${read.all}'
-          : read.all;
-      await Future.wait([
-        replaceLabel(
-          rest ? addNames(before, splitNames(read.list)) : read.list,
-        ),
-        if (partial) findOutside(read.all),
-      ]);
-    },
-  );
+  }) => run(_Task.photo, () async {
+    final image = await pick();
+    if (image == null) return;
+    final read = await readPhotoText(image);
+    if (!mounted) return;
+    if (read.all.isEmpty) {
+      throw const _Problem(
+        'We couldn\'t find any text in that photo. Try again closer, in good light, with the label flat.',
+      );
+    }
+    final before = ingredients.text;
+    final partial = read.list != read.all;
+    fromPhoto = true;
+    if (!rest) outside = {};
+    photoText = !partial && (!rest || photoText == null)
+        ? null
+        : rest
+        ? '${photoText ?? before}\n${read.all}'
+        : read.all;
+    await Future.wait([
+      replaceLabel(rest ? addNames(before, splitNames(read.list)) : read.list),
+      if (partial) findOutside(read.all),
+    ]);
+  });
 
   /// Finds ingredients in [all] the text of a photo, as part of a list can be
   /// printed or read apart from the rest. They are offered, never added.
@@ -219,6 +242,11 @@ class _FormulaScreenState extends State<FormulaScreen> {
   Future<void> researchNames() => run(_Task.research, () async {
     final revision = draftRevision;
     final found = await context.read<ReboundApi>().identify(draft());
+    if (found['status'] == 'unavailable') {
+      throw const _Problem(
+        'We couldn\'t look that up. Try again, or continue without it.',
+      );
+    }
     if (mounted && revision == draftRevision) setState(() => identity = found);
   });
 
@@ -281,199 +309,215 @@ class _FormulaScreenState extends State<FormulaScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Check a product')),
       body: SafeArea(
-        child: ListView(
+        // Unlike a ListView, this has all of the form, and so its messages.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          children: [
-            Text(
-              candidate?['name'] as String? ?? 'Add the ingredient list',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              candidate == null
-                  ? 'Photograph the list on the package, or paste it. You can fix anything the camera misreads.'
-                  : 'Recipes change, so compare this list with the one on your package.',
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: busy
-                        ? null
-                        : () => takePhoto(ImageSource.camera),
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    label: const Text('Take photo'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: busy
-                        ? null
-                        : () => takePhoto(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: const Text('My photos'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (task == _Task.photo)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 16),
-                child: Working('Reading the photo…'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                candidate?['name'] as String? ?? 'Add the ingredient list',
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
-            TextField(
-              key: const Key('ingredient-input'),
-              enabled: !busy,
-              controller: ingredients,
-              minLines: 5,
-              maxLines: 12,
-              maxLength: 12000,
-              inputFormatters: const [PastedLabelFormatter()],
-              decoration: InputDecoration(
-                labelText: 'Ingredients',
-                hintText: 'Water, Glycerin, Niacinamide…',
-                alignLabelWithHint: true,
-                counterText: '',
-                helperMaxLines: 8,
-                helperText: fromPhoto
-                    ? 'Cameras misread small print. Compare this with your package, add what is missing and remove anything that isn\'t an ingredient.'
-                    : null,
+              const SizedBox(height: 8),
+              Text(
+                candidate == null
+                    ? 'Photograph the list on the package, or paste it. You can fix anything the camera misreads.'
+                    : 'Recipes change, so compare this list with the one on your package.',
               ),
-              onChanged: onEdited,
-            ),
-            if (fromPhoto)
-              Wrap(
-                spacing: 8,
+              const SizedBox(height: 16),
+              Row(
                 children: [
-                  TextButton.icon(
-                    onPressed: busy
-                        ? null
-                        : () => takePhoto(source, rest: true),
-                    icon: const Icon(Icons.add_a_photo_outlined),
-                    label: const Text('Add a photo of the rest'),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () => takePhoto(ImageSource.camera),
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: const Text('Take photo'),
+                    ),
                   ),
-                  if (photoText case final all?)
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () => takePhoto(ImageSource.gallery),
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: const Text('My photos'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (task == _Task.photo)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: Working('Reading the photo…'),
+                ),
+              if (problem(_Task.photo) case final problem?)
+                Column(
+                  key: photoMessage,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ErrorText(problem),
+                    if (_isBlocked(failure!.error)) const SettingsButton(),
+                    const SizedBox(height: 16),
+                  ],
+                ),
+              TextField(
+                key: const Key('ingredient-input'),
+                enabled: !busy,
+                controller: ingredients,
+                minLines: 5,
+                maxLines: 12,
+                maxLength: 12000,
+                inputFormatters: const [PastedLabelFormatter()],
+                decoration: InputDecoration(
+                  labelText: 'Ingredients',
+                  hintText: 'Water, Glycerin, Niacinamide…',
+                  alignLabelWithHint: true,
+                  counterText: '',
+                  helperMaxLines: 8,
+                  helperText: fromPhoto
+                      ? 'Cameras misread small print. Compare this with your package, add what is missing and remove anything that isn\'t an ingredient.'
+                      : null,
+                ),
+                onChanged: onEdited,
+              ),
+              if (fromPhoto)
+                Wrap(
+                  spacing: 8,
+                  children: [
                     TextButton.icon(
                       onPressed: busy
                           ? null
-                          : () {
-                              photoText = null;
-                              replaceLabel(all);
-                            },
-                      icon: const Icon(Icons.notes),
-                      label: const Text('Show all the text'),
+                          : () => takePhoto(source, rest: true),
+                      icon: const Icon(Icons.add_a_photo_outlined),
+                      label: const Text('Add a photo of the rest'),
                     ),
-                ],
+                    if (photoText case final all?)
+                      TextButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () {
+                                photoText = null;
+                                replaceLabel(all);
+                              },
+                        icon: const Icon(Icons.notes),
+                        label: const Text('Show all the text'),
+                      ),
+                  ],
+                ),
+              const SizedBox(height: 8),
+              if (resolved case final resolved?)
+                _NamesCard(
+                  resolved: resolved,
+                  identity: identity,
+                  current: resolvedRevision == draftRevision && !busy,
+                  researching: task == _Task.research,
+                  problem: problem(_Task.research),
+                  onAccept: applySuggestions,
+                  onResearch: useAi ? researchNames : null,
+                  unclearPhoto: fromPhoto && known.length < total / 2,
+                ),
+              if (missing.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                SectionCard(
+                  children: [
+                    Text(
+                      'Also in your photo',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${missing.join(', ')} ${missing.length == 1 ? 'is' : 'are'} printed apart from the list we found. Check your package before you add ${missing.length == 1 ? 'it' : 'them'}.',
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton(
+                      onPressed: busy
+                          ? null
+                          : () => replaceLabel(
+                              addNames(ingredients.text, missing),
+                            ),
+                      child: Text('Add ${missing.length == 1 ? 'it' : 'them'}'),
+                    ),
+                  ],
+                ),
+              ],
+              const Heading(
+                'About the product',
+                hint: 'Optional. It makes explanations more useful.',
               ),
-            const SizedBox(height: 8),
-            if (resolved case final resolved?)
-              _NamesCard(
-                resolved: resolved,
-                identity: identity,
-                current: resolvedRevision == draftRevision && !busy,
-                researching: task == _Task.research,
-                onAccept: applySuggestions,
-                onResearch: useAi ? researchNames : null,
-                unclearPhoto: fromPhoto && known.length < total / 2,
-              ),
-            if (missing.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              SectionCard(
-                children: [
-                  Text(
-                    'Also in your photo',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${missing.join(', ')} ${missing.length == 1 ? 'is' : 'are'} printed apart from the list we found. Check your package before you add ${missing.length == 1 ? 'it' : 'them'}.',
-                  ),
-                  const SizedBox(height: 14),
-                  OutlinedButton(
-                    onPressed: busy
-                        ? null
-                        : () =>
-                              replaceLabel(addNames(ingredients.text, missing)),
-                    child: Text('Add ${missing.length == 1 ? 'it' : 'them'}'),
-                  ),
-                ],
-              ),
-            ],
-            const Heading(
-              'About the product',
-              hint: 'Optional. It makes explanations more useful.',
-            ),
-            LabelDropdown(
-              label: 'Kind of product',
-              options: categoryLabels,
-              value: category,
-              onChanged: busy
-                  ? null
-                  : (value) => setState(() {
-                      category = value;
-                      invalidateDraft();
-                    }),
-            ),
-            const SizedBox(height: 12),
-            LabelDropdown(
-              label: 'How it is used',
-              options: useTypeLabels,
-              value: useType,
-              onChanged: busy
-                  ? null
-                  : (value) => setState(() {
-                      useType = value;
-                      invalidateDraft();
-                    }),
-            ),
-            const SizedBox(height: 20),
-            Card(
-              child: SwitchListTile(
-                contentPadding: const EdgeInsets.fromLTRB(18, 8, 12, 12),
-                value: useAi,
+              LabelDropdown(
+                label: 'Kind of product',
+                options: categoryLabels,
+                value: category,
                 onChanged: busy
                     ? null
                     : (value) => setState(() {
-                        useAi = value;
-                        identity = null;
+                        category = value;
+                        invalidateDraft();
                       }),
-                title: const Text('Explain the ingredients with AI'),
-                subtitle: const Text(aiDisclosure),
               ),
-            ),
-            CheckboxListTile(
-              key: const Key('confirm-label'),
-              contentPadding: EdgeInsets.zero,
-              value: confirmed,
-              onChanged: busy || empty
-                  ? null
-                  : (value) => setState(() => confirmed = value ?? false),
-              title: const Text(
-                'This list matches the one on my package, from the first ingredient to the last.',
+              const SizedBox(height: 12),
+              LabelDropdown(
+                label: 'How it is used',
+                options: useTypeLabels,
+                value: useType,
+                onChanged: busy
+                    ? null
+                    : (value) => setState(() {
+                        useType = value;
+                        invalidateDraft();
+                      }),
               ),
-              controlAffinity: ListTileControlAffinity.leading,
-            ),
-            if (error case final error?) ErrorText(error),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: busy || !confirmed || empty ? null : assess,
-              child: task == _Task.assess
-                  ? const Working('Checking…')
-                  : const Text('See my result'),
-            ),
-            if (!busy && !confirmed)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Hint(
-                  empty
-                      ? 'Add the ingredients to continue.'
-                      : 'Tick the box once you have compared the list.',
+              const SizedBox(height: 20),
+              Card(
+                child: SwitchListTile(
+                  contentPadding: const EdgeInsets.fromLTRB(18, 8, 12, 12),
+                  value: useAi,
+                  onChanged: busy
+                      ? null
+                      : (value) => setState(() {
+                          useAi = value;
+                          identity = null;
+                        }),
+                  title: const Text('Explain the ingredients with AI'),
+                  subtitle: const Text(aiDisclosure),
                 ),
               ),
-          ],
+              CheckboxListTile(
+                key: const Key('confirm-label'),
+                contentPadding: EdgeInsets.zero,
+                value: confirmed,
+                onChanged: busy || empty
+                    ? null
+                    : (value) => setState(() => confirmed = value ?? false),
+                title: const Text(
+                  'This list matches the one on my package, from the first ingredient to the last.',
+                ),
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
+              if (problem(_Task.assess) case final problem?) ErrorText(problem),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: busy || !confirmed || empty ? null : assess,
+                child: task == _Task.assess
+                    ? const Working('Checking…')
+                    : const Text('See my result'),
+              ),
+              if (!busy && !confirmed)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Hint(
+                    empty
+                        ? 'Add the ingredients to continue.'
+                        : 'Tick the box once you have compared the list.',
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -488,6 +532,9 @@ class _NamesCard extends StatelessWidget {
   /// Whether this is about the text that is in the box now.
   final bool current;
   final bool researching;
+
+  /// What went wrong when AI was asked for the names.
+  final String? problem;
   final ValueChanged<List<Json>> onAccept;
   final VoidCallback? onResearch;
 
@@ -498,6 +545,7 @@ class _NamesCard extends StatelessWidget {
     required this.identity,
     required this.current,
     required this.researching,
+    required this.problem,
     required this.onAccept,
     required this.onResearch,
     required this.unclearPhoto,
@@ -612,10 +660,13 @@ class _NamesCard extends StatelessWidget {
         if (unknown.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(
-            'We don\'t know ${unknown.join(', ')}. Check the spelling, or continue and check ${unknown.length == 1 ? 'it' : 'them'} yourself.',
+            '${identity == null ? 'We don\'t know' : 'AI found no match for'} ${unknown.join(', ')}. Check the spelling, or continue and check ${unknown.length == 1 ? 'it' : 'them'} yourself.',
           ),
           if (onResearch != null && identity == null) ...[
-            const SizedBox(height: 10),
+            if (problem case final problem?)
+              ErrorText(problem)
+            else
+              const SizedBox(height: 10),
             if (researching)
               const Working('Looking for the names…')
             else

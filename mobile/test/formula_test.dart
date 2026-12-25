@@ -56,9 +56,10 @@ void main() {
     WidgetTester tester,
     Object Function(String path, Json body) respond, {
     Widget screen = const FormulaScreen(candidate: candidate),
+    // Tall enough to show the whole form, so that every control can be tapped.
+    Size size = const Size(800, 2400),
   }) async {
-    // Tall enough to build the whole form, so finders see every control.
-    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final api = ReboundApi(
@@ -369,15 +370,16 @@ void main() {
   Future<void> photograph(
     WidgetTester tester,
     List<String> label,
-    Set<String> known,
-  ) async {
+    Set<String> known, {
+    Size size = const Size(800, 2400),
+  }) async {
     final photo = File('${Directory.systemTemp.path}/rebound-test-label.jpg');
     answer(tester, 'plugins.flutter.io/image_picker', (_) {
       photo.createSync();
       return photo.path;
     });
     showText(tester, label);
-    await open(tester, screen: const FormulaScreen(), (path, body) {
+    await open(tester, screen: const FormulaScreen(), size: size, (path, body) {
       final listed = splitNames(body['ingredientsText'] as String);
       return names(
         listed,
@@ -390,6 +392,116 @@ void main() {
     await tester.tap(find.text('Take photo'));
     await tester.pumpAndSettle();
   }
+
+  for (final (size, scale) in const [
+    (Size(375, 667), 1.0),
+    (Size(375, 667), 2.0),
+    (Size(390, 844), 2.0),
+  ]) {
+    testWidgets('a failed photo says so in view on $size at ${scale}x text', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final photo = File('${Directory.systemTemp.path}/rebound-empty.jpg');
+      var allowed = false;
+      answer(tester, 'plugins.flutter.io/image_picker', (_) {
+        if (!allowed) throw PlatformException(code: 'camera_access_denied');
+        photo.createSync();
+        return photo.path;
+      });
+      showText(tester, []);
+      final opened = <String>[];
+      answer(tester, 'rebound/settings', (call) {
+        opened.add(call.method);
+        return null;
+      });
+      await open(
+        tester,
+        (_, _) => names(['Aqua']),
+        screen: const FormulaScreen(),
+        size: size,
+      );
+      Future<void> press(String button) async {
+        await tester.ensureVisible(find.text(button));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+      }
+
+      await press('Take photo');
+      expect(
+        find.textContaining('isn\'t allowed to use your camera').hitTestable(),
+        findsOne,
+      );
+      await press('Open Settings');
+      expect(opened, ['open']);
+
+      allowed = true;
+      await press('Take photo');
+      expect(
+        find.textContaining('couldn\'t find any text').hitTestable(),
+        findsOne,
+      );
+      expect(find.text('Open Settings'), findsNothing);
+    });
+  }
+
+  testWidgets('a photo of the rest that fails says so in view', (tester) async {
+    await photograph(
+      tester,
+      ['Ingredients: Aqua, Mica, Talc'],
+      {'Aqua', 'Mica', 'Talc'},
+      size: const Size(375, 667),
+    );
+    showText(tester, []);
+    await tester.ensureVisible(find.text('Add a photo of the rest'));
+    await tester.pumpAndSettle();
+    expect(find.text('Take photo').hitTestable(), findsNothing);
+    await tester.tap(find.text('Add a photo of the rest'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('couldn\'t find any text').hitTestable(),
+      findsOne,
+    );
+  });
+
+  testWidgets('a look-up with AI always ends with an answer', (tester) async {
+    Object found = {'status': 'unavailable', 'suggestions': []};
+    await open(tester, (path, body) {
+      if (path == '/formulas/identify') return found;
+      return names(
+        ['Aqua', 'Glycerol X', 'Moonlight'],
+        unknown: {'Glycerol X': null, 'Moonlight': null},
+      );
+    });
+    await tester.enterText(
+      find.byKey(const Key('ingredient-input')),
+      'Aqua, Glycerol X, Moonlight',
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pump();
+    final lookUp = find.text('Look them up with AI');
+    await tester.tap(lookUp);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('couldn\'t look that up'), findsOne);
+    expect(lookUp, findsOne, reason: 'to try it again');
+
+    found = {
+      'status': 'available',
+      'suggestions': [
+        {'tokenIndex': 1, 'raw': 'Glycerol X', 'proposedName': 'Glycerin'},
+      ],
+    };
+    await tester.tap(lookUp);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('couldn\'t look that up'), findsNothing);
+    expect(find.text('Glycerin'), findsOne);
+    expect(find.textContaining('AI found no match for Moonlight.'), findsOne);
+    expect(lookUp, findsNothing);
+  });
 
   testWidgets('only the list is taken, and names apart from it are offered', (
     tester,

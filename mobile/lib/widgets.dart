@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'models.dart';
 import 'theme.dart';
@@ -32,6 +34,32 @@ Future<void> openPage(BuildContext context, String? url) async {
   if (!opened && context.mounted) {
     showMessage(context, 'This page could not be opened.');
   }
+}
+
+/// Opens Rebound's page in the phone's settings, where the camera is allowed.
+class SettingsButton extends StatelessWidget {
+  const SettingsButton({super.key});
+
+  Future<void> _open(BuildContext context) async {
+    try {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        await launchUrl(Uri.parse('app-settings:'));
+      } else {
+        await const MethodChannel('rebound/settings').invokeMethod('open');
+      }
+    } catch (_) {
+      if (context.mounted) {
+        showMessage(context, 'Open your phone\'s Settings and find Rebound.');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: () => _open(context),
+    icon: const Icon(Icons.settings_outlined),
+    label: const Text('Open Settings'),
+  );
 }
 
 class ErrorText extends StatelessWidget {
