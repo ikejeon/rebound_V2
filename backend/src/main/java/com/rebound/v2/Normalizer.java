@@ -357,21 +357,28 @@ final class Normalizer {
 
   /**
    * Whether an entry can be from the plant of an avoided oil or extract, as Lavandula Angustifolia
-   * Flower Oil is for Lavandula Angustifolia Oil: the names differ in the part of the plant, or the
-   * entry names the oil less exactly than the avoided one does.
+   * Flower Oil is for Lavandula Angustifolia Oil: the names differ in the part of the plant, or one
+   * names the oil less exactly than the other does.
    */
   boolean canBeSamePlant(String entry, String avoided) {
-    List<String> listed = words(withoutClaims(entry));
+    String listed = withoutClaims(entry);
+    return isPlantOf(listed, avoided) || isPlantOf(avoided, listed);
+  }
+
+  /** Whether a name, as it is written, fits the plant that any name of the other one gives. */
+  private boolean isPlantOf(String text, String other) {
+    List<String> listed = words(text);
     List<String> plant = withoutParts(listed);
-    for (String name : namesFor(avoided)) {
+    for (String name : namesFor(other)) {
       List<String> all = words(name);
       List<String> wanted = withoutParts(all);
       boolean partsDiffer = wanted.size() < all.size() || plant.size() < listed.size();
       if (partsDiffer && wanted.size() > 1 && Collections.indexOfSubList(plant, wanted) >= 0)
         return true;
     }
-    Ingredient ingredient = identify(avoided);
-    if (ingredient == null || plant.size() < 2 || !plant.contains("oil")) return false;
+    if (plant.size() < 2 || !plant.contains("oil")) return false;
+    Ingredient ingredient = identify(other);
+    if (ingredient == null) return false;
     List<String> exact = withoutParts(words(ingredient.canonicalName()));
     return exact.indexOf(plant.getFirst()) == 0
         && plant.stream().allMatch(word -> word.equals("extract") || exact.contains(word));

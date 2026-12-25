@@ -308,10 +308,16 @@ class AssessmentIntegrationTest {
           {"Citrus Aurantium Peel Oil", "Orange Oil", "the same plant"},
           {"Aloe Barbadensis Extract", "Aloe Vera", "the same plant"},
           {"Aloe Barbadensis Flower Extract", "Aloe Vera", "the same plant"},
+          // The avoided name can also be the longer one.
+          {"Water, Lavender Oil", "Lavandula Angustifolia Flower Oil", "the same plant"},
+          {"Water, Clove Oil", "Eugenia Caryophyllus (Clove) Leaf Oil", "the same plant"},
+          {"Water, Orange Oil", "Citrus Aurantium Peel Oil", "the same plant"},
+          {"Water, Aloe Vera", "Aloe Barbadensis Flower Extract", "the same plant"},
         });
     assertNothingFound(
         new String[][] {
           {"Lavandula Angustifolia Flower Extract", "Lavender Oil"},
+          {"Lavender Oil", "Lavandula Angustifolia Flower Extract"},
           {"Citrus Limon Peel Oil, Camellia Oleifera Seed Oil", "Orange Oil"},
           {"Camellia Sinensis Seed Oil, Mineral Oil", "Tea Tree Oil"},
           {"Sodium Sulfate, Lauryl Glucoside", "Sodium Lauryl Sulfate"},
