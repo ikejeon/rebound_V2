@@ -212,6 +212,8 @@ class _AvoidedIngredientsState extends State<AvoidedIngredients> {
     'Silicones',
     'Alcohol Denat.',
     'Retinol',
+    'Retinoids',
+    'Formaldehyde releasers',
   ];
   final input = TextEditingController();
   final focus = FocusNode();

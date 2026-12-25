@@ -2,6 +2,7 @@ package com.rebound.v2;
 
 import static com.rebound.v2.Contracts.*;
 
+import com.rebound.v2.IngredientGroup.Relation;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -105,14 +106,15 @@ public class AssessmentService {
       String avoided, Ingredient ingredient, FormulaSnapshot formula, Normalizer dictionary) {
     IngredientGroup group = IngredientGroup.named(avoided);
     if (group != null) {
-      Finding found = groupFinding(group, formula);
+      Finding found = groupFinding(group, avoided, formula);
       if (found != null) return found;
     }
-    String id = ingredient == null ? null : ingredient.id();
+    // "BHA (beta hydroxy acid)" names a group, not the preservative BHA.
+    String id = ingredient == null || group != null ? null : ingredient.id();
     String name = Normalizer.key(avoided);
-    List<String> mentions = new ArrayList<>();
+    Map<Relation, Set<String>> related = new LinkedHashMap<>();
     for (IngredientToken token : formula.ingredients()) {
-      boolean sameName = Normalizer.key(token.raw()).equals(name);
+      boolean sameName = group == null && Normalizer.key(token.raw()).equals(name);
       if (sameName || (id != null && id.equals(token.ingredientId())))
         return new Finding(
             "avoidance_conflict",
@@ -123,17 +125,25 @@ public class AssessmentService {
                     + "”, which you asked to avoid.",
             id,
             List.of());
-      IngredientGroup listed = IngredientGroup.named(token.raw());
-      if (dictionary.mentions(token.raw(), avoided)
-          || (listed != null && dictionary.namesFor(avoided).stream().anyMatch(listed::includes)))
-        mentions.add("“" + token.raw() + "”");
+      Relation relation = relation(avoided, group, token, dictionary);
+      if (relation != null)
+        related
+            .computeIfAbsent(relation, r -> new LinkedHashSet<>())
+            .add("“" + token.raw() + "”");
     }
-    if (!mentions.isEmpty())
+    if (!related.isEmpty())
       return new Finding(
           "possible_avoidance",
           "Check for an ingredient you avoid",
-          "You avoid “" + avoided + "”. This label lists " + String.join(", ", mentions)
-              + ", which may be related or may be a different ingredient.",
+          "You avoid “" + avoided + "”. This label lists "
+              + related.entrySet().stream()
+                  .map(
+                      e ->
+                          String.join(", ", e.getValue())
+                              + ", "
+                              + (e.getValue().size() == 1 ? e.getKey().one() : e.getKey().many()))
+                  .collect(Collectors.joining(", and "))
+              + ".",
           id,
           List.of());
     Finding misread = misreadFinding(avoided, id, group, formula, dictionary);
@@ -148,6 +158,28 @@ public class AssessmentService {
         List.of());
   }
 
+  /** How an entry that is not the avoided ingredient may still concern it, or null if it doesn't. */
+  private static Relation relation(
+      String avoided, IngredientGroup group, IngredientToken token, Normalizer dictionary) {
+    for (String name : List.of(token.raw(), token.name())) {
+      Relation relation = IngredientGroup.relation(avoided, name);
+      if (relation != null) return relation;
+    }
+    if (dictionary.sharesColorNumber(token.raw(), avoided))
+      return new Relation("which can be the number for that color");
+    IngredientGroup listed = IngredientGroup.named(token.raw());
+    // A list names each member, so "parabens" alone is more likely from "no sulfates, parabens".
+    if (group != null && listed == group)
+      return new Relation("which may be part of a claim to be free of them");
+    if ((group != null && group.includes(token.raw()))
+        || dictionary.mentions(token.raw(), avoided)
+        || (listed != null && dictionary.namesFor(avoided).stream().anyMatch(listed::includes)))
+      return new Relation("which may be related or may be a different ingredient");
+    return dictionary.canBeSamePlant(token.raw(), avoided)
+        ? new Relation("which may come from the same plant or a close relative")
+        : null;
+  }
+
   /**
    * Null when no unrecognized entry is close to a name of the avoided ingredient or group. An entry
    * can hold several names that a camera ran together, so each part of it counts.
@@ -159,11 +191,15 @@ public class AssessmentService {
       FormulaSnapshot formula,
       Normalizer dictionary) {
     Map<String, String> entries = new LinkedHashMap<>();
-    for (NameSuggestion suggestion : formula.suggestions())
+    for (NameSuggestion suggestion : formula.suggestions()) {
+      String raw = suggestion.raw();
+      // "No Fragrance" is close to "Fragrance" and says the opposite.
+      if (!Normalizer.withoutClaims(raw).equals(raw)) continue;
       for (String name : Normalizer.splitIngredients(suggestion.proposedName()))
         if ((id != null && id.equals(dictionary.identity(name)))
             || (group != null && group.includes(name)))
-          entries.putIfAbsent(suggestion.raw(), "which may be “" + name + "”");
+          entries.putIfAbsent(raw, "which may be “" + name + "”");
+    }
     for (String entry : formula.unresolved())
       if (group == null ? dictionary.resembles(entry, avoided) : group.resembles(entry))
         entries.putIfAbsent(entry, "which may include “" + avoided + "”");
@@ -181,11 +217,16 @@ public class AssessmentService {
         List.of());
   }
 
-  /** Null when the label lists no member of the group. */
-  private static Finding groupFinding(IngredientGroup group, FormulaSnapshot formula) {
+  /**
+   * Null when the label does not list a member of the group for certain. A recognized entry counts by
+   * what it is and not by what else it says, as in "Cod Liver Oil (contains Vitamin A)".
+   */
+  private static Finding groupFinding(
+      IngredientGroup group, String avoided, FormulaSnapshot formula) {
     List<String> members =
         formula.ingredients().stream()
-            .filter(token -> group.includes(token.raw()) || group.includes(token.name()))
+            .filter(
+                token -> group.includes(token.name()) && !Normalizer.hasOpenClaim(token.name()))
             .map(token -> "“" + token.raw() + "”")
             .distinct()
             .toList();
@@ -197,7 +238,7 @@ public class AssessmentService {
             + (members.size() == 1
                 ? " is on this label. It is " + group.one
                 : " are on this label. They are " + group.many)
-            + ", and you asked to avoid those.",
+            + ", and you asked to avoid “" + avoided + "”.",
         null,
         List.of());
   }

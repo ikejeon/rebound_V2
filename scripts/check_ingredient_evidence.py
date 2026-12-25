@@ -24,7 +24,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
 QUEUE = ROOT / "review-queue" / "ingredients"
-PACK = ROOT / "reviewed-data" / "identity-2026-12-23.json"
+PACK = ROOT / "reviewed-data" / "identity-2026-12-25.json"
 PAPERS = "https://www.ebi.ac.uk/europepmc/webservices/rest/search?"
 FULL_TEXTS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id="
 KINDS = {"effect", "role", "caution"}

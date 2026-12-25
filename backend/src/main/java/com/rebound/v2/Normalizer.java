@@ -14,14 +14,16 @@ final class Normalizer {
   // What a label adds around a name: footnote marks, "organic", an amount or a drug standard.
   private static final Pattern ANNOTATION =
       Pattern.compile(
-          "[*†‡°¹²³]|^\\s*organic\\s|(?:^|\\s)\\d+(\\.\\d+)?\\s*%(?:\\s*w/[wv])?(?=\\s|\\(|$)"
+          "[*†‡°¹²³]|^\\s*organic\\s|(?:^|\\s)\\d+(\\.\\d+)?\\s*%(?:\\s*[wv]/[wv])?(?=\\s|\\(|$)"
               + "|,?\\s(?:usp|nf)(?=\\s*(?:\\(|\\d|$))",
           Pattern.CASE_INSENSITIVE);
   // The closing bracket can be missing, as in "Water (Aqua".
   private static final Pattern PARENTHETICAL =
       Pattern.compile("[(\\[]([^()\\[\\]]*)(?:[)\\]]|$)");
-  // "CI 77891" is a color index number; small print is often read as "Cl" or without the space.
-  private static final Pattern COLOR_INDEX = Pattern.compile("\\bc[il1]\\s?(\\d{5})\\b");
+  // "CI 77891" is a color index number, also written "C.I. 77891" or "CI-77891"; small print is
+  // often read as "Cl" or without the space.
+  private static final Pattern COLOR_INDEX =
+      Pattern.compile("\\bc\\.?[il1][-.]?\\s?(\\d{5})\\b");
   // US labels write a certified color as "FD&C Yellow No. 5", "Yellow #5" or "Yellow 5 Lake".
   private static final Pattern US_COLOR =
       Pattern.compile(
@@ -44,8 +46,36 @@ final class Normalizer {
   private static final int MAX_CORRECTIONS = 60;
   private static final int MAX_EFFORT = 3000;
   private static final int MAX_NAME_LINES = 3;
-  // As in "Yellow 5 Aluminum Lake (CI 19140)"; more words are another name run together with it.
-  private static final int MAX_COLOR_WORDS = 6;
+  // What can stand beside a color index number, as in "Yellow 5 Aluminum Lake (CI 19140)".
+  private static final Set<String> COLOR_WORDS =
+      Set.of(
+          "aluminum", "ammonium", "barium", "black", "blue", "brilliant", "bronze", "brown",
+          "calcium", "color", "ferric", "gold", "green", "iron", "lake", "orange", "oxide", "pearl",
+          "pigment", "pink", "powder", "purple", "red", "silver", "sodium", "ultramarine", "violet",
+          "white", "yellow");
+  // Words that names of one plant's oil or extract differ in: the part of the plant, or "essential".
+  private static final Set<String> PLANT_PARTS =
+      Set.of(
+          "bark", "berry", "bran", "branch", "bud", "bulb", "essential", "flower", "fruit", "germ",
+          "herb", "hull", "kernel", "leaf", "needle", "nut", "peel", "pericarp", "petal", "plant",
+          "rhizome", "rind", "root", "seed", "shell", "shoot", "sprout", "stalk", "stem", "top",
+          "twig", "wood");
+
+  private static final String WORD = "[\\p{L}\\p{N}]++";
+  private static final String FREE = "[-‐‑–\\s]free\\b";
+  private static final String CLAIM_START = "\\b(?:free\\s(?:of|from)|no|without|sans)\\s(?=\\p{L}{2})";
+  // What a label says is not in the product: "Paraben-Free", "no parabens & no sulfates".
+  private static final Pattern CLAIM =
+      Pattern.compile(
+          "(?<![\\p{L}\\p{N}])" + WORD + FREE + "(?!\\s(?:of|from)\\b)"
+              + "|" + CLAIM_START + "(?:(?:added|any|artificial|harsh|synthetic)\\s)*+" + WORD
+              + "(?:(?:,?\\s(?:and|or|nor|&)\\s|,\\s|\\s?/\\s?)(?:no\\s)?" + WORD + ")*+",
+          Pattern.CASE_INSENSITIVE);
+  // A claim that may go on after its first word, as in "without sodium laureth sulfate".
+  private static final Pattern OPEN_CLAIM =
+      Pattern.compile(
+          CLAIM_START + "|(?:\\band\\s|\\bor\\s|[&/]\\s?)" + WORD + FREE,
+          Pattern.CASE_INSENSITIVE);
 
   // Between names. Some brands use bullets, which are also read as a raised dot.
   private static final String SEPARATORS = ",;\n•·∙●|";
@@ -148,11 +178,18 @@ final class Normalizer {
     if (named != null) return named;
     // "Red Lake (CI 15850)" is not a known name, but its number is.
     String entry = plain(text);
-    if (entry.split(" ").length > MAX_COLOR_WORDS
-        || forms(outer(entry)).stream().anyMatch(Objects::nonNull)) return null;
+    if (forms(outer(entry)).stream().anyMatch(Objects::nonNull)) return null;
     Set<Ingredient> colors = new HashSet<>();
     COLOR_INDEX.matcher(entry).results().forEach(m -> colors.add(lookup(m.group())));
-    return only(colors);
+    Ingredient color = only(colors);
+    if (color == null) return null;
+    // Any other word can belong to a misread name that runs together with the color.
+    Set<String> known = new HashSet<>(COLOR_WORDS);
+    allNames(color).forEach(name -> known.addAll(words(name)));
+    return words(COLOR_INDEX.matcher(entry).replaceAll(" ")).stream()
+            .allMatch(word -> word.length() < 3 || known.contains(word))
+        ? color
+        : null;
   }
 
   /** The ingredient that the words of an entry name, leaving out color index numbers. */
@@ -276,24 +313,84 @@ final class Normalizer {
   }
 
   /**
+   * The entry without what it says is not in the product. "Phthalate-Free Fragrance" still names a
+   * fragrance, and "Paraben-Free" names nothing.
+   */
+  static String withoutClaims(String entry) {
+    return CLAIM.matcher(entry).replaceAll(" ");
+  }
+
+  /** Whether an entry has a claim that may go on after what {@link #withoutClaims} leaves out. */
+  static boolean hasOpenClaim(String entry) {
+    return OPEN_CLAIM.matcher(entry).find();
+  }
+
+  /**
    * Whether a label entry contains the words of an avoided name, as "Natural Fragrance" contains
    * "fragrance". This finds entries to check, not matches: they can be different ingredients.
    */
   boolean mentions(String entry, String avoided) {
-    for (String name : namesFor(avoided)) {
-      List<String> wanted = words(name);
-      if (wanted.isEmpty()) continue;
-      for (String form : namesFor(entry)) {
-        List<String> present = words(form);
-        if (Collections.indexOfSubList(present, wanted) >= 0) return true;
-      }
-    }
-    return false;
+    Set<String> forms = namesFor(withoutClaims(entry));
+    return namesFor(avoided).stream()
+        .map(Normalizer::words)
+        .filter(wanted -> !wanted.isEmpty())
+        .anyMatch(
+            wanted ->
+                forms.stream().anyMatch(form -> Collections.indexOfSubList(words(form), wanted) >= 0));
   }
 
   /** Whether an unclear entry holds what may be a misread name of an avoided ingredient. */
   boolean resembles(String entry, String avoided) {
-    return namesFor(avoided).stream().anyMatch(name -> NearNames.contains(entry, name));
+    String listed = withoutClaims(entry);
+    return namesFor(avoided).stream().anyMatch(name -> NearNames.contains(listed, name));
+  }
+
+  /**
+   * Whether an entry gives only a number that the avoided color shares with another: CI 15850 is the
+   * number of D&C Red No. 6 and the first part of that of No. 7, and CI 77510 covers two blues. The
+   * name of the avoided color then says more than the number does.
+   */
+  boolean sharesColorNumber(String entry, String avoided) {
+    String listed = plain(entry);
+    if (US_COLOR.matcher(listed).find()) return false;
+    return namesFor(avoided).stream()
+        .map(Normalizer::plain)
+        .filter(name -> !COLOR_INDEX.matcher(name).matches())
+        .flatMap(name -> COLOR_INDEX.matcher(name).results())
+        .anyMatch(number -> Pattern.compile(number.group() + "(?![:\\d])").matcher(listed).find());
+  }
+
+  /**
+   * Whether an entry can be from the plant of an avoided oil or extract, as Lavandula Angustifolia
+   * Flower Oil is for Lavandula Angustifolia Oil: the names differ in the part of the plant, or one
+   * names the oil less exactly than the other does.
+   */
+  boolean canBeSamePlant(String entry, String avoided) {
+    String listed = withoutClaims(entry);
+    return isPlantOf(listed, avoided) || isPlantOf(avoided, listed);
+  }
+
+  /** Whether a name, as it is written, fits the plant that any name of the other one gives. */
+  private boolean isPlantOf(String text, String other) {
+    List<String> listed = words(text);
+    List<String> plant = withoutParts(listed);
+    for (String name : namesFor(other)) {
+      List<String> all = words(name);
+      List<String> wanted = withoutParts(all);
+      boolean partsDiffer = wanted.size() < all.size() || plant.size() < listed.size();
+      if (partsDiffer && wanted.size() > 1 && Collections.indexOfSubList(plant, wanted) >= 0)
+        return true;
+    }
+    if (plant.size() < 2 || !plant.contains("oil")) return false;
+    Ingredient ingredient = identify(other);
+    if (ingredient == null) return false;
+    List<String> exact = withoutParts(words(ingredient.canonicalName()));
+    return exact.indexOf(plant.getFirst()) == 0
+        && plant.stream().allMatch(word -> word.equals("extract") || exact.contains(word));
+  }
+
+  private static List<String> withoutParts(List<String> words) {
+    return words.stream().filter(word -> !PLANT_PARTS.contains(word)).toList();
   }
 
   /** Whether a sentence or source is about an ingredient, judged by a word particular to it. */

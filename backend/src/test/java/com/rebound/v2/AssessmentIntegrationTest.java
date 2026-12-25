@@ -22,12 +22,12 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
-      "rebound.pack=../reviewed-data/identity-2026-12-23.json",
+      "rebound.pack=../reviewed-data/identity-2026-12-25.json",
       "rebound.requests-per-minute=10000"
     })
 @Testcontainers
 class AssessmentIntegrationTest {
-  static final Path PACK = Path.of("../reviewed-data/identity-2026-12-23.json");
+  static final Path PACK = Path.of("../reviewed-data/identity-2026-12-25.json");
 
   @Container static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17.11");
 
@@ -116,6 +116,16 @@ class AssessmentIntegrationTest {
           {"Mica (CI 77019)", "Mica"},
           {"Talc, Red 7 Lake (CI 15850)", "D&C Red No. 7"},
           {"White Petrolatum USP (100%)", "Petroleum Jelly"},
+          {"Water, Colophonium, Beeswax", "Rosin"},
+          {"Water, Rosin", "Colophonium"},
+          {"Water, Rosin", "Colophony"},
+          {"Citrus Aurantium Bergamia (Bergamot) Peel Oil", "Bergamot Oil"},
+          {"Eucalyptus Globulus Oil", "Eucalyptus Oil"},
+          {"Eugenia Caryophyllus (Clove) Flower Oil", "Clove Oil"},
+          {"Citrus Sinensis (Sweet Orange) Peel Oil", "Orange Oil"},
+          {"Citrus Medica Limonum (Lemon) Peel Oil", "Lemon Oil"},
+          {"Lavandula Officinalis Oil", "Lavender Oil"},
+          {"Talc, CI 45380", "Red 22"},
           {"Water, Zyxmollient", "zyxmollient"}, // Not a known name, but the same text.
         }) {
       var found = findings(pair[0], pair[1]).getFirst();
@@ -187,6 +197,194 @@ class AssessmentIntegrationTest {
             "Parabens",
             "Sulfates",
             "Silicones"));
+  }
+
+  /** The avoidance finding for each label, avoided name and expected words in the explanation. */
+  void assertFound(String kind, String[][] cases) {
+    for (String[] c : cases) {
+      var found =
+          findings(c[0], c[1]).stream().filter(f -> f.kind().contains("avoidance")).toList();
+      assertEquals(List.of(kind), found.stream().map(Finding::kind).toList(), c[0] + " / " + c[1]);
+      String detail = found.getFirst().detail();
+      assertTrue(detail.contains(c[2]), detail);
+    }
+  }
+
+  void assertNothingFound(String[][] cases) {
+    for (String[] c : cases)
+      assertEquals(
+          List.of(),
+          findings(c[0], c[1]).stream().filter(f -> f.kind().contains("avoid")).toList(),
+          c[0] + " / " + c[1]);
+  }
+
+  @Test
+  void denaturedAlcoholIsOneThingUnderEveryName() {
+    assertFound(
+        "avoidance_conflict",
+        new String[][] {
+          {"Water, Glycerin, SD Alcohol 40-B", "Alcohol Denat.", "It is a denatured alcohol"},
+          {"Water, SD Alcohol 40", "Alcohol Denat.", "“SD Alcohol 40” is on this label"},
+          {"Water, SD Alcohol 39C", "denatured alcohol", "It is a denatured alcohol"},
+          {"Water, SD Alcohol 40-B (Alcohol Denat.)", "Alcohol Denat.", "a denatured alcohol"},
+          {"Water, Alcohol Denatured", "Alcohol Denat.", "a denatured alcohol"},
+          {"Water, Denat Alcohol", "Alcohol Denat.", "a denatured alcohol"},
+          {"Water, Ethyl Alcohol (Denatured)", "Alcohol Denat.", "a denatured alcohol"},
+          {"Water, SD Alcohol 40-B", "Denatured Ethanol", "a denatured alcohol"},
+          {"Water, SD Alcohol 40-B", "Alcohol Denat.", "you asked to avoid “Alcohol Denat.”"},
+          {"Water, Alcohol Denat.", "SD Alcohol 40-B", "a denatured alcohol"},
+        });
+    assertFound(
+        "possible_avoidance",
+        new String[][] {
+          {"Water, Alcohol", "Alcohol Denat.", "which denatured alcohol is made from"},
+          {"Water, Ethanol", "Alcohol Denat.", "which denatured alcohol is made from"},
+          {"Water, Ethyl Alcohol", "SD Alcohol 40", "which denatured alcohol is made from"},
+          {"Ethyl alcohol 62% Purpose Antiseptic", "Alcohol Denat.", "alcohol is made from"},
+          {"Water, SD Alcohol 40-B", "Ethanol", "which is a denatured alcohol"},
+        });
+    assertNothingFound(
+        new String[][] {
+          {"Water, Cetearyl Alcohol, Cetyl Alcohol, Benzyl Alcohol", "Alcohol Denat."},
+          {"Water, Isopropyl Alcohol, Phenoxyethanol", "Alcohol Denat."},
+        });
+  }
+
+  @Test
+  void relatedIngredientsAreQuestionsThatSayHowTheyAreRelated() {
+    assertFound(
+        "possible_avoidance",
+        new String[][] {
+          {"Water, Retinyl Palmitate (Vitamin A)", "Retinol", "which is also a retinoid"},
+          {"Water, Retinal, Retinyl Acetate", "Retinol", "which are also retinoids"},
+          {"Water, Retinoic Acid", "Retinol", "related to vitamin A"},
+          {"Water, Hydroxypinacolone Retinoate", "Retinol", "which is also a retinoid"},
+          {"Water, Retinol", "Vitamin A", "which is also a retinoid"},
+          {"Water, DMDM Hydantoin", "Formaldehyde", "which is a formaldehyde releaser"},
+          {"Quaternium-15, Imidazolidinyl Urea", "Formaldehyde", "are formaldehyde releasers"},
+          {"2-Bromo-2-Nitropropane-1,3-Diol", "Formaldehyde", "is a formaldehyde releaser"},
+          {"Water, Methylene Glycol", "Formaldehyde", "is a formaldehyde releaser"},
+          {"Water, Formaldehyde", "Formaldehyde releasers", "formaldehyde releasers give off"},
+          {"Water, Salicylic Acid", "BHA", "a beta hydroxy acid (BHA)"},
+          {"Talc, CI 15850", "Red 7", "which can be the number for that color"},
+          {"Talc, Red Lake (CI 45410)", "Red 27", "which can be the number for that color"},
+          {"Talc, C.I. 15850", "Red 7", "which can be the number for that color"},
+          {"Mica, CI 77510", "Ferric Ferrocyanide", "which can be the number for that color"},
+          {"Mica, Ferric Ferrocyanide", "CI 77510", "“Ferric Ferrocyanide”"},
+          {"Water, BHA", "BHA (beta hydroxy acid)", "usually a preservative, not a beta"},
+          {"Water, Butylated Hydroxyanisole", "Beta Hydroxy Acids", "usually a preservative"},
+        });
+    assertFound(
+        "avoidance_conflict", new String[][] {{"Beeswax, BHA", "BHA", "“BHA” is on this label"}});
+    assertNothingFound(
+        new String[][] {
+          {"Water, Hesperetin, Bakuchiol", "Retinol"},
+          {"Water, Bakuchiol (Natural Retinol Alternative)", "Retinyl Palmitate"},
+          {"Water, Polyquaternium-15, Silicone Quaternium-15, DM Hydantoin", "Formaldehyde"},
+          {"Water, Beta Carotene (Pro-Vitamin A)", "Retinol"},
+          {"Water, Salicylic Acid", "Butylated Hydroxyanisole"},
+          {"Water, BHA", "Salicylic Acid"},
+          {"Talc, Red 6 (CI 15850)", "Red 7"},
+        });
+  }
+
+  @Test
+  void retinoidsAndFormaldehydeReleasersCanBeAvoidedByName() {
+    assertFound(
+        "avoidance_conflict",
+        new String[][] {
+          {"Water, Retinol, Retinyl Palmitate", "Retinoids", "They are retinoids"},
+          {"Water, Retinal", "retinoid", "It is a retinoid"},
+          {"Water, DMDM Hydantoin", "Formaldehyde releasers", "It is a formaldehyde releaser"},
+          {"Diazolidinyl Urea", "formaldehyde-releasing preservatives", "formaldehyde releaser"},
+          {"Water, Salicylic Acid", "Beta Hydroxy Acids", "a beta hydroxy acid (BHA)"},
+          {"Water, Salicylic Acid", "BHA (beta hydroxy acid)", "a beta hydroxy acid (BHA)"},
+        });
+    // It has a retinoid in it, but is not one.
+    assertFound(
+        "possible_avoidance",
+        new String[][] {{"Cod Liver Oil (contains Vitamin A)", "Retinoids", "“Cod Liver Oil"}});
+    assertNothingFound(
+        new String[][] {
+          {"Water, Glycerin", "Retinoids"}, {"Water, Glycerin", "Formaldehyde releasers"},
+        });
+  }
+
+  @Test
+  void theSamePlantUnderALongerNameIsAQuestion() {
+    assertFound(
+        "possible_avoidance",
+        new String[][] {
+          {"Lavandula Angustifolia (Lavender) Flower Oil", "Lavender Oil", "the same plant"},
+          {"Lavandula Oil/Extract", "Lavender Oil", "the same plant"},
+          {"Pelargonium Graveolens Flower Oil", "Geranium Oil", "the same plant"},
+          {"Eugenia Caryophyllus (Clove) Leaf Oil", "Clove Oil", "the same plant"},
+          {"Citrus Aurantium Peel Oil", "Orange Oil", "the same plant"},
+          {"Aloe Barbadensis Extract", "Aloe Vera", "the same plant"},
+          {"Aloe Barbadensis Flower Extract", "Aloe Vera", "the same plant"},
+          // The avoided name can also be the longer one.
+          {"Water, Lavender Oil", "Lavandula Angustifolia Flower Oil", "the same plant"},
+          {"Water, Clove Oil", "Eugenia Caryophyllus (Clove) Leaf Oil", "the same plant"},
+          {"Water, Orange Oil", "Citrus Aurantium Peel Oil", "the same plant"},
+          {"Water, Aloe Vera", "Aloe Barbadensis Flower Extract", "the same plant"},
+        });
+    assertNothingFound(
+        new String[][] {
+          {"Lavandula Angustifolia Flower Extract", "Lavender Oil"},
+          {"Lavender Oil", "Lavandula Angustifolia Flower Extract"},
+          {"Citrus Limon Peel Oil, Camellia Oleifera Seed Oil", "Orange Oil"},
+          {"Camellia Sinensis Seed Oil, Mineral Oil", "Tea Tree Oil"},
+          {"Sodium Sulfate, Lauryl Glucoside", "Sodium Lauryl Sulfate"},
+        });
+  }
+
+  @Test
+  void aClaimToBeFreeOfSomethingDoesNotCountAsHavingIt() {
+    assertNothingFound(
+        new String[][] {
+          {"Water, Glycerin, Paraben-Free", "Parabens"},
+          {"Water, Paraben Free", "Methylparaben"},
+          {"Water, Paraben–Free", "Parabens"},
+          {"Water, Silicone Free", "Silicones"},
+          {"Water, Free from Paraben", "Parabens"},
+          {"Water, Free of silicone and sulfates", "Sulfates"},
+          {"Water, No parabens & no sulfates", "Sulfates"},
+          {"Water, Made without parabens or sulfates", "Parabens"},
+          {"Water, Glycerin (paraben-free)", "Parabens"},
+          {"Water, Fragrance-Free", "Fragrance"},
+          {"Water, No added fragrance", "Fragrance"},
+          {"Water, Alcohol-Free", "Alcohol Denat."},
+          {"Water, Alcohol-Free", "Alcohol"},
+          {"Water, Sans Parfum", "Fragrance"},
+          {"Water, Fragrance (paraben-free)", "Parabens"},
+        });
+    assertFound(
+        "possible_avoidance",
+        new String[][] {
+          {"Water, Phthalate-Free Fragrance", "Fragrance", "“Phthalate-Free Fragrance”"},
+          {"Water. No parabens, sulfates, dyes", "Sulfates", "a claim to be free of them"},
+          // What else the entry holds is not part of the claim for certain.
+          {"Water, Parabens & Dye Free", "Parabens", "“Parabens & Dye Free”"},
+          {"Water, Free of parabens fragrance sodium laureth sulfate", "Sulfates", "“Free of"},
+        });
+    assertFound(
+        "avoidance_conflict",
+        new String[][] {
+          {"Methylparaben, Paraben-Free Wax", "Parabens", "“Methylparaben” is on this label"},
+          {"Cruelty Free Sodium Laureth Sulfate", "Sulfates", "It is a sulfate"},
+          {"Talc, D&C Red No. 7", "Red 7", "is on this label"},
+        });
+  }
+
+  @Test
+  void aMisreadNameBesideAColorNumberIsStillAQuestion() {
+    assertFound(
+        "possible_avoidance",
+        new String[][] {
+          {"Water, Parfurn Titanium Dioxide (CI 77891), Mica", "Fragrance", "Parfurn Titanium"},
+          {"Water, Fragance Red 40 (CI 16035)", "Fragrance", "Fragance Red 40"},
+          {"Methylparabon Yellow 5 (CI 19140)", "Parabens", "Methylparabon Yellow 5"},
+        });
   }
 
   @Test
@@ -458,6 +656,6 @@ class AssessmentIntegrationTest {
             new AssessmentRequest(
                 formula(), profile("Phenoxyethanol"), List.of("hydration"), model.version()));
     assertNull(changed.overallScore());
-    assertEquals("pending-review-v3", store.currentModel().version());
+    assertEquals("pending-review-v4", store.currentModel().version());
   }
 }
