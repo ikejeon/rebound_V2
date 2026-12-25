@@ -132,7 +132,6 @@ public class AiService {
         Map.of(
             "generalClaims", knowledge.claims(),
             "sources", sources,
-            "uncovered", knowledge.uncovered(),
             "profile", assessment.profile(),
             "goals", request.assessment().goals(),
             "category", formula.category(),
@@ -151,6 +150,7 @@ public class AiService {
   private Explanation explanation(
       Assessment assessment, Knowledge knowledge, Generated<Personal> generated) {
     Personal personal = generated.value();
+    List<String> uncovered = uncovered(assessment.formula(), personal.claims());
     boolean stale = knowledge.status().equals("stale");
     String id =
         Hashes.of(
@@ -163,7 +163,7 @@ public class AiService {
                 personal.summary(),
                 personal.claims().toString()));
     return new Explanation(
-        knowledge.uncovered().isEmpty() && !stale ? "available" : "partial",
+        uncovered.isEmpty() && !stale ? "available" : "partial",
         assessment.id(),
         id,
         knowledge.revision(),
@@ -172,11 +172,26 @@ public class AiService {
         personal.claims(),
         conflicts(assessment, knowledge),
         knowledge.sources(),
-        knowledge.uncovered(),
+        uncovered,
         generated.model(),
         promptVersion,
         Instant.now().toString(),
         stale ? "stale_sources" : null);
+  }
+
+  /** The entries on the label, except water, that no claim explains. */
+  private List<String> uncovered(FormulaSnapshot formula, List<Claim> claims) {
+    Normalizer dictionary = store.dictionary(formula.normalizationVersion());
+    Set<String> explained =
+        claims.stream()
+            .map(claim -> dictionary.identity(claim.ingredient()))
+            .collect(Collectors.toSet());
+    explained.add(Normalizer.WATER);
+    return formula.ingredients().stream()
+        .filter(token -> !explained.contains(AiOutput.identity(token)))
+        .map(IngredientToken::name)
+        .distinct()
+        .toList();
   }
 
   /** Research exists, but there is no generated text to show beside its sources. */
@@ -192,7 +207,7 @@ public class AiService {
         List.of(),
         conflicts(assessment, knowledge),
         knowledge.sources(),
-        knowledge.uncovered(),
+        uncovered(assessment.formula(), List.of()),
         null,
         promptVersion,
         Instant.now().toString(),

@@ -7,6 +7,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.net.*;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -22,7 +23,7 @@ import org.testcontainers.junit.jupiter.*;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "rebound.pack=../reviewed-data/identity-2026-12-23.json", "rebound.ai-enabled=true",
+    "rebound.ai-enabled=true",
     "rebound.deepseek-key=mock", "rebound.tavily-key=mock",
     "rebound.beta-auth-enabled=true", "rebound.requests-per-minute=10000"})
 @Testcontainers
@@ -103,8 +104,24 @@ class AiFlowIntegrationTest {
     try (var out = exchange.getResponseBody()) { out.write(bytes); }
   }
 
+  /** The reviewed pack and "Beta ingredient": only entries close to a known name are researched. */
+  static String packWithBetaIngredient() {
+    try {
+      Pack pack = json.readValue(
+          Files.readString(Path.of("../reviewed-data/identity-2026-12-23.json")), Pack.class);
+      List<Ingredient> ingredients = new ArrayList<>(pack.ingredients());
+      ingredients.add(new Ingredient("beta-ingredient", "Beta ingredient", List.of(), SOURCE_URL));
+      Path copy = Files.createTempFile("pack", ".json");
+      copy.toFile().deleteOnExit();
+      Files.writeString(copy, json.writeValueAsString(new Pack(pack.version(), ingredients,
+          pack.evidence(), pack.formulas(), pack.model())));
+      return copy.toString();
+    } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+  }
+
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
+    registry.add("rebound.pack", AiFlowIntegrationTest::packWithBetaIngredient);
     registry.add("spring.datasource.url", postgres::getJdbcUrl);
     registry.add("spring.datasource.username", postgres::getUsername);
     registry.add("spring.datasource.password", postgres::getPassword);
@@ -235,6 +252,17 @@ class AiFlowIntegrationTest {
     } finally {
       parabenSuggestion.set(false);
     }
+  }
+
+  @Test @Order(4) void aCorrectionPointsToItsPlaceOnTheLabel() throws Exception {
+    // The model is not given the first two entries, so it counts from the third.
+    var formula = new ResolveRequest(
+        null, "Mango Glow Face Cream, Water, Beta ingredent", "serum", "leave_on", false, "US");
+    var response = post("/formulas/identify", beta.issue().token(), formula);
+    assertEquals(200, response.statusCode(), response.body());
+    var suggestion = json.readTree(response.body()).path("suggestions").get(0);
+    assertEquals(2, suggestion.path("tokenIndex").asInt(), response.body());
+    assertEquals("Beta ingredent", suggestion.path("raw").asString());
   }
 
   @Test @Order(5) void historicalRevisionMarksExpiredSourcesAsStale() throws Exception {

@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Researches formulas and caches the shared, non-personal result. Cache keys and stored content
- * never include a profile, product name or barcode.
+ * never include a profile, product name or barcode, nor label text that is not an ingredient.
  */
 @Service
 class KnowledgeService {
@@ -66,7 +66,41 @@ class KnowledgeService {
 
   private record Facts(List<Claim> claims, List<IdentitySuggestion> suggestions) {}
 
-  private record Gathered(List<Source> sources, List<String> uncovered) {}
+  private record Gathered(List<Source> sources, boolean complete) {}
+
+  /** A label entry to research, its place on the label, and the known names to search for. */
+  private record Entry(int index, IngredientToken token, List<String> names) {}
+
+  /**
+   * The entries that providers may see and the cache may keep: recognized ingredients under their
+   * known names, and unclear ones that differ from known names by at most a letter in five. Any
+   * other entry can be a brand, an address or something else from the package. Water is skipped: it
+   * says nothing about a product, and its sources describe other ingredients.
+   */
+  private static List<Entry> entries(FormulaSnapshot formula, Normalizer dictionary) {
+    Map<Integer, String> corrections =
+        formula.suggestions().stream()
+            .collect(Collectors.toMap(NameSuggestion::tokenIndex, NameSuggestion::proposedName));
+    List<Entry> entries = new ArrayList<>();
+    for (int i = 0; i < formula.ingredients().size(); i++) {
+      IngredientToken token = formula.ingredients().get(i);
+      String id = token.ingredientId();
+      if (id == null) {
+        Map<String, String> known = new LinkedHashMap<>();
+        for (String name : Normalizer.splitIngredients(corrections.getOrDefault(i, ""))) {
+          Ingredient ingredient = dictionary.identify(name);
+          if (ingredient != null && !Normalizer.WATER.equals(ingredient.id()))
+            known.put(name, ingredient.canonicalName());
+        }
+        if (NearNames.contains(String.join(" ", known.keySet()), token.raw()))
+          entries.add(new Entry(i, token, List.copyOf(known.values())));
+      } else if (!Normalizer.WATER.equals(id))
+        entries.add(
+            new Entry(
+                i, new IngredientToken(token.name(), id, token.name()), List.of(token.name())));
+    }
+    return entries;
+  }
 
   /**
    * Returns the requested revision, the cached knowledge, or new research. Only one worker
@@ -135,7 +169,6 @@ class KnowledgeService {
         knowledge.sources(),
         knowledge.claims(),
         knowledge.suggestions(),
-        knowledge.uncovered(),
         knowledge.createdAt(),
         knowledge.expiresAt());
   }
@@ -186,12 +219,19 @@ class KnowledgeService {
   }
 
   private Knowledge research(FormulaSnapshot formula, String key, Deadline deadline) {
-    Gathered gathered = gather(formula, deadline);
+    Normalizer dictionary = store.dictionary(formula.normalizationVersion());
+    List<Entry> entries = entries(formula, dictionary);
+    Gathered gathered = gather(entries, deadline);
     List<Source> sources = gathered.sources();
     Facts facts =
         sources.isEmpty()
             ? new Facts(List.of(), List.of())
-            : extractFacts(formula, sources, deadline);
+            : extractFacts(formula, entries, sources, dictionary, deadline);
+    long wanted =
+        formula.ingredients().stream()
+            .filter(token -> !Normalizer.WATER.equals(token.ingredientId()))
+            .count();
+    boolean complete = !sources.isEmpty() && gathered.complete() && entries.size() == wanted;
     Instant now = Instant.now();
     String revision =
         Hashes.of(
@@ -199,11 +239,10 @@ class KnowledgeService {
     return new Knowledge(
         revision,
         key,
-        sources.isEmpty() || !gathered.uncovered().isEmpty() ? "partial" : "available",
+        complete ? "available" : "partial",
         sources,
         facts.claims(),
         facts.suggestions(),
-        gathered.uncovered(),
         now.toString(),
         now.plus(lifetime(sources)).toString());
   }
@@ -214,38 +253,31 @@ class KnowledgeService {
 
   private record Search(String name, CompletableFuture<List<Source>> result) {}
 
-  /**
-   * Collects sources per ingredient, unknown names first, within the per-formula search limit.
-   * Water is skipped: it says nothing about a product, and its sources describe other ingredients.
-   */
-  private Gathered gather(FormulaSnapshot formula, Deadline deadline) {
-    Map<String, String> names = new LinkedHashMap<>();
-    for (String unresolved : formula.unresolved())
-      names.putIfAbsent(Normalizer.key(unresolved), unresolved);
-    for (IngredientToken ingredient : formula.ingredients())
-      if (!Normalizer.WATER.equals(ingredient.ingredientId()))
-        names.putIfAbsent(Normalizer.key(ingredient.name()), ingredient.name());
+  /** Collects sources per ingredient, in label order, within the per-formula search limit. */
+  private Gathered gather(List<Entry> entries, Deadline deadline) {
+    Set<String> names = new LinkedHashSet<>();
+    for (Entry entry : entries) names.addAll(entry.names());
 
     Map<String, Source> sources = new LinkedHashMap<>();
-    List<String> uncovered = new ArrayList<>();
+    int covered = 0;
     List<Search> searches = new ArrayList<>();
-    for (String name : names.values()) {
+    for (String name : names) {
       String key = Hashes.of(Normalizer.key(name) + "|" + researchVersion);
       Optional<List<Source>> cached = cachedSources(key);
       if (cached.isPresent()) {
         cached.get().forEach(s -> sources.putIfAbsent(s.id(), s));
-        if (cached.get().isEmpty()) uncovered.add(name);
+        if (!cached.get().isEmpty()) covered++;
       } else if (searches.size() < MAX_SEARCHES) {
         searches.add(
             new Search(name, CompletableFuture.supplyAsync(() -> searchIngredient(name, key))));
-      } else uncovered.add(name);
+      }
     }
     for (Search search : searches) {
       List<Source> found = await(search, searches, deadline);
       found.forEach(s -> sources.putIfAbsent(s.id(), s));
-      if (found.isEmpty()) uncovered.add(search.name());
+      if (!found.isEmpty()) covered++;
     }
-    return new Gathered(List.copyOf(sources.values()), List.copyOf(uncovered));
+    return new Gathered(List.copyOf(sources.values()), covered == names.size());
   }
 
   private static List<Source> await(Search search, List<Search> all, Deadline deadline) {
@@ -319,15 +351,19 @@ class KnowledgeService {
     return text.substring(0, Math.min(text.length(), max));
   }
 
-  private Facts extractFacts(FormulaSnapshot formula, List<Source> sources, Deadline deadline) {
+  private Facts extractFacts(
+      FormulaSnapshot formula,
+      List<Entry> entries,
+      List<Source> sources,
+      Normalizer dictionary,
+      Deadline deadline) {
+    List<IngredientToken> tokens = entries.stream().map(Entry::token).toList();
     Map<String, Object> material =
         Map.of(
-            "labelTokens", formula.ingredients(),
-            "unknownNames", formula.unresolved(),
+            "labelTokens", tokens,
             "category", formula.category(),
             "useType", formula.useType(),
             "sources", sources);
-    Normalizer dictionary = store.dictionary(formula.normalizationVersion());
     Facts facts =
         generator
             .generate(
@@ -335,24 +371,46 @@ class KnowledgeService {
                 material,
                 deadline,
                 response -> {
-                  var output =
-                      new AiOutput(response, formula.ingredients(), sources, dictionary);
+                  var output = new AiOutput(response, tokens, sources, dictionary);
                   return new Facts(output.claims(), output.suggestions());
                 })
             .value();
     facts.suggestions().forEach(this::saveAlias);
-    return new Facts(facts.claims(), withKnownAliases(facts.suggestions(), formula, sources));
+    return new Facts(
+        facts.claims().stream().map(claim -> underKnownName(claim, dictionary)).toList(),
+        withKnownAliases(onLabel(facts.suggestions(), entries), entries, sources));
+  }
+
+  /** Labels that name an ingredient differently share the same facts about it. */
+  private static Claim underKnownName(Claim claim, Normalizer dictionary) {
+    Ingredient known = dictionary.identify(claim.ingredient());
+    return known == null
+        ? claim
+        : new Claim(claim.text(), known.canonicalName(), claim.sourceIds());
+  }
+
+  /** The model counts the entries that it was given, which can be fewer than the label has. */
+  private static List<IdentitySuggestion> onLabel(
+      List<IdentitySuggestion> suggestions, List<Entry> entries) {
+    return suggestions.stream()
+        .map(
+            s ->
+                new IdentitySuggestion(
+                    entries.get(s.tokenIndex()).index(),
+                    s.raw(),
+                    s.proposedName(),
+                    s.sourceIds()))
+        .toList();
   }
 
   /** Adds corrections learned from other labels when this formula's sources support them too. */
   private List<IdentitySuggestion> withKnownAliases(
-      List<IdentitySuggestion> suggestions, FormulaSnapshot formula, List<Source> sources) {
+      List<IdentitySuggestion> suggestions, List<Entry> entries, List<Source> sources) {
     Set<String> available = sources.stream().map(Source::id).collect(Collectors.toSet());
     List<IdentitySuggestion> all = new ArrayList<>(suggestions);
-    List<IngredientToken> tokens = formula.ingredients();
-    for (int i = 0; i < tokens.size(); i++)
-      if (tokens.get(i).ingredientId() == null)
-        all.addAll(knownAliases(i, tokens.get(i).raw(), available));
+    for (Entry entry : entries)
+      if (entry.token().ingredientId() == null)
+        all.addAll(knownAliases(entry.index(), entry.token().raw(), available));
     return List.copyOf(
         all.stream()
             .collect(

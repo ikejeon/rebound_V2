@@ -105,21 +105,23 @@ final class AiOutput {
   }
 
   List<Claim> claims() {
-    Set<String> names = new HashSet<>();
-    for (IngredientToken token : ingredients) {
-      names.add(Normalizer.key(token.raw()));
-      names.add(Normalizer.key(token.name()));
-    }
+    Set<String> onLabel =
+        ingredients.stream().map(AiOutput::identity).collect(Collectors.toSet());
     List<Claim> result = new ArrayList<>();
     for (Map<?, ?> entry : entries("claims", MAX_CLAIMS)) {
       String text = safeText(entry.get("text"), 400);
       String ingredient = bounded(entry.get("ingredient"), 150);
       Claim claim = new Claim(text, ingredient, references(entry.get("sourceIds")));
-      if (names.contains(Normalizer.key(ingredient))
+      if (onLabel.contains(dictionary.identity(ingredient))
           && !strays(text)
           && isAboutItsIngredient(claim)) result.add(claim);
     }
     return List.copyOf(result);
+  }
+
+  /** What {@link Normalizer#identity} gives for every name of the ingredient on this label. */
+  static String identity(IngredientToken token) {
+    return token.ingredientId() == null ? Normalizer.key(token.raw()) : token.ingredientId();
   }
 
   private static boolean strays(String text) {
