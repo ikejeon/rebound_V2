@@ -67,6 +67,7 @@ The backend does not store personal requests. PostgreSQL stores reusable formula
 python3 scripts/smoke.py
 cd mobile
 flutter test integration_test/scan_flow_test.dart -d <device-id>
+flutter test integration_test/photo_reading_test.dart -d <device-id>
 flutter build apk --debug
 flutter build ios --simulator --debug --no-codesign
 ```
@@ -75,7 +76,9 @@ Backend integration tests use a disposable PostgreSQL container. The native inte
 
 The original local camera flows were exercised on the iOS 26.2 simulator and Android API 36 emulator. The new AI and beta paths have mocked-provider integration coverage; the prompts were also checked against the real DeepSeek model (see [docs/OPERATIONS.md](docs/OPERATIONS.md)). Physical-device capture, signed distribution, hosted operations, and scientific validation are release gates; automated checks do not substitute for them.
 
-On Apple Silicon, the pinned Google ML Kit dependencies have an iOS simulator architecture limitation; use a physical iPhone or resolve the upstream simulator compatibility before claiming simulator coverage. The Intel iOS simulator is the locally exercised path.
+`photo_reading_test.dart` needs neither a server nor a camera: it draws a label in six positions and reads it with the app's own text reader. It passed on the iOS 18.6 simulator on 2026-12-25. Drawn labels are sharp, so this says nothing about real photos.
+
+The pinned Google ML Kit has no iOS simulator version for Apple Silicon, so the app is built for Intel there. That works with Rosetta on an iOS 18 simulator.
 
 The local Android 36.1 emulator image repeatedly crashed SurfaceFlinger before app installation. Verification used Android 36 with software rendering (`-gpu swiftshader_indirect`) after its initial boot completed; this does not establish Android 36.1 runtime compatibility.
 
