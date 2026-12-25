@@ -47,7 +47,7 @@ They are in `mobile/store`, numbered in the order to upload them. They show the 
 | `android-phone` | Google Play, phone screenshots |
 | `google-play` | Google Play, app icon and feature graphic |
 
-After changing a screen, draw them again: start the "Store pictures" workflow on GitHub, whose Mac has Apple's font, and put its artifact in `mobile/store`. `mobile/store/render.sh` does the same on your own computer, but only a Mac gives the iPhone and iPad pictures the right font. If the API's answers changed, first run `mobile/store/answers.py` against a local API.
+After changing a screen, draw them again: start the "Store pictures" workflow on GitHub, whose Mac has Apple's font, and put its artifact in `mobile/store`. `mobile/store/render.sh` does the same on your own computer, but only a Mac gives the iPhone and iPad pictures the right font. The first and third picture were last drawn on Linux, so run the workflow once before you upload anything. If the API's answers changed, first run `mobile/store/answers.py` against a local API.
 
 The home screen says "Beta", so no picture shows it. Remove that before the public release.
 

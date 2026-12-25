@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LISTING = (ROOT / "docs/STORE.md").read_text().split("\n## ")[1]
+PICTURES = (ROOT / "mobile/store/screenshots_test.dart").read_text()
 ANSWERS = json.loads((ROOT / "mobile/store/answers.json").read_text())
 # A cosmetic may not be sold with these, and a source rarely says them of one ingredient.
 PROMISES = re.compile(
@@ -26,6 +27,11 @@ class StoreTest(unittest.TestCase):
     def test_the_listing_says_that_photos_are_misread(self):
         self.assertIn("misread", LISTING)
         self.assertNotRegex(LISTING, r"(?i)\bat once\b|\binstant")
+        # A misread name is not found, so no headline may say that the app finds them all.
+        headlines = re.findall(r"tagline: '(.+)'", PICTURES)
+        self.assertEqual(5, len(headlines))
+        for headline in headlines:
+            self.assertNotRegex(headline, r"(?i)\bfinds?\b|\btells?\b")
 
     def test_the_pictured_explanation_promises_nothing(self):
         explanation = ANSWERS["explanation"]

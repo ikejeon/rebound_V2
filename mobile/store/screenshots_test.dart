@@ -78,7 +78,7 @@ final screens =
     >[
       (
         name: '1-avoided',
-        tagline: 'Finds the ingredients\nyou avoid',
+        tagline: 'Looks out for\nwhat you avoid',
         screen: () => ResultScreen(result: result('avoided')),
         prepare: null,
       ),
