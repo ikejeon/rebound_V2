@@ -5,17 +5,19 @@ import '../widgets.dart';
 
 /// The answer to "is there anything in this that I avoid?".
 class VerdictCard extends StatelessWidget {
-  final AssessmentResult result;
+  final Reading reading;
   final VoidCallback? onAddAvoided;
+  final VoidCallback? onCheckAgain;
   const VerdictCard({
     super.key,
-    required this.result,
+    required this.reading,
     required this.onAddAvoided,
+    required this.onCheckAgain,
   });
 
   @override
   Widget build(BuildContext context) {
-    final verdict = result.verdict;
+    final Reading(:result, :verdict) = reading;
     final tone = verdict.tone(context);
     final textTheme = Theme.of(context).textTheme;
     return Card(
@@ -35,7 +37,7 @@ class VerdictCard extends StatelessWidget {
                   child: Semantics(
                     header: true,
                     child: Text(
-                      result.headline,
+                      reading.headline,
                       style: textTheme.headlineSmall?.copyWith(
                         color: tone.text,
                       ),
@@ -51,11 +53,18 @@ class VerdictCard extends StatelessWidget {
                 style: textTheme.titleMedium?.copyWith(color: tone.text),
               ),
             ],
-            for (final reason in result.reasons) ...[
+            for (final reason in reading.reasons) ...[
               const SizedBox(height: 10),
               Text(
                 reason,
                 style: textTheme.bodyMedium?.copyWith(color: tone.text),
+              ),
+            ],
+            if (reading.change != null) ...[
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: onCheckAgain,
+                child: const Text('Check again'),
               ),
             ],
             if (verdict == Verdict.noList) ...[
@@ -199,11 +208,11 @@ class _EvidenceButton extends StatelessWidget {
 /// The label in its own order. A long list starts with its first entries and
 /// any that need attention.
 class IngredientList extends StatefulWidget {
-  final AssessmentResult result;
+  final Reading reading;
   final ValueChanged<String>? onAvoid;
   const IngredientList({
     super.key,
-    required this.result,
+    required this.reading,
     required this.onAvoid,
   });
   @override
@@ -216,7 +225,8 @@ class _IngredientListState extends State<IngredientList> {
 
   @override
   Widget build(BuildContext context) {
-    final result = widget.result;
+    final reading = widget.reading;
+    final result = reading.result;
     final ingredients = result.ingredients;
     final unresolved = result.unresolved.toSet();
     final rows = [
@@ -224,7 +234,7 @@ class _IngredientListState extends State<IngredientList> {
         (
           number: index + 1,
           ingredient: ingredient,
-          avoided: result.isAvoided(ingredient),
+          avoided: reading.isAvoided(ingredient),
           unknown: unresolved.contains(ingredient['raw']),
         ),
     ];

@@ -272,6 +272,7 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final reading = Reading(result, context.watch<AppState>().profile);
     final explanation = result.explanation;
     final checked = formatDate(result.data['assessedAt']);
     final scoredGoals = result.goals.where((goal) => goal['score'] != null);
@@ -318,8 +319,9 @@ class _ResultScreenState extends State<ResultScreen> {
                 child: Working('Checking again…'),
               ),
             VerdictCard(
-              result: result,
+              reading: reading,
               onAddAvoided: busy ? null : personalize,
+              onCheckAgain: busy ? null : refresh,
             ),
             const Heading('What the ingredients do'),
             if (explanation != null && explanation['status'] != 'unavailable')
@@ -346,7 +348,7 @@ class _ResultScreenState extends State<ResultScreen> {
               'All ${count(result.ingredients.length, 'ingredient')}',
               hint: 'In the order of the label. Tap one to avoid it.',
             ),
-            IngredientList(result: result, onAvoid: busy ? null : avoid),
+            IngredientList(reading: reading, onAvoid: busy ? null : avoid),
             const SizedBox(height: 8),
             AboutResultCard(result: result, onShowEvidence: showEvidence),
             const SizedBox(height: 12),

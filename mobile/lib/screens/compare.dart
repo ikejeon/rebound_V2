@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../app_state.dart';
 import '../models.dart';
 import '../widgets.dart';
 import 'result.dart';
@@ -18,9 +20,6 @@ class CompareScreen extends StatelessWidget {
       _same((r) => r.data['evidenceVersion']) &&
       _same((r) => r.goals.map((g) => g['goal']).join(','));
 
-  String _avoided(AssessmentResult result) =>
-      '${(result.data['profile'] as Map?)?['avoidIngredients']}';
-
   /// Ingredient names by identity, so that "Aqua" and "Water" are one.
   static Map<String, String> _names(AssessmentResult result) => {
     for (final ingredient in result.ingredients)
@@ -31,6 +30,15 @@ class CompareScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppState(:saved, :profile) = context.watch<AppState>();
+    final readings = [
+      for (final result in results)
+        Reading(
+          // One of them can be checked again from here.
+          saved.where((other) => other.id == result.id).firstOrNull ?? result,
+          profile,
+        ),
+    ];
     final [first, second] = [for (final result in results) _names(result)];
     List<String> only(Map<String, String> one, Map<String, String> other) => [
       for (final MapEntry(:key, value: name) in one.entries)
@@ -46,12 +54,12 @@ class CompareScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            for (final result in results)
-              _ProductCard(result: result, showScores: _sameBasis),
-            if (!_same(_avoided) ||
+            for (final reading in readings)
+              _ProductCard(reading: reading, showScores: _sameBasis),
+            if (readings.any((reading) => reading.change != null) ||
                 (!_sameBasis && results.any((r) => r.score != null)))
               const Hint(
-                'Your skin profile has changed between these checks. Open each one and check it again to compare them fairly.',
+                'Your skin profile has changed since these checks. Open each one and check it again to compare them fairly.',
               ),
             _Names('In both', shared, none: 'They share no ingredients.'),
             _Names('Only in ${results.first.name}', only(first, second)),
@@ -64,40 +72,43 @@ class CompareScreen extends StatelessWidget {
 }
 
 class _ProductCard extends StatelessWidget {
-  final AssessmentResult result;
+  final Reading reading;
   final bool showScores;
-  const _ProductCard({required this.result, required this.showScores});
+  const _ProductCard({required this.reading, required this.showScores});
   @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      leading: VerdictBadge(result.verdict),
-      title: Text(result.name),
-      titleTextStyle: Theme.of(context).textTheme.titleMedium,
-      subtitle: Text(
-        [
-          result.headline,
-          if (result.verdict != Verdict.noList)
-            count(result.ingredients.length, 'ingredient'),
-          if (result.unresolved.isNotEmpty)
-            '${count(result.unresolved.length, 'name')} not recognized',
-          if (showScores && result.score != null)
-            'Suitability estimate: ${result.scoreLabel}',
-          if (showScores)
-            for (final goal in result.goals)
-              if (goal['score'] case final int score)
-                '${goalLabels[goal['goal']]}: ${formatScore(score)}',
-        ].join('\n'),
-      ),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-          builder: (_) => ResultScreen(result: result, saved: true),
+  Widget build(BuildContext context) {
+    final result = reading.result;
+    return Card(
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        leading: VerdictBadge(reading.verdict),
+        title: Text(result.name),
+        titleTextStyle: Theme.of(context).textTheme.titleMedium,
+        subtitle: Text(
+          [
+            reading.headline,
+            if (reading.verdict != Verdict.noList)
+              count(result.ingredients.length, 'ingredient'),
+            if (result.unresolved.isNotEmpty)
+              '${count(result.unresolved.length, 'name')} not recognized',
+            if (showScores && result.score != null)
+              'Suitability estimate: ${result.scoreLabel}',
+            if (showScores)
+              for (final goal in result.goals)
+                if (goal['score'] case final int score)
+                  '${goalLabels[goal['goal']]}: ${formatScore(score)}',
+          ].join('\n'),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => ResultScreen(result: result, saved: true),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Names extends StatelessWidget {

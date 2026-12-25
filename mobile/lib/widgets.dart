@@ -124,6 +124,7 @@ extension VerdictLook on Verdict {
     Verdict.avoid => Icons.block,
     Verdict.check => Icons.help_outline,
     Verdict.partial => Icons.rule,
+    Verdict.changed => Icons.update,
     Verdict.clear => Icons.check_circle_outline,
     Verdict.noList => Icons.list_alt,
   };
@@ -131,7 +132,7 @@ extension VerdictLook on Verdict {
     final tones = ReboundTones.of(context);
     return switch (this) {
       Verdict.avoid => tones.avoid,
-      Verdict.check => tones.check,
+      Verdict.check || Verdict.changed => tones.check,
       Verdict.clear => tones.clear,
       Verdict.partial || Verdict.noList => tones.neutral,
     };

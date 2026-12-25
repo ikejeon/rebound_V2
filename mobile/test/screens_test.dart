@@ -14,6 +14,7 @@ import 'package:rebound_v2/screens/compare.dart';
 import 'package:rebound_v2/screens/formula.dart';
 import 'package:rebound_v2/screens/profile.dart';
 import 'package:rebound_v2/screens/result.dart';
+import 'package:rebound_v2/screens/saved.dart';
 import 'package:rebound_v2/theme.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -29,7 +30,10 @@ Json assessed(
   'assessedAt': '2026-09-22T12:00:00Z',
   'status': 'insufficient_information',
   'overallScore': null,
-  'profile': {'avoidIngredients': avoids},
+  'profile': {
+    'avoidIngredients': [for (final name in avoids) name.toLowerCase()],
+  },
+  'checkedFor': avoids,
   'formula': {
     'formulaId': null,
     'name': name,
@@ -121,6 +125,9 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  Future<void> avoids(List<String> names) =>
+      state.updateProfile(SkinProfile(avoidIngredients: names));
 
   const profileTab = Scaffold(body: ProfileScreen(embedded: true));
   final avoidField = find.byKey(const Key('avoid-input'));
@@ -222,6 +229,7 @@ void main() {
   testWidgets('tapping an ingredient avoids it and checks the label again', (
     tester,
   ) async {
+    await avoids(['Fragrance']);
     await show(
       tester,
       ResultScreen(
@@ -230,7 +238,7 @@ void main() {
       service: api((path, request) {
         expect(path, '/assessments');
         final body = jsonDecode(request.body) as Map;
-        expect(body['profile']['avoidIngredients'], ['Retinol']);
+        expect(body['profile']['avoidIngredients'], ['Fragrance', 'Retinol']);
         return assessed('two', ['Water', 'Retinol'], avoided: ['Retinol']);
       }),
     );
@@ -241,10 +249,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Has an ingredient you avoid'), findsOne);
     expect(find.text('You avoid this'), findsOne);
-    expect(state.profile.avoidIngredients, ['Retinol']);
+    expect(state.profile.avoidIngredients, ['Fragrance', 'Retinol']);
   });
 
   testWidgets('a failed check keeps the result that is shown', (tester) async {
+    await avoids(['Fragrance']);
     await show(
       tester,
       ResultScreen(
@@ -257,6 +266,123 @@ void main() {
     expect(find.textContaining('isn\'t available right now'), findsOne);
     expect(find.text('Nothing you avoid is listed'), findsOne);
     expect(find.text('Save changes'), findsNothing);
+  });
+
+  /// Shows the saved products while the user avoids [names].
+  Future<void> openShelfFor(
+    WidgetTester tester,
+    List<String> names, {
+    ReboundApi? service,
+  }) async {
+    await avoids(names);
+    await show(tester, const Scaffold(body: SavedScreen()), service: service);
+  }
+
+  testWidgets('no saved product stays clear after the avoid list changes', (
+    tester,
+  ) async {
+    await state.save(
+      AssessmentResult(
+        assessed('one', ['Water', 'Dimethicone'], avoids: ['Parabens']),
+      ),
+    );
+    await openShelfFor(tester, ['Parabens']);
+    expect(find.textContaining('Nothing you avoid is listed'), findsOne);
+
+    await openShelfFor(
+      tester,
+      ['Parabens', 'Silicones'],
+      service: api((path, request) {
+        final body = jsonDecode(request.body) as Map;
+        expect(body['profile']['avoidIngredients'], ['Parabens', 'Silicones']);
+        return assessed(
+          'two',
+          ['Water', 'Dimethicone'],
+          avoids: ['Parabens', 'Silicones'],
+          avoided: ['Dimethicone'],
+        );
+      }),
+    );
+    expect(find.textContaining('Nothing you avoid'), findsNothing);
+    expect(find.textContaining('Your list has changed'), findsOne);
+
+    await tester.tap(find.text('Cream'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nothing you avoid'), findsNothing);
+    expect(find.textContaining('Your list has changed'), findsOne);
+    await tester.tap(find.text('Check again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Has an ingredient you avoid'), findsOne);
+    expect(find.textContaining('Your list has changed'), findsNothing);
+  });
+
+  testWidgets('a name added to the avoid list is found without a connection', (
+    tester,
+  ) async {
+    await state.save(
+      AssessmentResult(
+        assessed('one', ['Water', 'Fragrance'], avoids: ['Parabens']),
+      ),
+    );
+    await openShelfFor(tester, ['Parabens', 'fragrance']);
+    expect(find.textContaining('Has an ingredient you avoid'), findsOne);
+    await tester.tap(find.text('Cream'));
+    await tester.pumpAndSettle();
+    expect(find.text('Has an ingredient you avoid'), findsOne);
+    expect(find.text('You avoid this'), findsOne);
+    await tester.tap(find.text('Check again'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('isn\'t available right now'), findsOne);
+    expect(find.text('Has an ingredient you avoid'), findsOne);
+  });
+
+  testWidgets('avoiding an ingredient while offline withdraws the all-clear', (
+    tester,
+  ) async {
+    await avoids(['Parabens']);
+    await show(
+      tester,
+      ResultScreen(
+        result: AssessmentResult(
+          assessed('one', ['Water', 'Retinol'], avoids: ['Parabens']),
+        ),
+      ),
+    );
+    expect(find.text('Nothing you avoid is listed'), findsOne);
+    await tester.tap(find.text('Retinol'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Avoid it'));
+    await tester.pumpAndSettle(const Duration(seconds: 6));
+    expect(find.text('Nothing you avoid is listed'), findsNothing);
+    expect(find.text('Has an ingredient you avoid'), findsOne);
+  });
+
+  testWidgets('compared products are judged by the avoid list of today', (
+    tester,
+  ) async {
+    await avoids(['Parabens', 'Mica']);
+    await show(
+      tester,
+      CompareScreen(
+        results: [
+          for (final names in [
+            ['Water', 'Mica'],
+            ['Water', 'Talc'],
+          ])
+            AssessmentResult(
+              assessed(
+                names.last,
+                names,
+                avoids: ['Parabens'],
+                name: names.last,
+              ),
+            ),
+        ],
+      ),
+    );
+    expect(find.textContaining('Nothing you avoid'), findsNothing);
+    expect(find.textContaining('Has an ingredient you avoid'), findsOne);
+    expect(find.textContaining('Open each one and check it again'), findsOne);
   });
 
   testWidgets('a photographed label is named once and saved once', (
@@ -344,10 +470,13 @@ void main() {
     tester,
   ) async {
     final names = [for (var i = 1; i <= 30; i++) 'Name $i'];
+    await avoids(['Name 27']);
     await show(
       tester,
       ResultScreen(
-        result: AssessmentResult(assessed('one', names, avoided: ['Name 27'])),
+        result: AssessmentResult(
+          assessed('one', names, avoids: ['Name 27'], avoided: ['Name 27']),
+        ),
       ),
     );
     expect(find.text('Name 27'), findsOne);

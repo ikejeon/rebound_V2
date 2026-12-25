@@ -7,25 +7,35 @@ Json entry(String raw, [String? id]) => {
   'name': raw,
 };
 
-AssessmentResult result({
+/// A result for the list [avoided], read while the user avoids [today]. An
+/// [older] version did not store the names as they were typed.
+Reading result({
   List<Json> ingredients = const [],
   List<String> unresolved = const [],
   List<Json> findings = const [],
-  List<String>? avoided = const ['Fragrance'],
+  List<String> avoided = const ['Fragrance'],
+  List<String>? today,
+  bool older = false,
   Json? explanation,
   String status = 'insufficient_information',
-}) => AssessmentResult({
-  'id': 'one',
-  'status': status,
-  'formula': {
-    'name': 'Cream',
-    'ingredients': ingredients,
-    'unresolved': unresolved,
-  },
-  'profile': {'avoidIngredients': avoided},
-  'findings': findings,
-  'explanation': explanation,
-});
+}) => Reading(
+  AssessmentResult({
+    'id': 'one',
+    'status': status,
+    'formula': {
+      'name': 'Cream',
+      'ingredients': ingredients,
+      'unresolved': unresolved,
+    },
+    'profile': {
+      'avoidIngredients': [for (final name in avoided) name.toLowerCase()],
+    },
+    if (!older) 'checkedFor': avoided,
+    'findings': findings,
+    'explanation': explanation,
+  }),
+  SkinProfile(avoidIngredients: today ?? avoided),
+);
 
 Json finding(String kind, String detail, [String? id]) => {
   'kind': kind,
@@ -71,7 +81,10 @@ void main() {
       '“Parfum” is on this label.',
       'Check “Musk”.',
     ]);
-    expect(both.ingredients.where(both.isAvoided).single['raw'], 'Parfum');
+    expect(
+      both.result.ingredients.where(both.isAvoided).single['raw'],
+      'Parfum',
+    );
   });
 
   test('every member of an avoided group is counted and marked', () {
@@ -119,6 +132,88 @@ void main() {
   test('sunscreens and medicines are never judged by their ingredients', () {
     final sunscreen = result(ingredients: [water], status: 'outside_scope');
     expect(sunscreen.reasons.last, contains('can\'t judge sun protection'));
+  });
+
+  test('an all-clear holds only for the list it was made for', () {
+    for (final older in [false, true]) {
+      Verdict verdict(List<String> today) => result(
+        ingredients: [water],
+        avoided: ['Fragrance', 'Alcohol Denat.'],
+        today: today,
+        older: older,
+      ).verdict;
+      expect(verdict(['alcohol denat', 'FRAGRANCE']), Verdict.clear);
+      expect(verdict(['Fragrance']), Verdict.changed);
+      expect(verdict(['Fragrance', 'Retinol']), Verdict.changed);
+      expect(
+        verdict(['Fragrance', 'Alcohol Denat.', 'Retinol']),
+        Verdict.changed,
+      );
+      expect(verdict([]), Verdict.noList);
+    }
+    expect(
+      result(ingredients: [water], avoided: [], today: ['Retinol']).verdict,
+      Verdict.changed,
+    );
+    expect(result(ingredients: [water], today: ['Retinol']).reasons, [
+      contains('Your list has changed'),
+    ]);
+    // The API may have rewritten a name, so an old result cannot tell.
+    expect(
+      result(ingredients: [water], today: ['Parfum'], older: true).reasons,
+      [contains('Your list may have changed')],
+    );
+  });
+
+  test('names added to the list are compared with the label', () {
+    final parfum = {...entry('Parfum', 'fragrance'), 'name': 'Fragrance'};
+    Reading adding(String name) => result(
+      ingredients: [
+        water,
+        parfum,
+        entry('Methylparaben', 'methylparaben'),
+        entry('Cetearyl Alcohol', 'cetearyl alcohol'),
+      ],
+      avoided: ['Retinol'],
+      today: ['Retinol', name],
+    );
+    for (final name in ['parfum', 'Fragrance']) {
+      expect(adding(name).verdict, Verdict.avoid);
+      expect(adding(name).isAvoided(parfum), isTrue);
+      expect(adding(name).isAvoided(water), isFalse);
+      expect(adding(name).reasons.last, contains('may not cover everything'));
+    }
+    for (final name in ['Parabens', 'Alcohol']) {
+      expect(adding(name).verdict, Verdict.check);
+    }
+    for (final name in ['Mica', 'Alcohol Denat.', 'Cohol', 'Silicones']) {
+      expect(adding(name).verdict, Verdict.changed);
+    }
+  });
+
+  test('a warning stays while its ingredient is on the list', () {
+    Reading today(List<String> names, {bool older = false}) => result(
+      ingredients: [water, entry('Methylparaben', 'methylparaben')],
+      avoided: ['Parabens', 'Retinol'],
+      findings: [
+        finding(
+          'avoidance_conflict',
+          '“Methylparaben” is on this label. It is a paraben, and you asked to avoid those.',
+        ),
+      ],
+      today: names,
+      older: older,
+    );
+    for (final older in [false, true]) {
+      expect(today(['Parabens'], older: older).verdict, Verdict.avoid);
+      expect(
+        today(['Parabens', 'Retinol', 'Mica'], older: older).verdict,
+        Verdict.avoid,
+      );
+      expect(today(['Retinol'], older: older).verdict, Verdict.changed);
+      expect(today([], older: older).verdict, Verdict.noList);
+      expect(today([], older: older).reasons, [contains('every name')]);
+    }
   });
 
   test('dates are readable, and unreadable ones are left out', () {

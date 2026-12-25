@@ -132,10 +132,15 @@ void main() {
       );
       final result = await api.assess(
         {},
-        const SkinProfile(skinType: 'dry', goals: ['hydration']),
+        const SkinProfile(
+          skinType: 'dry',
+          goals: ['hydration'],
+          avoidIngredients: ['Parfum'],
+        ),
       );
       expect(result.score, isNull);
       expect(result.hasConflict, true);
+      expect(result.checkedFor, ['Parfum'], reason: 'as the user typed it');
       api.close();
     },
   );
