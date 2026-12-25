@@ -13,9 +13,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -134,6 +136,8 @@ class AiFlowIntegrationTest {
   @LocalServerPort int port;
   @Autowired BetaAccess beta;
   @Autowired JdbcClient db;
+  @Autowired DataCommands commands;
+  @Autowired ScheduledTaskHolder scheduled;
   final HttpClient http = HttpClient.newHttpClient();
 
   HttpResponse<String> post(String route, String token, Object body) throws Exception {
@@ -328,6 +332,45 @@ class AiFlowIntegrationTest {
     assertThrows(BetaAccess.QuotaExceeded.class, () -> beta.charge(minute.id(), "identify"));
     assertEquals(10, usage("beta_minute_usage", minute.id()));
     assertEquals(0, usage("beta_usage", minute.id()));
+  }
+
+  private void command(String... arguments) throws Exception {
+    commands.run(new DefaultApplicationArguments(arguments));
+  }
+
+  @Test @Order(8) void aTestersRecordsAreDeletedByKeyOrId() throws Exception {
+    var formula = new ResolveRequest(
+        null, "Beta ingredent", "serum", "leave_on", false, "US");
+    var other = beta.issue();
+    beta.charge(other.id(), "identify");
+    for (boolean byKey : new boolean[] {true, false}) {
+      var tester = beta.issue();
+      beta.charge(tester.id(), "identify");
+      beta.charge(tester.id(), "explanation");
+      if (byKey) beta.revoke(tester.id());
+      String delete = "--token=" + (byKey ? tester.token() : tester.id());
+      command("--rebound.command=delete-beta-token", delete);
+      assertEquals(401, post("/formulas/identify", tester.token(), formula).statusCode());
+      for (String table : List.of("beta_usage", "beta_minute_usage"))
+        assertEquals(0, usage(table, tester.id()));
+      assertEquals(0, db.sql("SELECT count(*) FROM beta_tokens WHERE id=:id")
+          .param("id", tester.id()).query(Integer.class).single());
+      assertThrows(NoSuchElementException.class,
+          () -> command("--rebound.command=delete-beta-token", delete));
+    }
+    assertEquals(1, usage("beta_usage", other.id()));
+    assertEquals(200, post("/formulas/identify", other.token(), formula).statusCode());
+  }
+
+  @Test @Order(8) void minutesOfUseAreForgottenAfterADay() {
+    var tester = beta.issue();
+    db.sql("INSERT INTO beta_minute_usage(token_id,minute,calls)"
+            + " VALUES(:id,now()-interval '25 hours',1),(:id,now()-interval '23 hours',1)")
+        .param("id", tester.id()).update();
+    beta.forgetMinutes();
+    assertEquals(1, usage("beta_minute_usage", tester.id()));
+    assertTrue(scheduled.getScheduledTasks().stream()
+        .anyMatch(task -> task.toString().contains("forgetMinutes")));
   }
 
   private int usage(String table, UUID token) {

@@ -4,13 +4,16 @@ import java.security.SecureRandom;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.*;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
+@EnableScheduling
 public class BetaAccess {
   private static final Set<String> KINDS = Set.of("identify", "explanation");
   private static final int CALLS_PER_DAY = 10;
@@ -57,6 +60,30 @@ public class BetaAccess {
             .param("id", id)
             .update();
     if (revoked != 1) throw new NoSuchElementException("Active beta token not found");
+  }
+
+  /** Deletes a tester's key and usage records, given the key or its ID. */
+  public void delete(String keyOrId) {
+    transactions.executeWithoutResult(
+        ignored -> {
+          // Locks out calls that are being counted, as they lock the same row.
+          UUID id =
+              db.sql("SELECT id FROM beta_tokens WHERE token_hash=:hash OR id::text=:id FOR UPDATE")
+                  .param("hash", Hashes.of(keyOrId))
+                  .param("id", keyOrId.toLowerCase(Locale.ROOT))
+                  .query(UUID.class)
+                  .optional()
+                  .orElseThrow(() -> new NoSuchElementException("Beta token not found"));
+          db.sql("DELETE FROM beta_minute_usage WHERE token_id=:id").param("id", id).update();
+          db.sql("DELETE FROM beta_usage WHERE token_id=:id").param("id", id).update();
+          db.sql("DELETE FROM beta_tokens WHERE id=:id").param("id", id).update();
+        });
+  }
+
+  /** The minutes of use only serve the limit per minute, so they are deleted after a day. */
+  @Scheduled(initialDelay = 1, fixedDelay = 60, timeUnit = TimeUnit.MINUTES)
+  void forgetMinutes() {
+    db.sql("DELETE FROM beta_minute_usage WHERE minute<now()-interval '1 day'").update();
   }
 
   /** Returns the active token's ID, or null when the header does not hold a valid key. */
