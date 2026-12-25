@@ -226,6 +226,7 @@ class _ResultScreenState extends State<ResultScreen> {
   }
 
   Future<void> save() async {
+    final state = context.read<AppState>();
     // A photographed label has no name, and would be hard to find again.
     if (!saved && widget.draft?['labelName'] == '' && !renamed) {
       final name = await askName();
@@ -234,9 +235,9 @@ class _ResultScreenState extends State<ResultScreen> {
         result.data['formula'] = {...result.formula, 'name': name};
       }
     }
-    result.data['snapshotId'] = result.id;
+    if (!saved) result.data['snapshotId'] = state.idFor(result);
     try {
-      await context.read<AppState>().save(result);
+      await state.save(result);
       if (!mounted) return;
       setState(() {
         saved = true;

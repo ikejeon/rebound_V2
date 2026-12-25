@@ -565,6 +565,36 @@ void main() {
     expect(state.saved.single.explanation?['summary'], 'Water is water.');
   });
 
+  testWidgets('products with the same ingredients are saved side by side', (
+    tester,
+  ) async {
+    // The API gives equal, unnamed labels the same ID.
+    Future<void> saveAs(String name) async {
+      await show(
+        tester,
+        ResultScreen(
+          result: AssessmentResult(
+            assessed('one', ['Water'], name: 'Your product'),
+          ),
+          draft: const {'labelName': '', 'ingredientsText': 'Water'},
+        ),
+      );
+      await tester.tap(find.text('Save this result'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), name);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+    }
+
+    for (final name in ['Brand A', 'Brand B', 'Brand C', 'Brand B']) {
+      await saveAs(name);
+    }
+    expect(
+      [for (final result in state.saved) result.name],
+      ['Brand B', 'Brand C', 'Brand A'],
+    );
+  });
+
   testWidgets('claims are grouped by ingredient with only their sources', (
     tester,
   ) async {

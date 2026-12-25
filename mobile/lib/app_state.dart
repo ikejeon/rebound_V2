@@ -28,6 +28,16 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// The ID to save a new [result] under. Products with the same ingredients
+  /// can have the same ID from the API, and then only their names differ.
+  String idFor(AssessmentResult result) {
+    var id = result.id;
+    while (saved.any((other) => other.id == id && other.name != result.name)) {
+      id = '$id+';
+    }
+    return id;
+  }
+
   Future<void> save(AssessmentResult result) async {
     await store.save(result);
     await _reloadSaved();
