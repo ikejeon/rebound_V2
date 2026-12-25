@@ -7,7 +7,7 @@ These packs contain manufacturer label facts and ingredient names, not scientifi
 | `identity-2026-12-25.json` (current) | `identity-2026-12-25` / `pending-review-v4` | 29,551 |
 | `identity-2026-12-23.json` | `identity-2026-12-23` / `pending-review-v3` | 29,728 |
 | `identity-2026-12-22.json` | `identity-2026-12-22` / `pending-review-v2` | 29,728 |
-| `bootstrap.json` (first pack, and the seed for the current one) | `identity-2026-09-22` / `pending-review-v1` | 15 |
+| `bootstrap.json` (first pack, and the source of the first 15 names) | `identity-2026-09-22` / `pending-review-v1` | 15 |
 
 ## Ingredient names
 
@@ -29,9 +29,9 @@ Measured on 3,376 US labels from Open Beauty Facts, `identity-2026-12-23` recogn
 
 ## Source coverage
 
-Checked 2026-09-22:
+The products are in `formulas.json`, which goes into each new pack. Checked 2026-09-22, the first one again on 2026-12-25 because its page had moved:
 
-- [COSRX Advanced Snail 96 Mucin Power Essence](https://www.cosrx.com/products/advanced-snail-96-mucin-power-essence): ingredient declaration and manufacturer-declared concentrations. The manufacturer's product JSON identifies EAN 8809416470009 for 100 mL. Other package sizes have different barcodes. The seed retains only the checked 100 mL variant.
+- [COSRX Advanced Snail 96 Mucin Power Essence](https://www.cosrx.com/products/advanced-snail-96-mucin-power-essence-new-original): ingredient declaration and manufacturer-declared concentrations. The manufacturer's product JSON identifies EAN 8809416470009 for 100 mL. Other package sizes have different barcodes. Only the checked 100 mL variant is kept.
 - [The Ordinary 100% Plant-Derived Squalane](https://theordinary.com/en-us/100-plant-derived-squalane-face-oil-100398.html): single-ingredient declaration. No unchecked barcode is assigned.
 - [FDA Cosmetics Labeling Guide](https://www.fda.gov/cosmetics/cosmetics-labeling-regulations/cosmetics-labeling-guide): label-interpretation reference. It is not product-specific suitability evidence.
 

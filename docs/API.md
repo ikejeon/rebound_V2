@@ -8,7 +8,7 @@ All routes use `/api/v1`. Production beta requests require `Authorization: Beare
 | GET `/products/lookup?barcode=8809416470009&market=US` | GTIN lookup; zero, one, or multiple formula versions requiring confirmation |
 | GET `/ingredients?query=shea` | Up to eight ingredient names to offer while someone types, best match first |
 | POST `/formulas/resolve` | Resolve names, preserve unknown entries, and return a formula snapshot |
-| POST `/formulas/identify` | Suggest source-backed corrections for unknown token names without changing the label |
+| POST `/formulas/identify` | Suggest source-backed corrections for unknown token names without changing the label; the app no longer calls it |
 | POST `/assessments` | Return findings, goal assessments, uncertainty and immutable version identifiers |
 | POST `/assessments/explanation` | Research/cache general formula facts and generate a transient personal explanation |
 | GET `/evidence/{id}` | Source reference, scope, summary and reviewer metadata |
@@ -19,7 +19,7 @@ Example assessment:
 ```json
 {
   "formula": {
-    "formulaId": "cosrx-snail96-100ml-us-2026-09-22",
+    "formulaId": "cosrx-snail96-100ml-us-2026-12-25",
     "category": "essence",
     "useType": "leave_on",
     "confirmed": true,

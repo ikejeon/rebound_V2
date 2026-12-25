@@ -49,7 +49,7 @@ class AssessmentIntegrationTest {
 
   ResolveRequest formula() {
     return new ResolveRequest(
-        "cosrx-snail96-100ml-us-2026-09-22", null, "essence", "leave_on", true, "US");
+        "cosrx-snail96-100ml-us-2026-12-25", null, "essence", "leave_on", true, "US");
   }
 
   Profile profile(String... avoids) {

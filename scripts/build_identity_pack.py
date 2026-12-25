@@ -82,7 +82,7 @@ def display(name):
     return re.sub(r"\b(?:RH|SH|SR)-", lambda match: match.group().lower(), shown)
 
 
-def build(names, seed, synonyms, version, model):
+def build(names, seed, formulas, synonyms, version, model):
     ingredients = {item["id"]: {**item, "aliases": list(item["aliases"])}
                    for item in seed["ingredients"]}
     owner = {}
@@ -117,6 +117,7 @@ def build(names, seed, synonyms, version, model):
         add(name, GLOSSARY)
 
     return {**seed, "version": version, "ingredients": list(ingredients.values()),
+            "formulas": formulas,
             "model": {**seed["model"], "version": model, "normalizationVersion": version}}
 
 
@@ -136,6 +137,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("glossary", type=Path)
     parser.add_argument("--seed", type=Path, default=DATA / "bootstrap.json")
+    parser.add_argument("--formulas", type=Path, default=DATA / "formulas.json")
     parser.add_argument("--synonyms", type=Path, default=DATA / "label-names.json")
     parser.add_argument("--version", required=True)
     parser.add_argument("--model", required=True)
@@ -143,6 +145,7 @@ def main():
     args = parser.parse_args()
     pack = build(glossary_names(args.glossary.read_text(encoding="utf-8")),
                  json.loads(args.seed.read_text(encoding="utf-8")),
+                 json.loads(args.formulas.read_text(encoding="utf-8")),
                  json.loads(args.synonyms.read_text(encoding="utf-8")), args.version, args.model)
     write(pack, args.output)
     print(f"{len(pack['ingredients'])} ingredients in {args.output}")

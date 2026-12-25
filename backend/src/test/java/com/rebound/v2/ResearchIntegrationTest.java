@@ -170,7 +170,7 @@ class ResearchIntegrationTest {
     JsonNode explanation = explain(String.join(", ", names));
 
     assertEquals("partial", explanation.path("status").asString(), explanation.toString());
-    assertEquals(12, explained(explanation).size());
+    assertEquals(names.subList(0, 12), explained(explanation));
     assertEquals(names.subList(12, 40), texts(explanation.path("uncovered")));
     assertEquals(40, providers.searched.size());
     assertEquals(1, providers.research.size());

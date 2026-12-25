@@ -131,8 +131,9 @@ final class MockProviders {
       for (JsonNode token : material.path("labelTokens")) {
         String printed = token.path("raw").asString();
         String page = source.path("title").asString();
-        boolean about =
-            page.equals(token.path("name").asString()) || NearNames.contains(page, printed);
+        String known = token.path("name").asString("");
+        // Baicalin is not a misspelled Baicalein.
+        boolean about = known.isEmpty() ? NearNames.contains(page, printed) : page.equals(known);
         if (about && !skipped.contains(page) && claims.size() < 12)
           claims.add(claim(page + " is an emollient.", printed, source.path("id").asString()));
       }
