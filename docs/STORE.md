@@ -83,7 +83,7 @@ Data is encrypted in transit. Users can delete their profile, saved products and
 
 | Form | Answer |
 |---|---|
-| Health apps | "My app doesn't provide any health features." Google asks this of every app, closed tests included. The app only looks for names in a list and gives no medical advice. |
+| Health apps | [Decide before the first test: "Diseases and Conditions Management", or no health features]. Google asks this of every app, closed tests included. [Its rules](https://support.google.com/googleplay/android-developer/answer/14738291) also cover apps that use health data for something else, and name skin care under that heading. The table above says that the skin profile is health info, so "no health features" would not fit it, although the app only looks for names in a list and gives no medical advice. |
 | Financial features | "My app doesn't provide any financial features." Google asks this of every app too. |
 | Ads | No |
 | App access | Restricted: give the invitation key for the reviewers |
