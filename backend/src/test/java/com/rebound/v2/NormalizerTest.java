@@ -57,6 +57,7 @@ class NormalizerTest {
           1,2-Hexanediol 2.5%                | hex
           2% w/w 1,2-Hexanediol              | hex
           Shea Butter USP 100%               | shea
+          1,2-Hexanediol 70% v/v             | hex
           Shea Butter, NF (2%)               | shea
           1.2 Hexane Diol.                   | hex
           Butyrospermum-Parkii (Shea) Butter | shea

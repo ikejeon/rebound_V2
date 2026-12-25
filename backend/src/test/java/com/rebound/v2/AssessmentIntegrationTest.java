@@ -209,6 +209,81 @@ class AssessmentIntegrationTest {
   }
 
   @Test
+  void denaturedAlcoholIsOneThingUnderEveryName() {
+    assertFound(
+        "avoidance_conflict",
+        new String[][] {
+          {"Water, Glycerin, SD Alcohol 40-B", "Alcohol Denat.", "It is a denatured alcohol"},
+          {"Water, SD Alcohol 40", "Alcohol Denat.", "“SD Alcohol 40” is on this label"},
+          {"Water, SD Alcohol 39C", "denatured alcohol", "It is a denatured alcohol"},
+          {"Water, SD Alcohol 40-B (Alcohol Denat.)", "Alcohol Denat.", "a denatured alcohol"},
+          {"Water, Alcohol Denatured", "Alcohol Denat.", "a denatured alcohol"},
+          {"Water, Alcohol Denat.", "SD Alcohol 40-B", "a denatured alcohol"},
+        });
+    assertFound(
+        "possible_avoidance",
+        new String[][] {
+          {"Water, Alcohol", "Alcohol Denat.", "which denatured alcohol is made from"},
+          {"Water, Ethanol", "Alcohol Denat.", "which denatured alcohol is made from"},
+          {"Water, Ethyl Alcohol", "SD Alcohol 40", "which denatured alcohol is made from"},
+          {"Ethyl alcohol 62% Purpose Antiseptic", "Alcohol Denat.", "alcohol is made from"},
+          {"Water, SD Alcohol 40-B", "Ethanol", "which is a denatured alcohol"},
+        });
+    assertNothingFound(
+        new String[][] {
+          {"Water, Cetearyl Alcohol, Cetyl Alcohol, Benzyl Alcohol", "Alcohol Denat."},
+          {"Water, Isopropyl Alcohol, Phenoxyethanol", "Alcohol Denat."},
+        });
+  }
+
+  @Test
+  void relatedIngredientsAreQuestionsThatSayHowTheyAreRelated() {
+    assertFound(
+        "possible_avoidance",
+        new String[][] {
+          {"Water, Retinyl Palmitate (Vitamin A)", "Retinol", "which is also a retinoid"},
+          {"Water, Retinal, Retinyl Acetate", "Retinol", "which are also retinoids"},
+          {"Water, Retinoic Acid", "Retinol", "related to vitamin A"},
+          {"Water, Hydroxypinacolone Retinoate", "Retinol", "which is also a retinoid"},
+          {"Water, Retinol", "Vitamin A", "which is also a retinoid"},
+          {"Water, DMDM Hydantoin", "Formaldehyde", "which is a formaldehyde releaser"},
+          {"Quaternium-15, Imidazolidinyl Urea", "Formaldehyde", "are formaldehyde releasers"},
+          {"2-Bromo-2-Nitropropane-1,3-Diol", "Formaldehyde", "is a formaldehyde releaser"},
+          {"Water, Methylene Glycol", "Formaldehyde", "is a formaldehyde releaser"},
+          {"Water, Formaldehyde", "Formaldehyde releasers", "formaldehyde releasers give off"},
+          {"Water, Salicylic Acid", "BHA", "a beta hydroxy acid (BHA)"},
+        });
+    assertFound(
+        "avoidance_conflict", new String[][] {{"Beeswax, BHA", "BHA", "“BHA” is on this label"}});
+    assertNothingFound(
+        new String[][] {
+          {"Water, Hesperetin, Bakuchiol", "Retinol"},
+          {"Water, Bakuchiol (Natural Retinol Alternative)", "Retinyl Palmitate"},
+          {"Water, Polyquaternium-15, Silicone Quaternium-15, DM Hydantoin", "Formaldehyde"},
+          {"Water, Salicylic Acid", "Butylated Hydroxyanisole"},
+          {"Water, BHA", "Salicylic Acid"},
+        });
+  }
+
+  @Test
+  void retinoidsAndFormaldehydeReleasersCanBeAvoidedByName() {
+    assertFound(
+        "avoidance_conflict",
+        new String[][] {
+          {"Water, Retinol, Retinyl Palmitate", "Retinoids", "They are retinoids"},
+          {"Water, Retinal", "retinoid", "It is a retinoid"},
+          {"Water, DMDM Hydantoin", "Formaldehyde releasers", "It is a formaldehyde releaser"},
+          {"Diazolidinyl Urea", "formaldehyde-releasing preservatives", "formaldehyde releaser"},
+          {"Water, Salicylic Acid", "Beta Hydroxy Acids", "a beta hydroxy acid (BHA)"},
+          {"Water, Salicylic Acid", "BHA (beta hydroxy acid)", "a beta hydroxy acid (BHA)"},
+        });
+    assertNothingFound(
+        new String[][] {
+          {"Water, Glycerin", "Retinoids"}, {"Water, Glycerin", "Formaldehyde releasers"},
+        });
+  }
+
+  @Test
   void aClaimToBeFreeOfSomethingDoesNotCountAsHavingIt() {
     assertNothingFound(
         new String[][] {
@@ -231,6 +306,7 @@ class AssessmentIntegrationTest {
         "possible_avoidance",
         new String[][] {
           {"Water, Phthalate-Free Fragrance", "Fragrance", "“Phthalate-Free Fragrance”"},
+          {"Water. No parabens, sulfates, dyes", "Sulfates", "a claim to be free of them"},
           // What else the entry holds is not part of the claim for certain.
           {"Water, Parabens & Dye Free", "Parabens", "“Parabens & Dye Free”"},
           {"Water, Free of parabens fragrance sodium laureth sulfate", "Sulfates", "“Free of"},

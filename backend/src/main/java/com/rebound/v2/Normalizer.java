@@ -14,7 +14,7 @@ final class Normalizer {
   // What a label adds around a name: footnote marks, "organic", an amount or a drug standard.
   private static final Pattern ANNOTATION =
       Pattern.compile(
-          "[*†‡°¹²³]|^\\s*organic\\s|(?:^|\\s)\\d+(\\.\\d+)?\\s*%(?:\\s*w/[wv])?(?=\\s|\\(|$)"
+          "[*†‡°¹²³]|^\\s*organic\\s|(?:^|\\s)\\d+(\\.\\d+)?\\s*%(?:\\s*[wv]/[wv])?(?=\\s|\\(|$)"
               + "|,?\\s(?:usp|nf)(?=\\s*(?:\\(|\\d|$))",
           Pattern.CASE_INSENSITIVE);
   // The closing bracket can be missing, as in "Water (Aqua".

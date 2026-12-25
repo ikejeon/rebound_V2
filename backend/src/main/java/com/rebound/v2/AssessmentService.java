@@ -2,6 +2,7 @@ package com.rebound.v2;
 
 import static com.rebound.v2.Contracts.*;
 
+import com.rebound.v2.IngredientGroup.Relation;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -110,9 +111,9 @@ public class AssessmentService {
     }
     String id = ingredient == null ? null : ingredient.id();
     String name = Normalizer.key(avoided);
-    List<String> mentions = new ArrayList<>();
+    Map<Relation, Set<String>> related = new LinkedHashMap<>();
     for (IngredientToken token : formula.ingredients()) {
-      boolean sameName = Normalizer.key(token.raw()).equals(name);
+      boolean sameName = group == null && Normalizer.key(token.raw()).equals(name);
       if (sameName || (id != null && id.equals(token.ingredientId())))
         return new Finding(
             "avoidance_conflict",
@@ -123,17 +124,25 @@ public class AssessmentService {
                     + "”, which you asked to avoid.",
             id,
             List.of());
-      IngredientGroup listed = IngredientGroup.named(token.raw());
-      if (dictionary.mentions(token.raw(), avoided)
-          || (listed != null && dictionary.namesFor(avoided).stream().anyMatch(listed::includes)))
-        mentions.add("“" + token.raw() + "”");
+      Relation relation = relation(avoided, group, token, dictionary);
+      if (relation != null)
+        related
+            .computeIfAbsent(relation, r -> new LinkedHashSet<>())
+            .add("“" + token.raw() + "”");
     }
-    if (!mentions.isEmpty())
+    if (!related.isEmpty())
       return new Finding(
           "possible_avoidance",
           "Check for an ingredient you avoid",
-          "You avoid “" + avoided + "”. This label lists " + String.join(", ", mentions)
-              + ", which may be related or may be a different ingredient.",
+          "You avoid “" + avoided + "”. This label lists "
+              + related.entrySet().stream()
+                  .map(
+                      e ->
+                          String.join(", ", e.getValue())
+                              + ", "
+                              + (e.getValue().size() == 1 ? e.getKey().one() : e.getKey().many()))
+                  .collect(Collectors.joining(", and "))
+              + ".",
           id,
           List.of());
     Finding misread = misreadFinding(avoided, id, group, formula, dictionary);
@@ -146,6 +155,24 @@ public class AssessmentService {
             + " this label. Try the name printed on product labels.",
         null,
         List.of());
+  }
+
+  /** How an entry that is not the avoided ingredient may still concern it, or null if it doesn't. */
+  private static Relation relation(
+      String avoided, IngredientGroup group, IngredientToken token, Normalizer dictionary) {
+    for (String name : List.of(token.raw(), token.name())) {
+      Relation relation = IngredientGroup.relation(avoided, name);
+      if (relation != null) return relation;
+    }
+    IngredientGroup listed = IngredientGroup.named(token.raw());
+    // A list names each member, so "parabens" alone is more likely from "no sulfates, parabens".
+    if (group != null && listed == group)
+      return new Relation("which may be part of a claim to be free of them");
+    if ((group != null && group.includes(token.raw()))
+        || dictionary.mentions(token.raw(), avoided)
+        || (listed != null && dictionary.namesFor(avoided).stream().anyMatch(listed::includes)))
+      return new Relation("which may be related or may be a different ingredient");
+    return null;
   }
 
   /**
