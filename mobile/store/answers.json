@@ -13,8 +13,8 @@
  },
  "results": {
   "avoided": {
-   "id": "8cf4ab9b13e6a4a579ac4edc7dbbbaee98e59b1fad1918bf68d499e7d7d7cc8d",
-   "assessedAt": "2026-12-24T15:21:39.607297405Z",
+   "id": "9ceea76723205e57b94b77d3d0cfc10390a7e4ed99e4e609372646ae0b675439",
+   "assessedAt": "2026-12-25T08:33:25.482893115Z",
    "formula": {
     "formulaId": null,
     "name": "Evening Serum",
@@ -82,7 +82,7 @@
     "sourceUrl": null,
     "retrievedAt": null,
     "concentrations": {},
-    "normalizationVersion": "identity-2026-12-23",
+    "normalizationVersion": "identity-2026-12-25",
     "hash": "846422c9bdf81ac89b4dd01e2ae5ec3471d37d6c0f3fbdde55dec3f7d6797e06"
    },
    "profile": {
@@ -95,7 +95,7 @@
     "observations": []
    },
    "profileHash": "0685b8809872725bdf052533f60247f509e37d4bbf8f2c3ffb17cb24ed6588e4",
-   "modelVersion": "pending-review-v3",
+   "modelVersion": "pending-review-v4",
    "evidenceVersion": "sources-2026-09-22",
    "status": "conditional",
    "overallScore": null,
@@ -134,17 +134,17 @@
     }
    ],
    "coverage": {
-    "labelEntries": 10,
-    "scoredGoals": 0,
     "requestedGoals": 1,
-    "unresolvedIngredients": 0,
+    "scoredGoals": 0,
+    "labelEntries": 10,
+    "identifiedIngredients": 10,
     "scientificReview": "pending_review",
-    "identifiedIngredients": 10
+    "unresolvedIngredients": 0
    }
   },
   "clear": {
-   "id": "5de9c0072fb4c81376bca52095f34d3021c7a533d198dad0d809af1e178ccb13",
-   "assessedAt": "2026-12-24T15:21:39.622094687Z",
+   "id": "b4163a6f4fff7927a47f8a5c8bd47a078c14ba409649c050e4fc56d33a043914",
+   "assessedAt": "2026-12-25T08:33:25.527485843Z",
    "formula": {
     "formulaId": null,
     "name": "Daily Niacinamide Serum",
@@ -207,7 +207,7 @@
     "sourceUrl": null,
     "retrievedAt": null,
     "concentrations": {},
-    "normalizationVersion": "identity-2026-12-23",
+    "normalizationVersion": "identity-2026-12-25",
     "hash": "d53a83e3f8d570cc6254c2da56706f843eb24b63c1eb3f6a9dde6e7888b8d8eb"
    },
    "profile": {
@@ -220,7 +220,7 @@
     "observations": []
    },
    "profileHash": "0685b8809872725bdf052533f60247f509e37d4bbf8f2c3ffb17cb24ed6588e4",
-   "modelVersion": "pending-review-v3",
+   "modelVersion": "pending-review-v4",
    "evidenceVersion": "sources-2026-09-22",
    "status": "insufficient_information",
    "overallScore": null,
@@ -252,17 +252,17 @@
     }
    ],
    "coverage": {
-    "labelEntries": 9,
-    "scoredGoals": 0,
     "requestedGoals": 1,
-    "unresolvedIngredients": 0,
+    "scoredGoals": 0,
+    "labelEntries": 9,
+    "identifiedIngredients": 9,
     "scientificReview": "pending_review",
-    "identifiedIngredients": 9
+    "unresolvedIngredients": 0
    }
   },
   "explained": {
-   "id": "66c9ed2dc3948c812ace398607545662a5874ef3a7a8e030537e55768ed5a8a5",
-   "assessedAt": "2026-12-25T06:54:08.716828589Z",
+   "id": "92669fef288f87bded0d88d685e17ac88f1d4c4b0d1cd34c3d7f56847674f916",
+   "assessedAt": "2026-12-25T08:33:25.568197602Z",
    "formula": {
     "formulaId": null,
     "name": "Soft Comfort Cream",
@@ -300,7 +300,7 @@
     "sourceUrl": null,
     "retrievedAt": null,
     "concentrations": {},
-    "normalizationVersion": "identity-2026-12-23",
+    "normalizationVersion": "identity-2026-12-25",
     "hash": "0b8918fb393d42f25eefac00039c2d23ac2c5b402f7d157826f7ef0a7e32ad2b"
    },
    "profile": {
@@ -313,7 +313,7 @@
     "observations": []
    },
    "profileHash": "0685b8809872725bdf052533f60247f509e37d4bbf8f2c3ffb17cb24ed6588e4",
-   "modelVersion": "pending-review-v3",
+   "modelVersion": "pending-review-v4",
    "evidenceVersion": "sources-2026-09-22",
    "status": "insufficient_information",
    "overallScore": null,
@@ -345,12 +345,12 @@
     }
    ],
    "coverage": {
-    "unresolvedIngredients": 0,
     "requestedGoals": 1,
     "scoredGoals": 0,
     "labelEntries": 4,
     "identifiedIngredients": 4,
-    "scientificReview": "pending_review"
+    "scientificReview": "pending_review",
+    "unresolvedIngredients": 0
    }
   }
  },

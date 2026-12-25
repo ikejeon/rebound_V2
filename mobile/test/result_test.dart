@@ -191,6 +191,23 @@ void main() {
     }
   });
 
+  test('a warning about a group stays while the avoided name is on the list', () {
+    Reading today(List<String> names) => result(
+      ingredients: [water, entry('SD Alcohol 40-B', 'sd alcohol 40-b')],
+      avoided: ['Alcohol Denat.', 'Retinol'],
+      findings: [
+        finding(
+          'avoidance_conflict',
+          '“SD Alcohol 40-B” is on this label. It is a denatured alcohol, and you asked to avoid “Alcohol Denat.”.',
+        ),
+      ],
+      today: names,
+    );
+    expect(today(['Alcohol Denat.']).verdict, Verdict.avoid);
+    expect(today(['Alcohol Denat.', 'Mica']).verdict, Verdict.avoid);
+    expect(today(['Retinol']).verdict, Verdict.changed);
+  });
+
   test('a warning stays while its ingredient is on the list', () {
     Reading today(List<String> names, {bool older = false}) => result(
       ingredients: [water, entry('Methylparaben', 'methylparaben')],
