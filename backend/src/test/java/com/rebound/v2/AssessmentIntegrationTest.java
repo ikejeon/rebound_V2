@@ -252,6 +252,8 @@ class AssessmentIntegrationTest {
           {"Water, Methylene Glycol", "Formaldehyde", "is a formaldehyde releaser"},
           {"Water, Formaldehyde", "Formaldehyde releasers", "formaldehyde releasers give off"},
           {"Water, Salicylic Acid", "BHA", "a beta hydroxy acid (BHA)"},
+          {"Talc, CI 15850", "Red 7", "which can be the number for that color"},
+          {"Talc, Red Lake (CI 45410)", "Red 27", "which can be the number for that color"},
         });
     assertFound(
         "avoidance_conflict", new String[][] {{"Beeswax, BHA", "BHA", "“BHA” is on this label"}});
@@ -262,6 +264,7 @@ class AssessmentIntegrationTest {
           {"Water, Polyquaternium-15, Silicone Quaternium-15, DM Hydantoin", "Formaldehyde"},
           {"Water, Salicylic Acid", "Butylated Hydroxyanisole"},
           {"Water, BHA", "Salicylic Acid"},
+          {"Talc, Red 6 (CI 15850)", "Red 7"},
         });
   }
 
@@ -280,6 +283,28 @@ class AssessmentIntegrationTest {
     assertNothingFound(
         new String[][] {
           {"Water, Glycerin", "Retinoids"}, {"Water, Glycerin", "Formaldehyde releasers"},
+        });
+  }
+
+  @Test
+  void theSamePlantUnderALongerNameIsAQuestion() {
+    assertFound(
+        "possible_avoidance",
+        new String[][] {
+          {"Lavandula Angustifolia (Lavender) Flower Oil", "Lavender Oil", "the same plant"},
+          {"Lavandula Oil/Extract", "Lavender Oil", "the same plant"},
+          {"Pelargonium Graveolens Flower Oil", "Geranium Oil", "the same plant"},
+          {"Eugenia Caryophyllus (Clove) Leaf Oil", "Clove Oil", "the same plant"},
+          {"Citrus Aurantium Peel Oil", "Orange Oil", "the same plant"},
+          {"Aloe Barbadensis Extract", "Aloe Vera", "the same plant"},
+          {"Aloe Barbadensis Flower Extract", "Aloe Vera", "the same plant"},
+        });
+    assertNothingFound(
+        new String[][] {
+          {"Lavandula Angustifolia Flower Extract", "Lavender Oil"},
+          {"Citrus Limon Peel Oil, Camellia Oleifera Seed Oil", "Orange Oil"},
+          {"Camellia Sinensis Seed Oil, Mineral Oil", "Tea Tree Oil"},
+          {"Sodium Sulfate, Lauryl Glucoside", "Sodium Lauryl Sulfate"},
         });
   }
 

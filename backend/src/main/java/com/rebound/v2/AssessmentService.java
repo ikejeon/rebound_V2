@@ -164,6 +164,8 @@ public class AssessmentService {
       Relation relation = IngredientGroup.relation(avoided, name);
       if (relation != null) return relation;
     }
+    if (dictionary.sharesColorNumber(token.raw(), avoided))
+      return new Relation("which can be the number for that color");
     IngredientGroup listed = IngredientGroup.named(token.raw());
     // A list names each member, so "parabens" alone is more likely from "no sulfates, parabens".
     if (group != null && listed == group)
@@ -172,7 +174,9 @@ public class AssessmentService {
         || dictionary.mentions(token.raw(), avoided)
         || (listed != null && dictionary.namesFor(avoided).stream().anyMatch(listed::includes)))
       return new Relation("which may be related or may be a different ingredient");
-    return null;
+    return dictionary.canBeSamePlant(token.raw(), avoided)
+        ? new Relation("which may come from the same plant or a close relative")
+        : null;
   }
 
   /**

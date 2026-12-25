@@ -51,6 +51,13 @@ final class Normalizer {
           "calcium", "color", "ferric", "gold", "green", "iron", "lake", "orange", "oxide", "pearl",
           "pigment", "pink", "powder", "purple", "red", "silver", "sodium", "ultramarine", "violet",
           "white", "yellow");
+  // Words that names of one plant's oil or extract differ in: the part of the plant, or "essential".
+  private static final Set<String> PLANT_PARTS =
+      Set.of(
+          "bark", "berry", "bran", "branch", "bud", "bulb", "essential", "flower", "fruit", "germ",
+          "herb", "hull", "kernel", "leaf", "needle", "nut", "peel", "pericarp", "petal", "plant",
+          "rhizome", "rind", "root", "seed", "shell", "shoot", "sprout", "stalk", "stem", "top",
+          "twig", "wood");
 
   private static final String WORD = "[\\p{L}\\p{N}]++";
   private static final String CLAIM_START = "\\b(?:free\\s(?:of|from)|no|without|sans)\\s(?=\\p{L}{2})";
@@ -333,6 +340,45 @@ final class Normalizer {
   boolean resembles(String entry, String avoided) {
     String listed = withoutClaims(entry);
     return namesFor(avoided).stream().anyMatch(name -> NearNames.contains(listed, name));
+  }
+
+  /**
+   * Whether an entry gives only a number that the avoided color shares with another, as CI 15850 is
+   * the number of D&C Red No. 6 and the first part of that of No. 7.
+   */
+  boolean sharesColorNumber(String entry, String avoided) {
+    String listed = plain(entry);
+    if (US_COLOR.matcher(listed).find()) return false;
+    return namesFor(avoided).stream()
+        .map(Normalizer::key)
+        .filter(name -> name.matches("ci \\d{5}:\\d"))
+        .anyMatch(name -> Pattern.compile(name.split(":")[0] + "(?![:\\d])").matcher(listed).find());
+  }
+
+  /**
+   * Whether an entry can be from the plant of an avoided oil or extract, as Lavandula Angustifolia
+   * Flower Oil is for Lavandula Angustifolia Oil: the names differ in the part of the plant, or the
+   * entry names the oil less exactly than the avoided one does.
+   */
+  boolean canBeSamePlant(String entry, String avoided) {
+    List<String> listed = words(withoutClaims(entry));
+    List<String> plant = withoutParts(listed);
+    for (String name : namesFor(avoided)) {
+      List<String> all = words(name);
+      List<String> wanted = withoutParts(all);
+      boolean partsDiffer = wanted.size() < all.size() || plant.size() < listed.size();
+      if (partsDiffer && wanted.size() > 1 && Collections.indexOfSubList(plant, wanted) >= 0)
+        return true;
+    }
+    Ingredient ingredient = identify(avoided);
+    if (ingredient == null || plant.size() < 2 || !plant.contains("oil")) return false;
+    List<String> exact = withoutParts(words(ingredient.canonicalName()));
+    return exact.indexOf(plant.getFirst()) == 0
+        && plant.stream().allMatch(word -> word.equals("extract") || exact.contains(word));
+  }
+
+  private static List<String> withoutParts(List<String> words) {
+    return words.stream().filter(word -> !PLANT_PARTS.contains(word)).toList();
   }
 
   /** Whether a sentence or source is about an ingredient, judged by a word particular to it. */
