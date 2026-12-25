@@ -31,6 +31,7 @@ final class MockProviders {
   /** Ingredients that the AI does not mention although a page was found. */
   final Set<String> skipped = ConcurrentHashMap.newKeySet();
   volatile long searchMillis;
+  volatile long chatMillis;
   volatile int excerptLength;
 
   private final HttpServer server;
@@ -53,6 +54,7 @@ final class MockProviders {
     withoutPages.clear();
     skipped.clear();
     searchMillis = 0;
+    chatMillis = 0;
     excerptLength = 100;
   }
 
@@ -101,6 +103,7 @@ final class MockProviders {
     JsonNode material = JSON.readTree(user);
     boolean isPersonal = material.has("generalClaims");
     (isPersonal ? personal : research).add(request.toString());
+    pause(chatMillis);
     List<Map<String, Object>> claims =
         isPersonal ? personalClaims(material) : researchClaims(material);
     Map<String, Object> reply = new HashMap<>(Map.of("claims", claims, "suggestions", List.of()));

@@ -42,7 +42,7 @@ class ResearchIntegrationTest {
   @Container static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17.11");
   static MockProviders providers;
 
-  /** Known one-word names. Every test takes new ones, so that none is in the cache yet. */
+  /** Rare known names. Every test takes new ones, so that none is in the cache yet. */
   static Iterator<String> unused;
 
   @DynamicPropertySource
@@ -58,6 +58,7 @@ class ResearchIntegrationTest {
         Json.MAPPER.readValue(pack, Pack.class).ingredients().stream()
             .map(Ingredient::canonicalName)
             .filter(name -> name.matches("[A-Z][a-z]{6,}"))
+            .skip(100) // The common ones, which some tests name.
             .iterator();
   }
 
@@ -132,6 +133,100 @@ class ResearchIntegrationTest {
     return db.sql("SELECT count(*) FROM " + table).query(Integer.class).single();
   }
 
+  static List<String> sorted(List<String> names) {
+    return names.stream().sorted().toList();
+  }
+
+  static void migrate(String version) {
+    Flyway.configure()
+        .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
+        .schemas("upgrade")
+        .target(version)
+        .load()
+        .migrate();
+  }
+
+  void spend(long microUsd) {
+    db.sql("INSERT INTO ai_budget(month,spent_micro_usd)"
+            + " VALUES(date_trunc('month',now() AT TIME ZONE 'UTC')::date,:spent)")
+        .param("spent", microUsd)
+        .update();
+  }
+
+  @Test
+  void testersWhoAskAtTheSameMomentBothGetAnExplanation() {
+    providers.searchMillis = 1600;
+    var first = send(String.join(", ", names(10)), Map.of());
+    var second = send(String.join(", ", names(10)), Map.of());
+    assertEquals(8, explained(explanation(first)).size());
+    assertEquals(8, explained(explanation(second)).size());
+    assertEquals(
+        providers.searched.size(),
+        db.sql("SELECT count(*) FROM ai_budget_reservations WHERE provider='tavily'")
+            .query(Integer.class)
+            .single());
+  }
+
+  @Test
+  void slowAnswersFromTheModelDoNotHoldUpSearches() throws Exception {
+    providers.chatMillis = 2000;
+    List<CompletableFuture<HttpResponse<String>>> pending = new ArrayList<>();
+    for (String name : names(5)) pending.add(send(name, Map.of()));
+    Thread.sleep(500);
+    tester = beta.issue(); // Five requests a minute.
+    String name = names(1).getFirst();
+    pending.add(send(name, Map.of()));
+    Thread.sleep(500);
+    assertTrue(providers.searched.contains(name));
+    for (var response : pending) assertEquals(1, explained(explanation(response)).size());
+  }
+
+  @Test
+  void aFailedSearchLosesOnlyItsOwnIngredient() {
+    List<String> names = names(4);
+    String failing = names.get(1);
+    providers.failures.put(failing, 1);
+    String label = String.join(", ", names);
+
+    JsonNode partial = explain(label);
+    assertEquals("partial", partial.path("status").asString(), partial.toString());
+    assertEquals(3, explained(partial).size());
+    assertEquals(List.of(failing), texts(partial.path("uncovered")));
+    assertTrue(
+        db.sql("SELECT expires_at<now()+interval '1 hour' FROM formula_knowledge WHERE revision=:id")
+            .param("id", partial.path("knowledgeRevision").asString())
+            .query(Boolean.class)
+            .single());
+
+    db.sql("UPDATE formula_knowledge SET expires_at=now()-interval '1 second',"
+            + " content=jsonb_set(content,'{expiresAt}',to_jsonb('2026-01-01T00:00:00Z'::text))"
+            + " WHERE revision=:id")
+        .param("id", partial.path("knowledgeRevision").asString())
+        .update();
+    JsonNode complete = explain(label);
+    assertEquals("available", complete.path("status").asString(), complete.toString());
+    assertEquals(5, providers.searched.size()); // Only the failed search is repeated.
+  }
+
+  @Test
+  void aFailedSearchIsNeverShownOrKeptAsNoEvidence() {
+    List<String> names = names(2);
+    providers.withoutPages.add(names.get(0));
+    providers.failures.put(names.get(1), 1);
+    int before = count("formula_knowledge");
+    JsonNode failed = explain(String.join(", ", names));
+    assertEquals("unavailable", failed.path("status").asString(), failed.toString());
+    assertEquals(before, count("formula_knowledge"));
+    assertEquals(
+        "available", explain(names.get(1)).path("status").asString()); // It was not cached.
+  }
+
+  @Test
+  void searchesDoNotAskForWholePages() {
+    explain(names(1).getFirst());
+    assertFalse(providers.searchRequests.getFirst().path("include_raw_content").asBoolean());
+  }
+
   @Test
   void textThatIsNotAnIngredientIsNeitherSentNorKept() {
     String product = "Mango Glow Face Cream from Marias Kitchen";
@@ -158,10 +253,6 @@ class ResearchIntegrationTest {
     }
   }
 
-  private static List<String> sorted(List<String> names) {
-    return names.stream().sorted().toList();
-  }
-
   @Test
   void theUpgradeRemovesLabelTextThatWasKept() {
     String text = "Mango Glow Face Cream from Marias Kitchen";
@@ -174,15 +265,6 @@ class ResearchIntegrationTest {
         .update();
     migrate("latest");
     assertEquals(0, count("upgrade.formula_knowledge WHERE content::text LIKE '%Mango%'"));
-  }
-
-  private static void migrate(String version) {
-    Flyway.configure()
-        .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
-        .schemas("upgrade")
-        .target(version)
-        .load()
-        .migrate();
   }
 
   @Test
@@ -204,5 +286,39 @@ class ResearchIntegrationTest {
     assertEquals(3, explained(explanation).size());
     assertEquals(names.subList(1, 3), texts(explanation.path("uncovered")));
     assertEquals("partial", explanation.path("status").asString());
+  }
+
+  @Test
+  void anExplanationThatNeverReachesAProviderIsNotCounted() {
+    var unknownRevision = send(names(1).getFirst(), Map.of("knowledgeRevision", "unknown")).join();
+    assertEquals(400, unknownRevision.statusCode());
+    spend(BUDGET);
+    assertEquals(429, send(names(1).getFirst(), Map.of()).join().statusCode());
+    assertEquals("", providers.received().strip().replaceAll("[\\[\\]\\s]", ""));
+    assertEquals(0, callsToday());
+  }
+
+  @Test
+  void anExplanationThatFailsAfterAPaidCallIsCounted() {
+    String name = names(1).getFirst();
+    providers.failures.put(name, 1);
+    assertEquals("unavailable", explain(name).path("status").asString());
+    assertEquals(1, callsToday());
+  }
+
+  @Test
+  void requestsAtTheSameMomentCannotSpendMoreThanTheBudget() {
+    spend(BUDGET - 5 * SEARCH_COST);
+    var pending =
+        List.of(
+            send(String.join(", ", names(8)), Map.of()),
+            send(String.join(", ", names(8)), Map.of()));
+    for (var response : pending) assertEquals(429, response.join().statusCode());
+    assertEquals(5, providers.searched.size());
+    assertEquals(
+        BUDGET,
+        db.sql("SELECT reserved_micro_usd+spent_micro_usd FROM ai_budget")
+            .query(Long.class)
+            .single());
   }
 }

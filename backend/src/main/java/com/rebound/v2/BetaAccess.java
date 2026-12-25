@@ -71,9 +71,13 @@ public class BetaAccess {
         .orElse(null);
   }
 
-  /** Counts one AI call against the token's daily and per-minute quotas, or refuses it. */
-  public void charge(UUID token, String kind) {
-    if (!enabled) return;
+  /**
+   * Counts one AI call against the token's daily and per-minute quotas, or refuses it. Returns the
+   * day that it counts for.
+   */
+  public LocalDate charge(UUID token, String kind) {
+    LocalDate day = LocalDate.now(ZoneOffset.UTC);
+    if (!enabled) return day;
     if (token == null || !KINDS.contains(kind))
       throw new IllegalArgumentException("Invalid beta request");
     transactions.executeWithoutResult(
@@ -84,12 +88,28 @@ public class BetaAccess {
               .query(UUID.class)
               .optional()
               .orElseThrow(QuotaExceeded::new);
-          chargeDay(token, kind);
+          chargeDay(token, kind, day);
           chargeMinute(token);
         });
+    return day;
   }
 
-  private void chargeDay(UUID token, String kind) {
+  /**
+   * Gives back a daily call that cost nothing. The call still counts for its minute, so a request
+   * that keeps failing cannot be repeated without limit.
+   */
+  public void refund(UUID token, String kind, LocalDate day) {
+    if (!enabled) return;
+    db.sql(
+            "UPDATE beta_usage SET calls=calls-1"
+                + " WHERE token_id=:id AND kind=:kind AND day=:day AND calls>0")
+        .param("id", token)
+        .param("kind", kind)
+        .param("day", day)
+        .update();
+  }
+
+  private void chargeDay(UUID token, String kind, LocalDate day) {
     int calls =
         db.sql(
                 "INSERT INTO beta_usage(token_id,kind,day,calls) VALUES(:id,:kind,:day,1)"
@@ -97,7 +117,7 @@ public class BetaAccess {
                     + " RETURNING calls")
             .param("id", token)
             .param("kind", kind)
-            .param("day", LocalDate.now(ZoneOffset.UTC))
+            .param("day", day)
             .query(Integer.class)
             .single();
     if (calls > CALLS_PER_DAY) throw new QuotaExceeded(); // Rolls back the increment.

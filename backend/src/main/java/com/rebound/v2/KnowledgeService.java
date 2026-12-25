@@ -22,9 +22,13 @@ import org.springframework.stereotype.Service;
 class KnowledgeService {
   private static final Duration FRESH = Duration.ofDays(30);
   private static final Duration NO_EVIDENCE = Duration.ofDays(1);
+  // Research that lacks an ingredient because its search failed.
+  private static final Duration INCOMPLETE = Duration.ofMinutes(10);
   private static final Duration PEER_POLL = Duration.ofMillis(150);
   private static final int MAX_PEER_POLLS = 360;
   private static final int MAX_SEARCHES = 8;
+  // Leaves two thirds of a request's time for the model, which is called twice.
+  private static final Duration SEARCH_LIMIT = Duration.ofSeconds(20);
   private static final int MAX_TITLE = 200;
   private static final int MAX_EXCERPT = 1200;
   private static final String RESEARCH_PROMPT =
@@ -66,7 +70,7 @@ class KnowledgeService {
 
   private record Facts(List<Claim> claims, List<IdentitySuggestion> suggestions) {}
 
-  private record Gathered(List<Source> sources, boolean complete) {}
+  private record Gathered(List<Source> sources, boolean complete, boolean failed) {}
 
   /** A label entry to research, its place on the label, and the known names to search for. */
   private record Entry(int index, IngredientToken token, List<String> names) {}
@@ -106,7 +110,7 @@ class KnowledgeService {
    * Returns the requested revision, the cached knowledge, or new research. Only one worker
    * researches a formula at a time; others wait for its result. Null means nothing is available.
    */
-  Knowledge acquire(FormulaSnapshot formula, String requestedRevision, Deadline deadline) {
+  Knowledge acquire(FormulaSnapshot formula, String requestedRevision, AiRequest request) {
     String key =
         Hashes.of(formula.hash() + "|" + formula.normalizationVersion() + "|" + researchVersion);
     if (requestedRevision != null && !requestedRevision.isBlank())
@@ -117,9 +121,9 @@ class KnowledgeService {
       return existing;
     }
     UUID owner = UUID.randomUUID();
-    if (!claimLease(key, owner)) return awaitPeer(key, existing, deadline);
+    if (!claimLease(key, owner)) return awaitPeer(key, existing, request.deadline());
     try {
-      Knowledge fresh = research(formula, key, deadline);
+      Knowledge fresh = research(formula, key, request);
       return publish(fresh, owner) ? fresh : markStale(latest(key));
     } catch (AiGateway.Unavailable | InvalidResponse e) {
       metrics.counter("rebound.ai.cache", "result", "error").increment();
@@ -218,15 +222,17 @@ class KnowledgeService {
         == 1;
   }
 
-  private Knowledge research(FormulaSnapshot formula, String key, Deadline deadline) {
+  private Knowledge research(FormulaSnapshot formula, String key, AiRequest request) {
     Normalizer dictionary = store.dictionary(formula.normalizationVersion());
     List<Entry> entries = entries(formula, dictionary);
-    Gathered gathered = gather(entries, deadline);
+    Gathered gathered = gather(entries, request);
     List<Source> sources = gathered.sources();
     Facts facts =
         sources.isEmpty()
             ? new Facts(List.of(), List.of())
-            : extractFacts(formula, entries, sources, dictionary, deadline);
+            : extractFacts(formula, entries, sources, dictionary, request);
+    // The missing pages may hold the facts, so this must not pass for "no evidence".
+    if (gathered.failed() && facts.claims().isEmpty()) throw new AiGateway.Unavailable();
     long wanted =
         formula.ingredients().stream()
             .filter(token -> !Normalizer.WATER.equals(token.ingredientId()))
@@ -244,23 +250,26 @@ class KnowledgeService {
         facts.claims(),
         facts.suggestions(),
         now.toString(),
-        now.plus(lifetime(sources)).toString());
+        now.plus(gathered.failed() ? INCOMPLETE : lifetime(sources)).toString());
   }
 
   private static Duration lifetime(List<Source> sources) {
     return sources.isEmpty() ? NO_EVIDENCE : FRESH;
   }
 
-  private record Search(String name, CompletableFuture<List<Source>> result) {}
-
-  /** Collects sources per ingredient, in label order, within the per-formula search limit. */
-  private Gathered gather(List<Entry> entries, Deadline deadline) {
+  /**
+   * Collects sources per ingredient, in label order, within the per-formula search limit. A search
+   * that fails or takes too long leaves out its own ingredient only.
+   */
+  private Gathered gather(List<Entry> entries, AiRequest request) {
     Set<String> names = new LinkedHashSet<>();
     for (Entry entry : entries) names.addAll(entry.names());
 
+    Deadline deadline = request.deadline().within(SEARCH_LIMIT);
     Map<String, Source> sources = new LinkedHashMap<>();
     int covered = 0;
-    List<Search> searches = new ArrayList<>();
+    boolean failed = false;
+    List<Future<List<Source>>> searches = new ArrayList<>();
     for (String name : names) {
       String key = Hashes.of(Normalizer.key(name) + "|" + researchVersion);
       Optional<List<Source>> cached = cachedSources(key);
@@ -269,29 +278,25 @@ class KnowledgeService {
         if (!cached.get().isEmpty()) covered++;
       } else if (searches.size() < MAX_SEARCHES) {
         searches.add(
-            new Search(name, CompletableFuture.supplyAsync(() -> searchIngredient(name, key))));
+            CompletableFuture.supplyAsync(
+                () -> searchIngredient(name, key, request, deadline),
+                Thread::startVirtualThread));
       }
     }
-    for (Search search : searches) {
-      List<Source> found = await(search, searches, deadline);
-      found.forEach(s -> sources.putIfAbsent(s.id(), s));
-      if (!found.isEmpty()) covered++;
+    for (Future<List<Source>> search : searches) {
+      try {
+        List<Source> found = search.get(deadline.remaining().toNanos(), TimeUnit.NANOSECONDS);
+        found.forEach(s -> sources.putIfAbsent(s.id(), s));
+        if (!found.isEmpty()) covered++;
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new AiGateway.Unavailable();
+      } catch (ExecutionException | TimeoutException e) {
+        if (e.getCause() instanceof AiBudget.BudgetExceeded exceeded) throw exceeded;
+        failed = true;
+      }
     }
-    return new Gathered(List.copyOf(sources.values()), covered == names.size());
-  }
-
-  private static List<Source> await(Search search, List<Search> all, Deadline deadline) {
-    try {
-      if (deadline.passed()) throw new TimeoutException();
-      return search.result().get(deadline.remaining().toNanos(), TimeUnit.NANOSECONDS);
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new AiGateway.Unavailable();
-    } catch (ExecutionException | TimeoutException e) {
-      all.forEach(s -> s.result().cancel(true));
-      if (e.getCause() instanceof AiBudget.BudgetExceeded exceeded) throw exceeded;
-      throw new AiGateway.Unavailable();
-    }
+    return new Gathered(List.copyOf(sources.values()), covered == names.size(), failed);
   }
 
   private Optional<List<Source>> cachedSources(String key) {
@@ -304,9 +309,11 @@ class KnowledgeService {
         .map(s -> List.of(Json.MAPPER.readValue(s, Source[].class)));
   }
 
-  private List<Source> searchIngredient(String name, String key) {
+  private List<Source> searchIngredient(
+      String name, String key, AiRequest request, Deadline deadline) {
     List<Source> sources = new ArrayList<>();
-    for (Map<?, ?> result : gateway.search(name)) toSource(result).ifPresent(sources::add);
+    for (Map<?, ?> result : gateway.search(name, request, deadline))
+      toSource(result).ifPresent(sources::add);
     for (Source source : sources)
       db.sql(
               "INSERT INTO ai_sources(id,content) VALUES(:id,CAST(:content AS jsonb))"
@@ -329,7 +336,6 @@ class KnowledgeService {
   private static Optional<Source> toSource(Map<?, ?> result) {
     String url = text(result, "url");
     String content = text(result, "content");
-    if (content.isBlank()) content = text(result, "raw_content");
     if (!TrustedSources.allows(url) || content.isBlank()) return Optional.empty();
     String digest = Hashes.of(content);
     return Optional.of(
@@ -356,7 +362,7 @@ class KnowledgeService {
       List<Entry> entries,
       List<Source> sources,
       Normalizer dictionary,
-      Deadline deadline) {
+      AiRequest request) {
     List<IngredientToken> tokens = entries.stream().map(Entry::token).toList();
     Map<String, Object> material =
         Map.of(
@@ -369,7 +375,7 @@ class KnowledgeService {
             .generate(
                 RESEARCH_PROMPT,
                 material,
-                deadline,
+                request,
                 response -> {
                   var output = new AiOutput(response, tokens, sources, dictionary);
                   return new Facts(output.claims(), output.suggestions());

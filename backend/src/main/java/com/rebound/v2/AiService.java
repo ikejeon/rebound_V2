@@ -8,7 +8,9 @@ import com.rebound.v2.AiOutput.InvalidResponse;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -65,14 +67,26 @@ public class AiService {
 
   private record Personal(String summary, List<String> summarySourceIds, List<Claim> claims) {}
 
-  public IdentityResult identify(ResolveRequest request, UUID token) {
-    Deadline deadline = Deadline.after(REQUEST_LIMIT);
-    FormulaSnapshot formula = assessments.resolve(request);
-    Knowledge knowledge = null;
-    if (gateway.enabled()) {
-      beta.charge(token, "identify");
-      knowledge = research.acquire(formula, null, deadline);
+  /**
+   * Counts a request against the tester's quotas before it starts. One that never reached a paid
+   * provider does not use up a daily call.
+   */
+  private <T> T counted(UUID token, String kind, Function<AiRequest, T> work) {
+    LocalDate day = beta.charge(token, kind);
+    AiRequest request = new AiRequest(REQUEST_LIMIT);
+    try {
+      return work.apply(request);
+    } finally {
+      if (!request.end()) beta.refund(token, kind, day);
     }
+  }
+
+  public IdentityResult identify(ResolveRequest request, UUID token) {
+    FormulaSnapshot formula = assessments.resolve(request);
+    Knowledge knowledge =
+        gateway.enabled()
+            ? counted(token, "identify", ai -> research.acquire(formula, null, ai))
+            : null;
     if (knowledge == null)
       return new IdentityResult(
           formula.hash(), "unavailable", List.of(), formula.unresolved(), List.of(), null);
@@ -86,14 +100,15 @@ public class AiService {
   }
 
   public Explanation explain(ExplanationRequest request, UUID token) {
-    Deadline deadline = Deadline.after(REQUEST_LIMIT);
     Assessment assessment = assessments.assess(request.assessment());
     if (!assessment.formula().confirmed())
       throw new IllegalArgumentException("Confirm the complete label first");
     if (!gateway.enabled()) return notAvailable(assessment, "AI is not configured");
-    beta.charge(token, "explanation");
-    Knowledge knowledge =
-        research.acquire(assessment.formula(), request.knowledgeRevision(), deadline);
+    return counted(token, "explanation", ai -> explain(request, assessment, ai));
+  }
+
+  private Explanation explain(ExplanationRequest request, Assessment assessment, AiRequest ai) {
+    Knowledge knowledge = research.acquire(assessment.formula(), request.knowledgeRevision(), ai);
     if (knowledge == null) return notAvailable(assessment, "Source research is unavailable");
     if (knowledge.claims().isEmpty())
       return withoutClaims(
@@ -103,7 +118,7 @@ public class AiService {
           "We found no reliable information about these ingredients yet.",
           "no_evidence");
     try {
-      Generated<Personal> generated = generate(request, assessment, knowledge, deadline);
+      Generated<Personal> generated = generate(request, assessment, knowledge, ai);
       metrics.counter("rebound.ai.explanation", "status", "available").increment();
       return explanation(assessment, knowledge, generated);
     } catch (AiGateway.Unavailable | InvalidResponse e) {
@@ -118,7 +133,7 @@ public class AiService {
   }
 
   private Generated<Personal> generate(
-      ExplanationRequest request, Assessment assessment, Knowledge knowledge, Deadline deadline) {
+      ExplanationRequest request, Assessment assessment, Knowledge knowledge, AiRequest ai) {
     FormulaSnapshot formula = assessment.formula();
     Normalizer dictionary = store.dictionary(formula.normalizationVersion());
     // Research also returns pages about other ingredients; those would invite stray claims.
@@ -139,7 +154,7 @@ public class AiService {
     return generator.generate(
         EXPLANATION_PROMPT,
         material,
-        deadline,
+        ai,
         response -> {
           var output =
               new AiOutput(response, formula.ingredients(), sources, dictionary);

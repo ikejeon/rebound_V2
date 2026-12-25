@@ -54,7 +54,7 @@ class AiFlowIntegrationTest {
         searches.incrementAndGet();
         reply(exchange, Map.of("results", List.of(Map.of("url", SOURCE_URL,
             "title", "Beta ingredient reference",
-            "raw_content", parabenSuggestion.get() ? PARABEN_TEXT : SOURCE_TEXT))));
+            "content", parabenSuggestion.get() ? PARABEN_TEXT : SOURCE_TEXT))));
       });
       server.createContext("/chat", exchange -> {
         String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
