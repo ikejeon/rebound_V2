@@ -261,31 +261,31 @@
    }
   },
   "explained": {
-   "id": "c5d2132a8fca4b1c9701602af053d5bcbf5b21fcf9b80142ed86bb7436c1c70f",
-   "assessedAt": "2026-12-25T06:51:17.047267879Z",
+   "id": "66c9ed2dc3948c812ace398607545662a5874ef3a7a8e030537e55768ed5a8a5",
+   "assessedAt": "2026-12-25T06:54:08.716828589Z",
    "formula": {
     "formulaId": null,
-    "name": "Quiet Night Oil",
+    "name": "Soft Comfort Cream",
     "brand": "",
     "market": "US",
-    "category": "face_oil",
+    "category": "moisturizer",
     "useType": "leave_on",
-    "rawText": "Mineral Oil, Petrolatum, Lanolin, Beeswax",
+    "rawText": "Water, Glycerin, Urea, Beeswax",
     "ingredients": [
      {
-      "raw": "Mineral Oil",
-      "ingredientId": "paraffinum liquidum",
-      "name": "Paraffinum Liquidum"
+      "raw": "Water",
+      "ingredientId": "water",
+      "name": "Water"
      },
      {
-      "raw": "Petrolatum",
-      "ingredientId": "petrolatum",
-      "name": "Petrolatum"
+      "raw": "Glycerin",
+      "ingredientId": "glycerin",
+      "name": "Glycerin"
      },
      {
-      "raw": "Lanolin",
-      "ingredientId": "lanolin",
-      "name": "Lanolin"
+      "raw": "Urea",
+      "ingredientId": "urea",
+      "name": "Urea"
      },
      {
       "raw": "Beeswax",
@@ -301,7 +301,7 @@
     "retrievedAt": null,
     "concentrations": {},
     "normalizationVersion": "identity-2026-12-23",
-    "hash": "4c5daf6899f365c45cc81590cff1e505ab0dac2c1703d2251432a665be1ca7e9"
+    "hash": "0b8918fb393d42f25eefac00039c2d23ac2c5b402f7d157826f7ef0a7e32ad2b"
    },
    "profile": {
     "skinType": "combination",
@@ -345,12 +345,12 @@
     }
    ],
    "coverage": {
+    "unresolvedIngredients": 0,
     "requestedGoals": 1,
     "scoredGoals": 0,
     "labelEntries": 4,
     "identifiedIngredients": 4,
-    "scientificReview": "pending_review",
-    "unresolvedIngredients": 0
+    "scientificReview": "pending_review"
    }
   }
  },
@@ -366,24 +366,40 @@
   "Retinoyl Pullulan"
  ],
  "explanation": {
-  "status": "partial",
-  "assessmentId": "28b2397a6073ac27c5e0f1ca1bf4370fe158c9e891c8f14a43d6618307d4b3e4",
-  "explanationId": "8a001fe74e16d288edae834c4c11d72aeecba119a70220d4a51d198f1111e3fb",
-  "knowledgeRevision": "b81c3a5e7ae47d47c7affbc7341476d08af105090e63cf63214303c9e60721f3",
-  "summary": "This face oil contains beeswax, a natural ingredient from worker bees. In skincare, beeswax is known as an occlusive that helps form a semi-occlusive barrier and reduce water loss, a humectant that helps lock in hydration, and an emollient that helps soften and soothe skin.",
+  "status": "available",
+  "assessmentId": null,
+  "explanationId": "store-picture",
+  "knowledgeRevision": null,
+  "summary": "Glycerin is a humectant that conditions skin. Urea is part of your skin's own moisture system and helps hold water in. Beeswax is known for helping skin hold on to moisture and for softening the feel of skin.",
   "summarySourceIds": [
+   "b11b2b0a4c70b8e55e5018a7273d11ed7e5d1f908fe2efce4ee8acff5e0dc4e4",
+   "d36c9f792b7ba8cd3a441793bc40f1ed8778e5ce09679eae6795d13db3c13911",
    "c314f09bb121c919b981deade520c2ae70e991542ba5ad0ab3141c94c8bd1513"
   ],
   "claims": [
    {
-    "text": "Beeswax acts as an occlusive that helps create a semi-occlusive skin barrier and minimizes transepidermal water loss.",
-    "ingredient": "Beeswax",
+    "text": "Glycerin functions in cosmetics as a humectant that conditions the skin.",
+    "ingredient": "Glycerin",
     "sourceIds": [
-     "c314f09bb121c919b981deade520c2ae70e991542ba5ad0ab3141c94c8bd1513"
+     "b11b2b0a4c70b8e55e5018a7273d11ed7e5d1f908fe2efce4ee8acff5e0dc4e4"
     ]
    },
    {
-    "text": "Beeswax functions as a humectant that helps lock in hydration.",
+    "text": "Urea is a component of the skin's natural moisturizing factor and helps preserve skin hydration and integrity.",
+    "ingredient": "Urea",
+    "sourceIds": [
+     "d36c9f792b7ba8cd3a441793bc40f1ed8778e5ce09679eae6795d13db3c13911"
+    ]
+   },
+   {
+    "text": "Urea is hygroscopic, meaning it can absorb water, and it supports the hydration and integrity of the outer skin layer.",
+    "ingredient": "Urea",
+    "sourceIds": [
+     "f63b9ba382f439a89fcd07765f24032f531341e4ee85078569974c2491d6d323"
+    ]
+   },
+   {
+    "text": "Beeswax acts as an occlusive that helps create a semi-occlusive skin barrier and minimizes transepidermal water loss.",
     "ingredient": "Beeswax",
     "sourceIds": [
      "c314f09bb121c919b981deade520c2ae70e991542ba5ad0ab3141c94c8bd1513"
@@ -395,51 +411,35 @@
     "sourceIds": [
      "c314f09bb121c919b981deade520c2ae70e991542ba5ad0ab3141c94c8bd1513"
     ]
-   },
-   {
-    "text": "Beeswax is a naturally occurring product secreted by worker bees and is used in skincare.",
-    "ingredient": "Beeswax",
-    "sourceIds": [
-     "c314f09bb121c919b981deade520c2ae70e991542ba5ad0ab3141c94c8bd1513"
-    ]
    }
   ],
   "conflicts": [],
   "sources": [
    {
-    "id": "95c550313a87b55ecbf5e208b4ac0a9f4153e84fc09d9def63c136270f0d0d52",
-    "title": "Confocal Raman Spectroscopy as a tool to measure the prevention of skin penetration by a specifically designed topical medical device.",
-    "url": "https://pubmed.ncbi.nlm.nih.gov/30770595/",
+    "id": "b11b2b0a4c70b8e55e5018a7273d11ed7e5d1f908fe2efce4ee8acff5e0dc4e4",
+    "title": "Safety Assessment of Glycerin as Used in Cosmetics.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/31840548/",
     "excerpt": "",
-    "retrievedAt": "2026-12-23T02:36:54.726634131Z",
-    "contentHash": "6f76646a25297137b4278eeb34ee5ea35b431f129e91ed5e6c49b1690e567347",
+    "retrievedAt": "2026-12-23T02:36:43.512163515Z",
+    "contentHash": "c1b34e5c7bc10d2947ac56b8d78ccf9184689da7ff3863a90b9c0ef455fee2cb",
     "provenance": "web_source"
    },
    {
-    "id": "12a57833ea8569af02901a02683cab0a49f9ec0a8ad56027b37199e2cc1dd972",
-    "title": "Drug-excipient compatibility studies in binary mixtures of avobenzone.",
-    "url": "https://pubmed.ncbi.nlm.nih.gov/24139431/",
+    "id": "d36c9f792b7ba8cd3a441793bc40f1ed8778e5ce09679eae6795d13db3c13911",
+    "title": "Topical urea in skincare: A review.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/30378232/",
     "excerpt": "",
-    "retrievedAt": "2026-12-23T02:36:54.726725640Z",
-    "contentHash": "3e80b95513ae7a2ad54b02366b5be32744d34a13ee52d8b685cd6777d219aadc",
+    "retrievedAt": "2026-12-23T02:36:44.789863482Z",
+    "contentHash": "d8423e02a4ce6ce4363613a22eb181a526440b45fec172cd28703c6405286922",
     "provenance": "web_source"
    },
    {
-    "id": "b932cd65b5749067a38a091e693faae03f44241a94d23732f529ea8e52d59ad3",
-    "title": "Evidence-based skin care in preterm infants.",
-    "url": "https://pubmed.ncbi.nlm.nih.gov/30548578/",
+    "id": "f63b9ba382f439a89fcd07765f24032f531341e4ee85078569974c2491d6d323",
+    "title": "Urea in Dermatology: A Review of its Emollient, Moisturizing, Keratolytic, Skin Barrier Enhancing and Antimicrobial Properties.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/34596890/",
     "excerpt": "",
-    "retrievedAt": "2026-12-23T02:36:53.400737132Z",
-    "contentHash": "572d43a7bd40214db6f887ba38e2cc8fe68371d1179b744ba38461716330e461",
-    "provenance": "web_source"
-   },
-   {
-    "id": "2c399d25d3963d6221c3ccb058387d1a64f4e3c0f0a2aa2a70f437f8e9c2734f",
-    "title": "Maintaining skin integrity in the aged: A systematic review.",
-    "url": "https://pubmed.ncbi.nlm.nih.gov/31945604/",
-    "excerpt": "",
-    "retrievedAt": "2026-12-23T02:36:53.400792686Z",
-    "contentHash": "eb9aa2cdc7bdc4adc39b9e58d3a7059289ce70e53a3773e76c2e2a69fbcb054c",
+    "retrievedAt": "2026-12-23T02:36:44.789959052Z",
+    "contentHash": "fd97b1599c046789b112dbf7c0c7cbcf022f58a7a733253396a1ecae977bcc7a",
     "provenance": "web_source"
    },
    {
@@ -450,23 +450,12 @@
     "retrievedAt": "2026-12-23T02:36:53.404072321Z",
     "contentHash": "634a9281718644f42c5819c9942e899e22b70664f6c94443e493cf317f86ec08",
     "provenance": "web_source"
-   },
-   {
-    "id": "3df749c4822a9ecea0e5a92add4e4816ef4a9e74c3a7271bd71e71042db0e702",
-    "title": "Kampo herbal ointments for skin wound healing.",
-    "url": "https://pubmed.ncbi.nlm.nih.gov/36860294/",
-    "excerpt": "",
-    "retrievedAt": "2026-12-23T02:36:53.404140348Z",
-    "contentHash": "478057fd18e1a4f4b8ba2cab685ec8175cb801dec7ba9f997855d24df6508ae7",
-    "provenance": "web_source"
    }
   ],
-  "uncovered": [
-   "Lanolin"
-  ],
+  "uncovered": [],
   "model": "deepseek-flash",
   "promptVersion": "explanation-v3",
-  "generatedAt": "2026-12-23T02:36:57.928384522Z",
+  "generatedAt": "2026-12-23T02:36:53.388142605Z",
   "reason": null
  }
 }
