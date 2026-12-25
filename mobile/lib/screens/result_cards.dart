@@ -116,7 +116,14 @@ class ExplanationOffer extends StatelessWidget {
 /// The AI explanation: a summary, then what is known about each ingredient.
 class ExplanationCard extends StatelessWidget {
   final Json explanation;
-  const ExplanationCard({super.key, required this.explanation});
+
+  /// Whether it was written for another check of this product.
+  final bool isEarlier;
+  const ExplanationCard({
+    super.key,
+    required this.explanation,
+    required this.isEarlier,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -130,6 +137,12 @@ class ExplanationCard extends StatelessWidget {
     List<String> ids(Object? raw) => List<String>.from(raw as List? ?? []);
     return SectionCard(
       children: [
+        if (isEarlier) ...[
+          const Hint(
+            'Written for an earlier check. It may not fit your profile today.',
+          ),
+          const SizedBox(height: 10),
+        ],
         Text(explanation['summary'] as String, style: textTheme.bodyLarge),
         SourcesButton(
           ids: ids(explanation['summarySourceIds']),

@@ -39,11 +39,21 @@ class _ResultScreenState extends State<ResultScreen> {
   int generation = 0;
   String? aiError;
 
+  /// What [result] was made from; null for a saved one, which can be old.
+  ({Json draft, SkinProfile profile})? request;
+
   @override
   void initState() {
     super.initState();
-    // A saved result keeps its place on the shelf whatever changes in it.
-    if (saved) result.data['snapshotId'] = result.id;
+    if (saved) {
+      // It keeps its place on the shelf whatever changes in it.
+      result.data['snapshotId'] = result.id;
+    } else {
+      request = (
+        draft: widget.draft ?? currentDraft(),
+        profile: widget.requestProfile ?? context.read<AppState>().profile,
+      );
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       fetchEvidence();
@@ -65,19 +75,17 @@ class _ResultScreenState extends State<ResultScreen> {
   }
 
   Future<void> explain() async {
+    final (:draft, :profile) = request!;
     final currentGeneration = ++generation;
     final assessmentId = result.coreId;
-    // The submitted draft and profile apply until this result is reassessed.
-    final original = assessmentId == widget.result.coreId;
     setState(() {
       aiBusy = true;
       aiError = null;
     });
     try {
       final explanation = await context.read<ReboundApi>().explain(
-        (original ? widget.draft : null) ?? currentDraft(),
-        (original ? widget.requestProfile : null) ??
-            context.read<AppState>().profile,
+        draft,
+        profile,
       );
       if (mounted &&
           currentGeneration == generation &&
@@ -103,10 +111,14 @@ class _ResultScreenState extends State<ResultScreen> {
     }
   }
 
-  /// Checks the same label again with the current profile and data.
+  /// Checks the same label again with the current profile and data. Nothing goes
+  /// to the AI service unless the user has [requestExplanation] just now.
   Future<void> refresh({bool requestExplanation = false}) async {
     generation++;
-    final explained = result.explanation != null || aiBusy;
+    final next = (
+      draft: currentDraft(),
+      profile: context.read<AppState>().profile,
+    );
     setState(() {
       busy = true;
       aiBusy = false;
@@ -114,19 +126,27 @@ class _ResultScreenState extends State<ResultScreen> {
     });
     try {
       final updated = await context.read<ReboundApi>().assess(
-        currentDraft(),
-        context.read<AppState>().profile,
+        next.draft,
+        next.profile,
       );
       if (!mounted) return;
       if (result.data['snapshotId'] case final String id) {
         updated.data['snapshotId'] = id;
       }
+      if (result.explanation case final earlier?) {
+        updated.data['explanation'] = {
+          ...earlier,
+          'conflicts': Reading(result, next.profile).suspected,
+          'fromEarlierCheck': true,
+        };
+      }
       setState(() {
+        request = next;
         result = updated;
         changed = true;
       });
       fetchEvidence();
-      if (explained || requestExplanation) explain();
+      if (requestExplanation) explain();
     } catch (e) {
       if (mounted) showMessage(context, '$e');
     } finally {
@@ -134,9 +154,11 @@ class _ResultScreenState extends State<ResultScreen> {
     }
   }
 
-  /// A saved result can predate the current profile, so it is updated first.
+  /// Only a check with the current profile is explained.
   void requestExplanation() =>
-      widget.saved ? refresh(requestExplanation: true) : explain();
+      identical(request?.profile, context.read<AppState>().profile)
+      ? explain()
+      : refresh(requestExplanation: true);
 
   Future<void> personalize() async {
     final state = context.read<AppState>();
@@ -273,7 +295,11 @@ class _ResultScreenState extends State<ResultScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final reading = Reading(result, context.watch<AppState>().profile);
-    final explanation = result.explanation;
+    final explanation = result.explanation?['status'] == 'unavailable'
+        ? null
+        : result.explanation;
+    final explained =
+        explanation != null && result.isExplained && !reading.changed;
     final checked = formatDate(result.data['assessedAt']);
     final scoredGoals = result.goals.where((goal) => goal['score'] != null);
     return Scaffold(
@@ -324,9 +350,7 @@ class _ResultScreenState extends State<ResultScreen> {
               onCheckAgain: busy ? null : refresh,
             ),
             const Heading('What the ingredients do'),
-            if (explanation != null && explanation['status'] != 'unavailable')
-              ExplanationCard(explanation: explanation)
-            else if (aiBusy)
+            if (aiBusy)
               const SectionCard(
                 children: [
                   Working(
@@ -334,11 +358,13 @@ class _ResultScreenState extends State<ResultScreen> {
                   ),
                 ],
               )
-            else
+            else if (!explained)
               ExplanationOffer(
                 error: aiError,
                 onRequest: busy ? null : requestExplanation,
               ),
+            if (explanation != null)
+              ExplanationCard(explanation: explanation, isEarlier: !explained),
             if (scoredGoals.isNotEmpty) ...[
               const Heading('Your goals'),
               for (final goal in scoredGoals)

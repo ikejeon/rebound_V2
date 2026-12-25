@@ -150,11 +150,15 @@ class AssessmentResult {
   const AssessmentResult(this.data);
   String get id =>
       data['snapshotId'] as String? ??
-      ((data['explanation'] as Map?)?['explanationId'] as String?) ??
+      (isExplained ? explanation!['explanationId'] as String? : null) ??
       data['id'] as String;
   String get coreId => data['id'] as String;
   Json? get explanation =>
       data['explanation'] is Map ? Json.from(data['explanation'] as Map) : null;
+
+  /// Whether [explanation] is about this check, and not kept from one before.
+  bool get isExplained =>
+      explanation != null && explanation!['fromEarlierCheck'] != true;
   Json get formula => Json.from(data['formula'] as Map);
   String get name => formula['name'] as String;
   String get brand => formula['brand'] as String? ?? '';
@@ -203,11 +207,12 @@ class Reading {
       _words(name),
   };
 
-  /// How the list differs from the one this was checked for; null if it is the
-  /// same, or empty now.
-  late final String? change =
-      avoided.isEmpty ||
-          _now.length == _before.length && _now.containsAll(_before)
+  /// Whether the list differs from the one this was checked for.
+  late final bool changed =
+      _now.length != _before.length || !_now.containsAll(_before);
+
+  /// What to say about that; null if there is nothing to check for now.
+  String? get change => !changed || avoided.isEmpty
       ? null
       : 'Your list ${result.checkedFor == null ? 'may have' : 'has'} changed';
 
@@ -255,7 +260,7 @@ class Reading {
 
   /// Corrections that may reveal an avoided ingredient. Older snapshots also
   /// repeat conflicts here, which their findings already describe.
-  List<String> get _suspected => [
+  List<String> get suspected => [
     for (final text in result.explanation?['conflicts'] as List? ?? [])
       if (!(text as String).endsWith('matches an ingredient you avoid.') &&
           _applies(text))
@@ -264,7 +269,7 @@ class Reading {
 
   Verdict get verdict {
     if (_details('avoidance_conflict').isNotEmpty) return Verdict.avoid;
-    if (_details('possible_avoidance').isNotEmpty || _suspected.isNotEmpty) {
+    if (_details('possible_avoidance').isNotEmpty || suspected.isNotEmpty) {
       return Verdict.check;
     }
     if (avoided.isEmpty) return Verdict.noList;
@@ -293,7 +298,7 @@ class Reading {
     return [
       ..._details('avoidance_conflict'),
       ..._details('possible_avoidance'),
-      ..._suspected,
+      ...suspected,
       ..._details('unresolved_preference'),
       if (change case final change?)
         '$change, so this check may not cover everything you avoid now.'

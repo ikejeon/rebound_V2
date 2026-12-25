@@ -385,6 +385,149 @@ void main() {
     expect(find.textContaining('Open each one and check it again'), findsOne);
   });
 
+  /// A saved product with the explanation "Old summary."
+  Future<void> openExplained(
+    WidgetTester tester,
+    Object? Function(String path, Json body) respond,
+  ) async {
+    await avoids(['Parabens']);
+    await state.save(
+      AssessmentResult({
+        ...assessed('one', ['Water', 'Retinol'], avoids: ['Parabens']),
+        'explanation': {
+          'status': 'available',
+          'assessmentId': 'one',
+          'explanationId': 'old',
+          'summary': 'Old summary.',
+        },
+      }),
+    );
+    await show(
+      tester,
+      ResultScreen(result: state.saved.single, saved: true),
+      service: api(
+        (path, request) =>
+            respond(path, Json.from(jsonDecode(request.body) as Map)),
+      ),
+    );
+  }
+
+  testWidgets('checking again sends nothing to AI until it is asked for', (
+    tester,
+  ) async {
+    final requests = <String>[];
+    await openExplained(tester, (path, body) {
+      requests.add(path);
+      if (path == '/assessments') return assessed('two', ['Water', 'Retinol']);
+      expect(body['assessment']['profile']['avoidIngredients'], [
+        'Parabens',
+        'Retinol',
+      ]);
+      return {
+        'status': 'available',
+        'assessmentId': 'two',
+        'explanationId': 'new',
+        'summary': 'New summary.',
+      };
+    });
+    expect(find.text(aiDisclosure), findsNothing);
+    await tester.tap(find.text('Retinol'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Avoid it'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check again with my current profile'));
+    await tester.pumpAndSettle();
+    expect(requests, ['/assessments', '/assessments']);
+    expect(find.text(aiDisclosure), findsOne);
+
+    requests.clear();
+    await tester.tap(find.text('Explain the ingredients'));
+    await tester.pumpAndSettle();
+    expect(requests, ['/assessments/explanation']);
+    expect(find.text('New summary.'), findsOne);
+    expect(find.text('Old summary.'), findsNothing);
+    expect(find.text(aiDisclosure), findsNothing);
+  });
+
+  testWidgets('an explanation is kept until there is a new one', (
+    tester,
+  ) async {
+    await openExplained(
+      tester,
+      (path, _) => path == '/assessments'
+          ? assessed('two', ['Water', 'Retinol'], avoids: ['Parabens'])
+          : {'status': 'unavailable', 'assessmentId': 'two', 'summary': 'No.'},
+    );
+    expect(find.textContaining('earlier check'), findsNothing);
+    await tester.tap(find.text('Check again with my current profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Old summary.'), findsOne);
+    expect(find.textContaining('earlier check'), findsOne);
+    await tester.tap(find.text('Explain the ingredients'));
+    await tester.pumpAndSettle();
+    expect(find.text('No.'), findsOne);
+    expect(find.text('Old summary.'), findsOne);
+
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    await show(tester, ResultScreen(result: state.saved.single, saved: true));
+    expect(find.text('Old summary.'), findsOne);
+    expect(find.textContaining('earlier check'), findsOne);
+    expect(find.text(aiDisclosure), findsOne);
+  });
+
+  testWidgets('an explanation for another avoid list is marked as such', (
+    tester,
+  ) async {
+    await openExplained(tester, (_, _) => null);
+    await avoids(['Parabens', 'Mica']);
+    await tester.pumpAndSettle();
+    expect(find.text('Old summary.'), findsOne);
+    expect(find.textContaining('earlier check'), findsOne);
+    expect(find.text(aiDisclosure), findsOne);
+  });
+
+  testWidgets('a label that is renamed after a new check can be explained', (
+    tester,
+  ) async {
+    // The API's ID depends on the name that it is given.
+    Json assess(Json draft) => assessed('id of ${draft['labelName']}', [
+      'Water',
+      'Retinol',
+    ], name: 'Your product');
+    await show(
+      tester,
+      ResultScreen(
+        result: AssessmentResult(assess({'labelName': ''})),
+        draft: const {'labelName': '', 'ingredientsText': 'Water, Retinol'},
+      ),
+      service: api((path, request) {
+        final body = jsonDecode(request.body) as Map;
+        return path == '/assessments'
+            ? assess(Json.from(body['formula'] as Map))
+            : {
+                'status': 'available',
+                'assessmentId':
+                    'id of ${body['assessment']['formula']['labelName']}',
+                'explanationId': 'new',
+                'summary': 'New summary.',
+              };
+      }),
+    );
+    await tester.tap(find.text('Retinol'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Avoid it'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Change the name'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Night cream');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Explain the ingredients'));
+    await tester.pumpAndSettle();
+    expect(find.text('New summary.'), findsOne);
+  });
+
   testWidgets('a photographed label is named once and saved once', (
     tester,
   ) async {
