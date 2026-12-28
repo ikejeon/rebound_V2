@@ -7,15 +7,15 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  provider: ^6.1.5
-  http: ^1.6.0
-  mobile_scanner: 7.4.2
+  provider: ^6.1.6
+  http: ^1.7.0
+  mobile_scanner: 7.5.1
   google_mlkit_text_recognition: 0.16.0
-  image_picker: ^1.2.1
+  image_picker: ^1.2.4
   image: ^4.14.0
-  sqflite: ^2.4.2
+  sqflite: ^2.4.8
   path: ^1.9.1
-  url_launcher: ^6.3.2
+  url_launcher: ^6.3.3
   flutter_secure_storage: 10.3.1
 dev_dependencies:
   flutter_test:
@@ -23,6 +23,6 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  sqflite_common_ffi: ^2.4.0
+  sqflite_common_ffi: ^2.4.8
 flutter:
   uses-material-design: true
