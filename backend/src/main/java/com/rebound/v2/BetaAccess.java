@@ -15,8 +15,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Component
 @EnableScheduling
 public class BetaAccess {
-  private static final Set<String> KINDS = Set.of("identify", "explanation");
-  private static final int CALLS_PER_DAY = 10;
+  /** The kinds of AI calls, with how many of each a tester has per day. */
+  private static final Map<String, Integer> CALLS_PER_DAY =
+      Map.of("identify", 10, "explanation", 10, "photo", 30);
+
   private static final int CALLS_PER_MINUTE = 5;
   private static final String BEARER = "Bearer ";
   private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_-]{43}");
@@ -105,7 +107,7 @@ public class BetaAccess {
   public LocalDate charge(UUID token, String kind) {
     LocalDate day = LocalDate.now(ZoneOffset.UTC);
     if (!enabled) return day;
-    if (token == null || !KINDS.contains(kind))
+    if (token == null || !CALLS_PER_DAY.containsKey(kind))
       throw new IllegalArgumentException("Invalid beta request");
     transactions.executeWithoutResult(
         ignored -> {
@@ -147,7 +149,7 @@ public class BetaAccess {
             .param("day", day)
             .query(Integer.class)
             .single();
-    if (calls > CALLS_PER_DAY) throw new QuotaExceeded(); // Rolls back the increment.
+    if (calls > CALLS_PER_DAY.get(kind)) throw new QuotaExceeded(); // Rolls back the increment.
   }
 
   private void chargeMinute(UUID token) {

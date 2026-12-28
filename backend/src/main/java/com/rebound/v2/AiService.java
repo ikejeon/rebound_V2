@@ -15,10 +15,15 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/** Adds sourced identity suggestions and personal explanations; it never sets a score. */
+/**
+ * Reads label photos, and adds sourced identity suggestions and personal explanations. It never sets
+ * a score.
+ */
 @Service
 public class AiService {
   private static final Duration REQUEST_LIMIT = Duration.ofSeconds(60);
+  private static final LabelReading NOT_READ =
+      new LabelReading("unavailable", List.of(), List.of(), false);
   private static final String EXPLANATION_PROMPT =
       "Write a cautious, personal skincare ingredient explanation as JSON, for someone reading "
           + "about a product they own. Use short sentences and everyday words, explain any "
@@ -41,6 +46,7 @@ public class AiService {
   private final AiGateway gateway;
   private final AiGenerator generator;
   private final KnowledgeService research;
+  private final LabelReader labels;
   private final CatalogStore store;
   private final BetaAccess beta;
   private final MeterRegistry metrics;
@@ -51,6 +57,7 @@ public class AiService {
       AiGateway gateway,
       AiGenerator generator,
       KnowledgeService research,
+      LabelReader labels,
       CatalogStore store,
       BetaAccess beta,
       MeterRegistry metrics,
@@ -59,6 +66,7 @@ public class AiService {
     this.gateway = gateway;
     this.generator = generator;
     this.research = research;
+    this.labels = labels;
     this.store = store;
     this.beta = beta;
     this.metrics = metrics;
@@ -79,6 +87,31 @@ public class AiService {
     } finally {
       if (!request.end()) beta.refund(token, kind, day);
     }
+  }
+
+  public boolean readsLabels() {
+    return labels.enabled();
+  }
+
+  /** Copies the ingredient list from a photo. The app reads the photo itself when this fails. */
+  public LabelReading readLabel(byte[] photo, UUID token) {
+    if (!isJpeg(photo)) throw new IllegalArgumentException("Send a JPEG photo");
+    LabelReading reading;
+    try {
+      reading =
+          labels.enabled() ? counted(token, "photo", ai -> labels.read(photo, ai)) : NOT_READ;
+    } catch (AiGateway.Unavailable e) {
+      reading = NOT_READ;
+    }
+    metrics.counter("rebound.ai.label", "status", reading.status()).increment();
+    return reading;
+  }
+
+  private static boolean isJpeg(byte[] photo) {
+    return photo.length > 3
+        && photo[0] == (byte) 0xFF
+        && photo[1] == (byte) 0xD8
+        && photo[2] == (byte) 0xFF;
   }
 
   public IdentityResult identify(ResolveRequest request, UUID token) {

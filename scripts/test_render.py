@@ -9,9 +9,11 @@ class RenderTest(unittest.TestCase):
     def test_a_sync_cannot_undo_the_emergency_switch(self):
         """Render's next sync replaces every value that render.yaml names."""
         blueprint = (ROOT / "render.yaml").read_text()
-        self.assertNotIn("AI_ENABLED", re.findall(r"- key: (\w+)", blueprint))
+        listed = re.findall(r"- key: (\w+)", blueprint)
         server = (ROOT / "backend/src/main/resources/application.yaml").read_text()
-        self.assertIn("ai-enabled: ${AI_ENABLED:false}", server)
+        for switch in ("AI_ENABLED", "PHOTO_AI_ENABLED"):
+            self.assertNotIn(switch, listed)
+            self.assertIn(f"ai-enabled: ${{{switch}:false}}", server)
 
 
 if __name__ == "__main__":

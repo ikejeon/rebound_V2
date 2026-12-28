@@ -5,6 +5,7 @@ import static com.rebound.v2.Contracts.*;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.validation.Valid;
 import java.util.*;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -41,6 +42,19 @@ public class ApiController {
   @GetMapping("/ingredients")
   public List<String> ingredients(@RequestParam String query) {
     return store.dictionary(store.currentModel().normalizationVersion()).suggest(query);
+  }
+
+  /** Whether photos can be read here, so that the app does not send one in vain. */
+  @GetMapping("/labels/read")
+  public Map<String, Boolean> readsLabels() {
+    return Map.of("available", ai.readsLabels());
+  }
+
+  @PostMapping(value = "/labels/read", consumes = MediaType.IMAGE_JPEG_VALUE)
+  public AiContracts.LabelReading readLabel(
+      @RequestBody byte[] photo,
+      @RequestAttribute(name = RequestGuard.BETA_TOKEN_ATTRIBUTE, required = false) UUID token) {
+    return ai.readLabel(photo, token);
   }
 
   @PostMapping("/formulas/resolve")

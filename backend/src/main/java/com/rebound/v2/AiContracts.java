@@ -21,6 +21,9 @@ public final class AiContracts {
   public record IdentityResult(String formulaHash, String status,
       List<IdentitySuggestion> suggestions, List<String> unresolved, List<Source> sources,
       String knowledgeRevision) {}
+  /** The ingredient names in a photo. None when it shows no list; unsure ones are also in it. */
+  public record LabelReading(String status, List<String> ingredients, List<String> unsure,
+      boolean complete) {}
   public record ExplanationRequest(
       @NotNull @Valid AssessmentRequest assessment,
       @Size(max = 100) String knowledgeRevision) {}

@@ -412,4 +412,23 @@ class ResearchIntegrationTest {
             .query(Long.class)
             .single());
   }
+
+  @Test
+  void aPhotoIsNeitherReadNorCountedUnlessThatIsSwitchedOn() throws Exception {
+    byte[] photo = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0};
+    var request =
+        HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/labels/read"))
+            .header("Authorization", "Bearer " + tester.token());
+    assertEquals(
+        "{\"available\":false}",
+        http.send(request.build(), HttpResponse.BodyHandlers.ofString()).body());
+    request
+        .header("Content-Type", "image/jpeg")
+        .POST(HttpRequest.BodyPublishers.ofByteArray(photo));
+    var reading = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    assertEquals(
+        "unavailable", Json.MAPPER.readTree(reading.body()).path("status").asString());
+    assertEquals(
+        0, db.sql("SELECT count(*) FROM beta_usage WHERE kind='photo'").query(Integer.class).single());
+  }
 }

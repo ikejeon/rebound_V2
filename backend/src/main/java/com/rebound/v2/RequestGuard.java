@@ -16,6 +16,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class RequestGuard extends OncePerRequestFilter {
   static final String BETA_TOKEN_ATTRIBUTE = "betaTokenId";
   private static final int MAX_BODY = 65536;
+  private static final String PHOTO_PATH = "/api/v1/labels/read";
+  private static final int MAX_PHOTO = 4 * 1024 * 1024;
   private static final int MAX_CLIENTS = 10000;
   private static final Set<String> LOOPBACK = Set.of("127.0.0.1", "::1", "0:0:0:0:0:0:0:1");
   private static final Set<String> BODY_METHODS = Set.of("POST", "PUT", "PATCH");
@@ -78,8 +80,9 @@ public class RequestGuard extends OncePerRequestFilter {
       chain.doFilter(request, response);
       return;
     }
-    byte[] body = request.getInputStream().readNBytes(MAX_BODY + 1);
-    if (body.length > MAX_BODY) {
+    int longest = path.equals(PHOTO_PATH) ? MAX_PHOTO : MAX_BODY;
+    byte[] body = request.getInputStream().readNBytes(longest + 1);
+    if (body.length > longest) {
       reject(response, 413, "request_too_large");
       return;
     }

@@ -11,8 +11,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * The only outbound path to paid providers. Every call waits for a free slot and is then reserved
- * against the budget before it is sent.
+ * Searches for sources and has a language model write about them. Every call waits for a free slot
+ * and is then reserved against the budget before it is sent.
  */
 @Component
 public class AiGateway {
@@ -85,8 +85,9 @@ public class AiGateway {
                 "include_raw_content", false,
                 "include_answer", false,
                 "include_domains", TrustedSources.DOMAINS));
-    try (var call = new PaidCall("tavily", SEARCH_MICRO_USD, SEARCHES, request, deadline)) {
-      Map<?, ?> response = call.post(tavilyUrl, tavilyKey, body, SEARCH_TIMEOUT);
+    try (var call =
+        new PaidCall(budget, "tavily", SEARCH_MICRO_USD, SEARCHES, request, deadline)) {
+      Map<?, ?> response = post(call, tavilyUrl, tavilyKey, body, SEARCH_TIMEOUT);
       if (!(response.get("results") instanceof List<?> results)) throw new Unavailable();
       List<Map<?, ?>> found = new ArrayList<>();
       for (Object result : results)
@@ -126,10 +127,10 @@ public class AiGateway {
     // One UTF-8 byte per input token is a deliberately conservative upper bound.
     long maximum = cost(bytes, MAX_OUTPUT_TOKENS);
     try (var call =
-        new PaidCall("deepseek", maximum, COMPLETIONS, request, request.deadline())) {
-      Map<?, ?> response = call.post(deepseekUrl, deepseekKey, body, COMPLETION_TIMEOUT);
+        new PaidCall(budget, "deepseek", maximum, COMPLETIONS, request, request.deadline())) {
+      Map<?, ?> response = post(call, deepseekUrl, deepseekKey, body, COMPLETION_TIMEOUT);
       String content = content(response);
-      call.cost = actualCost(response, maximum);
+      call.charge(actualCost(response, maximum));
       return new Completion(content, response.get("model") instanceof String m ? m : MODEL);
     }
   }
@@ -161,79 +162,33 @@ public class AiGateway {
         Math.ceil(inputTokens * INPUT_TOKEN_MICRO_USD + outputTokens * OUTPUT_TOKEN_MICRO_USD);
   }
 
-  /**
-   * A slot for one call, and the highest cost it can have. A call that is never sent costs nothing;
-   * one that was sent may be charged even when it fails, so it keeps the full amount.
-   */
-  private final class PaidCall implements AutoCloseable {
-    private final long maximum;
-    private final Semaphore slots;
-    private final AiRequest request;
-    private final Deadline deadline;
-    private final UUID reservation;
-    private long cost;
-
-    PaidCall(
-        String provider, long maximum, Semaphore slots, AiRequest request, Deadline deadline) {
-      this.maximum = maximum;
-      this.slots = slots;
-      this.request = request;
-      this.deadline = deadline;
+  private Map<?, ?> post(PaidCall call, URI url, String key, String body, Duration limit) {
+    Duration timeout = call.send(limit);
+    try {
+      HttpRequest message =
+          HttpRequest.newBuilder(url)
+              .header("Authorization", "Bearer " + key)
+              .header("Content-Type", "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString(body))
+              .build();
+      // A time limit in the message would end at the headers, and the text can stall after them.
+      var pending = client.sendAsync(message, HttpResponse.BodyHandlers.ofString());
+      HttpResponse<String> response;
       try {
-        if (!slots.tryAcquire(deadline.remaining().toNanos(), TimeUnit.NANOSECONDS))
-          throw new Unavailable();
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        throw new Unavailable();
-      }
-      try {
-        reservation = budget.reserve(provider, maximum);
-      } catch (RuntimeException e) {
-        slots.release();
-        throw e;
-      }
-    }
-
-    Map<?, ?> post(URI url, String key, String body, Duration limit) {
-      Duration timeout = request.deadline().shorter(limit);
-      if (deadline.passed() || timeout.toSeconds() < 1 || !request.callProvider())
-        throw new Unavailable();
-      cost = maximum;
-      try {
-        HttpRequest message =
-            HttpRequest.newBuilder(url)
-                .header("Authorization", "Bearer " + key)
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
-        // A time limit in the message would end at the headers, and the text can stall after them.
-        var pending = client.sendAsync(message, HttpResponse.BodyHandlers.ofString());
-        HttpResponse<String> response;
-        try {
-          response = pending.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
-        } finally {
-          pending.cancel(true);
-        }
-        if (response.statusCode() != 200 || response.body().length() > MAX_RESPONSE_LENGTH)
-          throw new Unavailable();
-        Map<?, ?> parsed = Json.MAPPER.readValue(response.body(), Map.class);
-        if (parsed == null) throw new Unavailable(); // The JSON literal null.
-        return parsed;
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        throw new Unavailable();
-      } catch (Exception e) {
-        throw new Unavailable();
-      }
-    }
-
-    @Override
-    public void close() {
-      try {
-        budget.settle(reservation, cost);
+        response = pending.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
       } finally {
-        slots.release();
+        pending.cancel(true);
       }
+      if (response.statusCode() != 200 || response.body().length() > MAX_RESPONSE_LENGTH)
+        throw new Unavailable();
+      Map<?, ?> parsed = Json.MAPPER.readValue(response.body(), Map.class);
+      if (parsed == null) throw new Unavailable(); // The JSON literal null.
+      return parsed;
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new Unavailable();
+    } catch (Exception e) {
+      throw new Unavailable();
     }
   }
 }

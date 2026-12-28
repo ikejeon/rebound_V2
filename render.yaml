@@ -8,9 +8,9 @@ services:
     dockerContext: .
     autoDeployTrigger: "off"
     healthCheckPath: /actuator/health
-    # Each sync puts these values back, whatever was set in the dashboard. AI_ENABLED isn't
-    # listed, so that a sync can't switch AI on again after an incident. It is off until
-    # someone switches it on in the dashboard.
+    # Each sync puts these values back, whatever was set in the dashboard. AI_ENABLED and
+    # PHOTO_AI_ENABLED aren't listed, so that a sync can't switch AI on again after an
+    # incident. They are off until someone switches them on in the dashboard.
     envVars:
       - key: REBOUND_ENVIRONMENT
         value: production
@@ -27,6 +27,8 @@ services:
       - key: DEEPSEEK_API_KEY
         sync: false
       - key: TAVILY_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
         sync: false
 databases:
   - name: rebound-beta-db

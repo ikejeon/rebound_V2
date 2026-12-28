@@ -229,6 +229,30 @@ class NormalizerTest {
         resolved.suggestions());
   }
 
+  /** An AI that reads a photo writes "[?]" for letters that it cannot read. */
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      nullValues = "none",
+      textBlock =
+          """
+          Limonene[?]                        | none
+          [?] Water                          | none
+          Shea [?] Butter                    | none
+          Water / [?]                        | none
+          [?] (Shea Butter)                  | none
+          Fragrance Limonene [?]             | none
+          Limo[?]ene                         | Limonene
+          Butyrospermum Par[?] Butter        | Butyrospermum Parkii Butter
+          """)
+  void anEntryWithAGapIsNeverKnown(String entry, String proposal) {
+    var resolved = normalizer.resolve(request(entry), null);
+    assertEquals(List.of(entry), resolved.unresolved());
+    assertEquals(
+        proposal == null ? List.of() : List.of(new NameSuggestion(0, entry, proposal)),
+        resolved.suggestions());
+  }
+
   @Test
   void aKnownNameOnSeveralLinesIsOneName() {
     for (String label :

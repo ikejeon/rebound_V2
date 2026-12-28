@@ -10,6 +10,8 @@ import java.util.stream.Stream;
 
 final class Normalizer {
   static final String WATER = "water";
+  /** Stands for letters of a label that could not be read. */
+  static final String UNREADABLE = "[?]";
 
   // What a label adds around a name: footnote marks, "organic", an amount or a drug standard.
   private static final Pattern ANNOTATION =
@@ -171,9 +173,11 @@ final class Normalizer {
    * Finds the ingredient that a label entry names. Labels repeat a name in other forms, such as
    * "Water (Aqua)", "Parfum/Fragrance" or "Cocos Nucifera (Coconut) Oil". Every form that is
    * recognized must mean the same ingredient; otherwise the entry stays unidentified. A color index
-   * number only repeats which color is meant, as in "Mica (CI 77019)".
+   * number only repeats which color is meant, as in "Mica (CI 77019)". An entry with a gap names
+   * nothing for certain: "[?] Alcohol" can be Cetearyl Alcohol.
    */
   Ingredient identify(String text) {
+    if (text.contains(UNREADABLE)) return null;
     Ingredient named = named(text);
     if (named != null) return named;
     // "Red Lake (CI 15850)" is not a known name, but its number is.
@@ -227,10 +231,13 @@ final class Normalizer {
 
   /**
    * What to offer for an entry that is not identified: the known name it is closest to, the only
-   * known name in it, as in "Beeswax/Cire d'abeille", or the names that run together in it.
+   * known name in it, as in "Beeswax/Cire d'abeille", or the names that run together in it. With a
+   * gap in the entry, only a name that has more letters than were read can be right.
    */
   private String suggestion(String entry) {
     NearNames.Near close = nearest(entry);
+    if (entry.contains(UNREADABLE))
+      return close == null || close.distance() == 0 ? null : close.name();
     if (close != null) return close.name();
     Ingredient found = only(knownForms(entry));
     return found == null ? runOn.correct(entry) : found.canonicalName();
@@ -433,7 +440,8 @@ final class Normalizer {
     int effort = 0;
     for (String token : raw) {
       Ingredient found = identify(token);
-      List<String> runTogether = found == null ? runOn.split(token) : List.of();
+      List<String> runTogether =
+          found == null && !token.contains(UNREADABLE) ? runOn.split(token) : List.of();
       for (String name : runTogether) {
         Ingredient part = named(name);
         tokens.add(new IngredientToken(name, part.id(), part.canonicalName()));
