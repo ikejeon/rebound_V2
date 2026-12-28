@@ -43,6 +43,9 @@ class _FormulaScreenState extends State<FormulaScreen> {
     'fromPhoto': false,
     'photoText': null,
     'outside': <String, String>{},
+    'readByAi': false,
+    'unsure': <String>[],
+    'cutOff': false,
   };
   final ingredients = LabelController();
   late String category;
@@ -55,6 +58,18 @@ class _FormulaScreenState extends State<FormulaScreen> {
 
   /// Ingredients anywhere in the photo, by ID, as they are printed.
   late Map<String, String> outside;
+
+  /// Whether AI read all of the list, the names it was not sure of, and whether
+  /// the list may go on outside the photo.
+  late bool readByAi;
+  late List<String> unsure;
+  late bool cutOff;
+
+  /// Whether the service has photos read by AI, once that is known.
+  bool offersAi = false;
+
+  /// Whether the phone read the last photo because the AI could not.
+  bool readByPhoneInstead = false;
   ImageSource source = ImageSource.camera;
   bool useAi = false;
   _Task? task;
@@ -90,6 +105,7 @@ class _FormulaScreenState extends State<FormulaScreen> {
     final kept = app.drafts[product];
     fill(kept ?? blank);
     resumed = kept != null && !empty;
+    unawaited(askForOffer());
     final photo = widget.photo;
     if (photo == null && !resumed) return;
     WidgetsBinding.instance.addPostFrameCallback(
@@ -114,6 +130,9 @@ class _FormulaScreenState extends State<FormulaScreen> {
     'fromPhoto': fromPhoto,
     'photoText': photoText,
     'outside': outside,
+    'readByAi': readByAi,
+    'unsure': unsure,
+    'cutOff': cutOff,
   };
 
   void fill(Json contents) {
@@ -123,6 +142,10 @@ class _FormulaScreenState extends State<FormulaScreen> {
     fromPhoto = contents['fromPhoto'] as bool;
     photoText = contents['photoText'] as String?;
     outside = Map.from(contents['outside'] as Map);
+    // A list that an earlier version kept says nothing about these.
+    readByAi = contents['readByAi'] as bool? ?? false;
+    unsure = List.from(contents['unsure'] as List? ?? []);
+    cutOff = contents['cutOff'] as bool? ?? false;
   }
 
   /// Keeps a list that was not checked yet, so that leaving the page does not
@@ -199,6 +222,7 @@ class _FormulaScreenState extends State<FormulaScreen> {
     setState(() {
       task = next;
       failure = null;
+      if (next == _Task.photo) readByPhoneInstead = false;
     });
     try {
       await action();
@@ -233,18 +257,107 @@ class _FormulaScreenState extends State<FormulaScreen> {
   }
 
   /// Reads a photo of the list, or of the [rest] of a list that is in the box.
-  Future<void> readPhoto(
-    Future<XFile?> Function() pick, {
-    bool rest = false,
-  }) => run(_Task.photo, () async {
-    keep(photo: rest ? 'rest' : 'list');
-    final XFile? image;
+  Future<void> readPhoto(Future<XFile?> Function() pick, {bool rest = false}) =>
+      run(_Task.photo, () async {
+        keep(photo: rest ? 'rest' : 'list');
+        final XFile? image;
+        try {
+          image = await pick();
+        } finally {
+          if (mounted) keep();
+        }
+        if (image == null) return;
+        try {
+          final copied = await readWithAi(image);
+          if (!mounted) return;
+          await (copied == null
+              ? readOnPhone(image, rest: rest)
+              : useReading(copied, rest: rest));
+        } finally {
+          discardPhoto(image);
+        }
+        if (mounted) keep();
+      });
+
+  /// Finds out whether the service has photos read by AI.
+  Future<void> askForOffer() async {
     try {
-      image = await pick();
-    } finally {
-      if (mounted) keep();
+      final offered = await context.read<ReboundApi>().readsPhotos();
+      if (mounted) setState(() => offersAi = offered);
+    } on ApiFailure {
+      // The phone reads photos.
     }
-    if (image == null) return;
+  }
+
+  /// Asks before photos are sent. The switch can appear under a finger that was
+  /// about to press something else, so moving it is not enough.
+  Future<void> allowPhotos(bool allowed) async {
+    if (allowed) {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: const Text('Send your photos to AI?'),
+          content: const Text(photoDisclosure),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Not now'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Turn on'),
+            ),
+          ],
+        ),
+      );
+      if (yes != true) return;
+    }
+    try {
+      await app.allowPhotos(allowed);
+    } catch (_) {
+      if (mounted) {
+        showMessage(context, 'That change couldn\'t be saved. Try again.');
+      }
+    }
+  }
+
+  /// What AI read in [image], or null when the phone is to read it: without the
+  /// user's permission, and when the AI fails or finds no list.
+  Future<Json?> readWithAi(XFile image) async {
+    if (!app.sendsPhotos) return null;
+    final api = context.read<ReboundApi>();
+    if (!offersAi) await askForOffer();
+    if (!offersAi) return null;
+    try {
+      final reading = await api.readPhoto(await photoToSend(image));
+      if ((reading['ingredients'] as List).isNotEmpty) return reading;
+    } on Exception {
+      // Its picture may be damaged, or the service busy or out of reach.
+    }
+    readByPhoneInstead = true;
+    return null;
+  }
+
+  Future<void> useReading(Json reading, {required bool rest}) {
+    final names = List<String>.from(reading['ingredients'] as List);
+    final next = {
+      ...contents(),
+      'ingredientsText': addNames(rest ? ingredients.text : '', names),
+      'fromPhoto': true,
+      'photoText': rest && photoText != null
+          ? '$photoText\n${names.join(', ')}'
+          : null,
+      if (!rest) 'outside': <String, String>{},
+      'readByAi': !rest || readByAi,
+      'unsure': [if (rest) ...unsure, ...reading['unsure'] as List],
+      // Every part of a long list goes on outside its photo.
+      'cutOff': !rest && reading['complete'] != true,
+    };
+    return rest ? changeForm(next) : replaceForm(next);
+  }
+
+  Future<void> readOnPhone(XFile image, {required bool rest}) async {
     final read = await readPhotoText(image);
     if (!mounted) return;
     if (read.all.isEmpty) {
@@ -266,13 +379,15 @@ class _FormulaScreenState extends State<FormulaScreen> {
           : rest
           ? '${photoText ?? before}\n${read.all}'
           : read.all,
+      'readByAi': false,
+      if (!rest) 'unsure': <String>[],
+      'cutOff': false,
     };
     await Future.wait([
       rest ? changeForm(next) : replaceForm(next),
       if (partial) findOutside(read.all),
     ]);
-    if (mounted) keep();
-  });
+  }
 
   /// Finds ingredients in [all] the text of a photo, as part of a list can be
   /// printed or read apart from the rest. They are offered, never added.
@@ -381,6 +496,10 @@ class _FormulaScreenState extends State<FormulaScreen> {
         for (final MapEntry(key: id, value: name) in outside.entries)
           if (!known.containsKey(id)) name,
     ];
+    final doubts = {
+      for (final name in unsure)
+        if (ingredients.text.contains(name)) name,
+    };
     return Scaffold(
       appBar: AppBar(title: const Text('Check a product')),
       body: SafeArea(
@@ -401,6 +520,22 @@ class _FormulaScreenState extends State<FormulaScreen> {
                     : 'Recipes change, so compare this list with the one on your package.',
               ),
               const SizedBox(height: 16),
+              if (offersAi) ...[
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: SwitchListTile(
+                    key: const Key('photo-ai'),
+                    contentPadding: const EdgeInsets.fromLTRB(18, 8, 12, 12),
+                    value: context.watch<AppState>().sendsPhotos,
+                    onChanged: busy ? null : allowPhotos,
+                    title: const Text('Read photos with AI'),
+                    subtitle: const Text(
+                      'AI reads small print much better than your phone. Your photos are then sent to Anthropic, an AI company.',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               Row(
                 children: [
                   Expanded(
@@ -440,6 +575,13 @@ class _FormulaScreenState extends State<FormulaScreen> {
                     const SizedBox(height: 16),
                   ],
                 ),
+              if (readByPhoneInstead && !busy && failure == null)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    'AI couldn\'t read this photo, so your phone did. Look out for more mistakes.',
+                  ),
+                ),
               if (replaced case final earlier?
                   when earlier['ingredientsText'].trim() != '')
                 _Notice(
@@ -468,9 +610,11 @@ class _FormulaScreenState extends State<FormulaScreen> {
                   alignLabelWithHint: true,
                   counterText: '',
                   helperMaxLines: 8,
-                  helperText: fromPhoto
-                      ? 'Cameras misread small print. Compare this with your package, add what is missing and remove anything that isn\'t an ingredient.'
-                      : null,
+                  helperText: !fromPhoto
+                      ? null
+                      : readByAi
+                      ? 'AI can misread a name or leave one out. Compare this with your package.'
+                      : 'Cameras misread small print. Compare this with your package, add what is missing and remove anything that isn\'t an ingredient.',
                 ),
                 onChanged: onEdited,
               ),
@@ -499,6 +643,29 @@ class _FormulaScreenState extends State<FormulaScreen> {
                       ),
                   ],
                 ),
+              if (doubts.isNotEmpty || cutOff) ...[
+                const SizedBox(height: 8),
+                SectionCard(
+                  children: [
+                    Text(
+                      'Check this first',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    if (doubts.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'AI wasn\'t sure about ${doubts.join(', ')}.${doubts.any((name) => name.contains('[?]')) ? ' “[?]” stands for letters it couldn\'t read.' : ''}',
+                      ),
+                    ],
+                    if (cutOff) ...[
+                      const SizedBox(height: 8),
+                      const Text(
+                        'The list may go on outside your photo. If it does, add a photo of the rest.',
+                      ),
+                    ],
+                  ],
+                ),
+              ],
               const SizedBox(height: 8),
               if (resolved case final resolved?)
                 _NamesCard(

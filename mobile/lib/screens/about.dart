@@ -55,7 +55,11 @@ class AboutScreen extends StatelessWidget {
               ),
               _Point(
                 Icons.photo_camera_outlined,
-                'Photos are read on this phone and never sent. The text reader is made by Google, which receives technical details such as the phone model and errors, but not your photo or its text.',
+                'Photos are read on this phone and not sent, unless you turn on “Read photos with AI”. The text reader is made by Google, which receives technical details such as the phone model and errors, but not your photo or its text.',
+              ),
+              _Point(
+                Icons.add_photo_alternate_outlined,
+                'Only if you turn that on: your photo of a label goes through Rebound to an AI service in the US, Anthropic, which normally deletes it within 30 days. Where and when it was taken is removed first, and Rebound keeps neither the photo nor the list. Turn it off at any time where you take the photo.',
               ),
               _Point(
                 Icons.cloud_outlined,

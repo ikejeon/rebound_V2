@@ -922,8 +922,20 @@ void main() {
       avoided: ['Fragrance'],
     ),
   );
+  const readByAi = <String, dynamic>{
+    'ingredientsText': 'Water, Acrylates/C10-30 Alkyl Acrylate Cross[?]',
+    'category': 'serum',
+    'useType': 'leave_on',
+    'fromPhoto': true,
+    'photoText': null,
+    'outside': <String, String>{},
+    'readByAi': true,
+    'unsure': ['Acrylates/C10-30 Alkyl Acrylate Cross[?]'],
+    'cutOff': true,
+  };
   final screens = <String, Widget>{
     'formula': const FormulaScreen(),
+    'formula read by AI': const FormulaScreen(),
     'result': ResultScreen(result: long),
     'saved result': ResultScreen(result: long, saved: true),
     'compare': CompareScreen(results: [long, long]),
@@ -934,15 +946,23 @@ void main() {
     testWidgets('$name fits a small phone with double-size text', (
       tester,
     ) async {
+      final ai = name == 'formula read by AI';
+      if (ai) state.drafts[''] = readByAi;
       for (final brightness in Brightness.values) {
         await show(
           tester,
           screen,
+          service: api(
+            (path, _) =>
+                ai && path == '/labels/read' ? {'available': true} : null,
+          ),
           size: const Size(320, 6000),
           brightness: brightness,
           textScale: 2,
         );
         expect(tester.takeException(), isNull);
+        expect(find.text('Read photos with AI'), ai ? findsOne : findsNothing);
+        expect(find.text('Check this first'), ai ? findsOne : findsNothing);
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       }

@@ -10,11 +10,15 @@ class AppState extends ChangeNotifier {
   /// Ingredient lists that were not checked yet, by the ID of their product, or
   /// '' for none. The one changed last is at the end.
   Map<String, Json> drafts = {};
+
+  /// Whether photos may be sent to the AI service. Only the user turns this on.
+  bool sendsPhotos = false;
   AppState(this.store);
   Future<void> load() async {
     profile = await store.profile();
     saved = await store.saved();
     drafts = await store.drafts();
+    sendsPhotos = await store.sendsPhotos();
     notifyListeners();
   }
 
@@ -40,6 +44,20 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       // A newer change already includes this one, so it must not be undone.
       if (identical(profile, value)) profile = previous;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  /// Remembers whether photos may be sent. No photo is sent on an answer that
+  /// cannot be stored.
+  Future<void> allowPhotos(bool allowed) async {
+    sendsPhotos = allowed;
+    notifyListeners();
+    try {
+      await store.allowPhotos(allowed);
+    } catch (_) {
+      sendsPhotos = false;
       notifyListeners();
       rethrow;
     }
@@ -80,6 +98,7 @@ class AppState extends ChangeNotifier {
     profile = const SkinProfile();
     saved = [];
     drafts = {};
+    sendsPhotos = false;
     notifyListeners();
   }
 }

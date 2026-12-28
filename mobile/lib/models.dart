@@ -43,6 +43,14 @@ const aiDisclosure =
     'Ingredient names go to Tavily, a search service. The ingredients and your '
     'skin profile go to DeepSeek, an AI service based in China.';
 
+/// What the user agrees to before a photo is sent.
+const photoDisclosure =
+    'Photos of labels go through Rebound, which doesn\'t keep them, to '
+    'Anthropic, an AI company in the US. It normally deletes them within 30 '
+    'days. Where and when a photo was taken is removed first.\n\n'
+    'Everything else in the picture is sent, so photograph only the label. You '
+    'can turn this off at any time.';
+
 /// A missing score is never shown as zero.
 String formatScore(int? score) =>
     score == null ? 'No score yet' : '$score / 100';

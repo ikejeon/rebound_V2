@@ -47,7 +47,13 @@ class ReboundApi {
         : 'http://127.0.0.1:8087/api/v1';
   }
 
-  Future<dynamic> _request(String path, {Json? body, bool ai = false}) async {
+  /// Sends [body], a JSON object or a [photo], or asks for something without one.
+  Future<dynamic> _request(
+    String path, {
+    Json? body,
+    Uint8List? photo,
+    int seconds = 15,
+  }) async {
     try {
       final uri = Uri.parse('$baseUrl$path');
       final token = betaToken;
@@ -56,14 +62,19 @@ class ReboundApi {
         if (token != null) 'Authorization': 'Bearer $token',
       };
       final response =
-          await (body == null
+          await (body == null && photo == null
                   ? client.get(uri, headers: headers)
                   : client.post(
                       uri,
-                      headers: {...headers, 'Content-Type': 'application/json'},
-                      body: jsonEncode(body),
+                      headers: {
+                        ...headers,
+                        'Content-Type': photo == null
+                            ? 'application/json'
+                            : 'image/jpeg',
+                      },
+                      body: photo ?? jsonEncode(body),
                     ))
-              .timeout(Duration(seconds: ai ? 70 : 15));
+              .timeout(Duration(seconds: seconds));
       final refused = response.statusCode == 401;
       if (token == betaToken && (refused || response.statusCode < 400)) {
         keyRefused.value = refused;
@@ -121,6 +132,17 @@ class ReboundApi {
     return List<Json>.from(data['candidates']);
   }
 
+  /// Whether the service can have a photo read by AI.
+  Future<bool> readsPhotos() async => switch (await _request('/labels/read')) {
+    {'available': true} => true,
+    _ => false,
+  };
+
+  /// Has AI copy the ingredient list in [photo], a JPEG. Without an answer in
+  /// time, the phone reads it instead.
+  Future<Json> readPhoto(Uint8List photo) async =>
+      Json.from(await _request('/labels/read', photo: photo, seconds: 45));
+
   Future<Json> resolve(Json draft) async =>
       Json.from(await _request('/formulas/resolve', body: draft));
   Future<AssessmentResult> assess(Json draft, SkinProfile profile) async =>
@@ -132,7 +154,7 @@ class ReboundApi {
   Future<Json> explain(Json draft, SkinProfile profile) async => Json.from(
     await _request(
       '/assessments/explanation',
-      ai: true,
+      seconds: 70,
       body: {'assessment': _assessment(draft, profile)},
     ),
   );

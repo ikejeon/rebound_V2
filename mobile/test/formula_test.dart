@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:image/image.dart' as img;
 import 'package:provider/provider.dart';
 import 'package:rebound_v2/api.dart';
 import 'package:rebound_v2/app_state.dart';
@@ -59,6 +60,8 @@ void main() {
     Widget screen = const FormulaScreen(candidate: candidate),
     // Tall enough to show the whole form, so that every control can be tapped.
     Size size = const Size(800, 2400),
+    // What the AI reads in a photo, if the service offers that.
+    FutureOr<http.Response> Function(Uint8List photo)? readPhoto,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -67,6 +70,13 @@ void main() {
       baseUrl: 'https://example.test/api/v1',
       client: MockClient((request) async {
         final path = request.url.path.replaceFirst('/api/v1', '');
+        if (path == '/labels/read') {
+          if (request.method == 'POST') {
+            expect(request.headers['content-type'], 'image/jpeg');
+            return readPhoto!(request.bodyBytes);
+          }
+          return http.Response('{"available":${readPhoto != null}}', 200);
+        }
         final body = request.body.isEmpty
             ? <String, dynamic>{}
             : Json.from(jsonDecode(request.body) as Map);
@@ -465,6 +475,202 @@ void main() {
     await tester.tap(find.text('Add a photo of the rest'));
     await tester.pumpAndSettle();
     expect(find.text('Aqua, Mica, Talc, Silica, Kaolin, Retinol'), findsOne);
+  });
+
+  group('with AI', () {
+    final sent = <Uint8List>[];
+    late http.Response reply;
+    late File photo;
+    setUp(() {
+      sent.clear();
+      photo = File('${Directory.systemTemp.path}/rebound-ai-label.jpg');
+    });
+
+    void reads(
+      List<String> names, {
+      List<String> unsure = const [],
+      bool complete = true,
+    }) => reply = http.Response(
+      jsonEncode({
+        'status': names.isEmpty ? 'unavailable' : 'available',
+        'ingredients': names,
+        'unsure': unsure,
+        'complete': complete,
+      }),
+      200,
+    );
+
+    /// Opens the form where photos can be read by AI. The phone finds [text].
+    Future<void> start(
+      WidgetTester tester, {
+      String text = 'Ingredients: Aqua, Mxca, Tlac',
+      Widget screen = const FormulaScreen(),
+    }) async {
+      answer(tester, 'plugins.flutter.io/image_picker', (_) {
+        photo.writeAsBytesSync(img.encodeJpg(img.Image(width: 40, height: 30)));
+        return photo.path;
+      });
+      showText(tester, [text]);
+      await open(
+        tester,
+        (path, body) => names(splitNames(body['ingredientsText'] as String)),
+        screen: screen,
+        readPhoto: (photo) {
+          sent.add(photo);
+          return reply;
+        },
+      );
+      await tester.pumpAndSettle();
+    }
+
+    /// Decoding a photo takes real time, which tests otherwise don't let pass.
+    Future<void> press(WidgetTester tester, String button) async {
+      await tester.runAsync(() async {
+        await tester.tap(find.text(button));
+        do {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+        } while (find.text('Reading the photo…').evaluate().isNotEmpty);
+      });
+      await tester.pumpAndSettle();
+      expect(photo.existsSync(), isFalse, reason: 'the photo is not kept');
+    }
+
+    final permission = find.byKey(const Key('photo-ai'));
+
+    testWidgets('no photo is sent until the user allows it', (tester) async {
+      reads(['Aqua', 'Mica', 'Talc']);
+      await start(tester);
+      expect(find.textContaining('sent to Anthropic'), findsOne);
+      expect(tester.widget<SwitchListTile>(permission).value, isFalse);
+      await press(tester, 'Take photo');
+      expect(sent, isEmpty);
+      expect(find.text('Aqua, Mxca, Tlac'), findsOne);
+
+      for (final reply in ['Not now', 'Turn on']) {
+        expect(state.sendsPhotos, isFalse);
+        await tester.tap(permission);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('within 30 days'), findsOne);
+        expect(state.sendsPhotos, isFalse, reason: 'the user has to agree');
+        await tester.tap(find.text(reply));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.widget<SwitchListTile>(permission).value, isTrue);
+      await press(tester, 'Take photo');
+      expect(sent, hasLength(1));
+      expect(find.text('Aqua, Mica, Talc'), findsOne);
+      expect(find.textContaining('AI can misread a name'), findsOne);
+      expect(find.text('Check this first'), findsNothing);
+      expect(assessButton(tester).onPressed, isNull, reason: 'not compared');
+
+      await tester.tap(permission);
+      await tester.pumpAndSettle();
+      await press(tester, 'Take photo');
+      expect(sent, hasLength(1));
+      expect(find.text('Aqua, Mxca, Tlac'), findsOne);
+      expect(find.textContaining('Cameras misread small print'), findsOne);
+    });
+
+    testWidgets('nothing is offered or sent where the service has no AI', (
+      tester,
+    ) async {
+      state.sendsPhotos = true;
+      await photograph(tester, ['Ingredients: Aqua, Mica, Talc'], {'Aqua'});
+      expect(permission, findsNothing);
+      expect(find.text('Aqua, Mica, Talc'), findsOne);
+      expect(find.textContaining('your phone did'), findsNothing);
+    });
+
+    testWidgets('the phone reads what the AI cannot', (tester) async {
+      state.sendsPhotos = true;
+      await start(tester);
+      reads([]);
+      final noList = reply;
+      for (final failure in [
+        noList,
+        http.Response('{}', 429),
+        http.Response('{}', 503),
+        http.Response('', 200),
+      ]) {
+        reply = failure;
+        await press(tester, 'Take photo');
+        expect(find.text('Aqua, Mxca, Tlac'), findsOne);
+        expect(find.textContaining('your phone did'), findsOne);
+        expect(find.textContaining('Cameras misread small print'), findsOne);
+        await tester.enterText(find.byKey(const Key('ingredient-input')), '');
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+      }
+      expect(sent, hasLength(4));
+
+      reads(['Aqua', 'Mica']);
+      await press(tester, 'Take photo');
+      expect(find.text('Aqua, Mica'), findsOne);
+      expect(find.textContaining('your phone did'), findsNothing);
+    });
+
+    testWidgets('doubts are shown until they are settled', (tester) async {
+      state.sendsPhotos = true;
+      await start(tester);
+      reads(
+        ['Aqua', 'Mic[?]', '1,2-Hexanediol', 'Talc'],
+        unsure: ['Mic[?]', 'Talc'],
+        complete: false,
+      );
+      await press(tester, 'Take photo');
+      expect(find.text('Aqua, Mic[?], 1,2-Hexanediol, Talc'), findsOne);
+      expect(find.textContaining('sure about Mic[?], Talc.'), findsOne);
+      expect(find.textContaining('letters it couldn\'t read'), findsOne);
+      expect(find.textContaining('may go on outside'), findsOne);
+
+      reads(['Talc', 'Silica', 'Kaolin'], unsure: ['Kaolin'], complete: false);
+      await press(tester, 'Add a photo of the rest');
+      const all = 'Aqua, Mic[?], 1,2-Hexanediol, Talc, Silica, Kaolin';
+      expect(find.text(all), findsOne);
+      expect(find.textContaining('about Mic[?], Talc, Kaolin.'), findsOne);
+      expect(find.textContaining('may go on outside'), findsNothing);
+
+      await tester.enterText(
+        find.byKey(const Key('ingredient-input')),
+        'Aqua, Mica, 1,2-Hexanediol, Silica, Kaolin',
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.textContaining('sure about Kaolin.'), findsOne);
+      expect(find.textContaining('letters it couldn\'t read'), findsNothing);
+      expect(state.drafts['']?['unsure'], [
+        'Mic[?]',
+        'Talc',
+        'Kaolin',
+      ], reason: 'the doubts outlast the app');
+    });
+
+    testWidgets('a part that the phone read is not taken for the AI\'s', (
+      tester,
+    ) async {
+      state.sendsPhotos = true;
+      await start(tester, text: 'Ingredients: Aqua, Mxca, Tlac');
+      reads([]);
+      await press(tester, 'Take photo');
+      reads(['Silica']);
+      await press(tester, 'Add a photo of the rest');
+      expect(find.text('Aqua, Mxca, Tlac, Silica'), findsOne);
+      expect(find.textContaining('Cameras misread small print'), findsOne);
+    });
+
+    testWidgets('a list that an earlier version kept opens', (tester) async {
+      state.drafts[''] = {
+        'ingredientsText': 'Aqua, Mica',
+        'category': 'serum',
+        'useType': 'leave_on',
+        'fromPhoto': true,
+        'photoText': null,
+        'outside': <String, String>{},
+        'candidate': null,
+      };
+      await start(tester);
+      expect(find.text('Aqua, Mica'), findsOne);
+      expect(find.text('Check this first'), findsNothing);
+    });
   });
 
   testWidgets('a photo that is hard to read asks for a better one', (

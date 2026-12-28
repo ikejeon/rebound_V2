@@ -338,7 +338,7 @@ class _PrivacyNote extends StatelessWidget {
       const SizedBox(width: 10),
       const Expanded(
         child: Hint(
-          'Photos never leave this phone. Your skin profile is saved here, and sent when Rebound checks or explains a label.',
+          'Photos are read on this phone, unless you turn on reading them with AI. Your skin profile is saved here, and sent when Rebound checks or explains a label.',
         ),
       ),
     ],
