@@ -12,8 +12,9 @@ Rebound checks the ingredient list of a skincare product for ingredients you avo
 - **Saved products** and their results.
 - **Ingredient lists you haven't finished checking,** with the text read from their photos.
 - **Your invitation key,** in the phone's protected storage.
+- **Whether you turned on "Read photos with AI".**
 
-**Photos never leave your phone.** The text is read there, and the app then deletes its copy of the photo. Pictures in your photo library are not changed.
+**Photos stay on your phone unless you turn on "Read photos with AI",** which is described below. The text is read on the phone. In both cases the app deletes its copy of the photo when it has been read. Pictures in your photo library are not changed.
 
 On an iPhone, your own backup can include all of this. On Android, it is left out of the system backup and of a transfer to a new phone. You can delete everything but the key in the app under "Your skin". Removing the app deletes everything, except that an iPhone can keep the key.
 
@@ -24,6 +25,16 @@ On an iPhone, your own backup can include all of this. On Android, it is left ou
 - **Your invitation key,** while Rebound is open to invited testers only. We store a one-way code made from it, when it was issued or blocked, and how many AI requests it made, to keep within the limits. The minute of each request is deleted after about a day. The number per day is kept until we delete the key: when you ask us to, or at the latest [period] after the test ends. Backups can contain it for another [period].
 - **If you write to us:** your message and your address, to answer you. We delete them [period] after the matter is closed.
 - **Technical data.** Our hosting provider, [Render], can log your IP address, the time and the address requested. That address includes barcodes and the letters typed for a suggestion, but not label texts or profiles. It keeps these logs for [period].
+
+## If you have AI read your photos
+
+The app offers this where you photograph a label. It is off until you turn on "Read photos with AI", and stays on until you turn it off there or delete everything under "Your skin".
+
+- **What is sent:** while it is on, each photo of a label that you take or choose. The app first draws it again, which leaves out where and when it was taken and with which phone. The picture itself is not changed, so photograph only the label: people or papers beside it would be sent too.
+- **Who receives it:** the photo goes through our server to **Anthropic,** an AI company in the US, which copies the ingredient list from it. Anthropic does not receive your name, your skin profile or your invitation key. We store neither the photo nor the list.
+- **How long Anthropic keeps it:** it normally deletes the photo and the answer within 30 days. If its checks find a breach of its usage rules, it can keep them for up to two years. It may not train its models with them. [Confirm all three for our account.]
+
+If the AI can't read a photo, your phone does. You can use Rebound without this. We cannot take back what was already sent.
 
 ## If you ask for an AI explanation
 
@@ -42,7 +53,7 @@ Skin type and reactions can count as health data. We rely on your consent for se
 
 ## Google's text and barcode reader
 
-The app reads labels, and on Android also barcodes, with Google's ML Kit. The reading happens on the phone, and Google does not receive the images or the text. ML Kit does send Google technical data: the phone's model and system version, the app's version, an identifier for the installation that is not meant to identify you or your phone, speed and error information. Google uses it for diagnostics and to improve ML Kit. See [Google's description](https://developers.google.com/ml-kit/terms).
+The app reads barcodes on Android, and labels unless AI does, with Google's ML Kit. The reading happens on the phone, and Google does not receive the images or the text. ML Kit does send Google technical data: the phone's model and system version, the app's version, an identifier for the installation that is not meant to identify you or your phone, speed and error information. Google uses it for diagnostics and to improve ML Kit. See [Google's description](https://developers.google.com/ml-kit/terms).
 
 ## Links
 

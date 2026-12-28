@@ -30,11 +30,11 @@ Description, which Apple shows as plain text without the bold:
 >
 > **No made-up scores.** An ingredient list doesn't show amounts, so Rebound doesn't rate products or predict how your skin will react.
 >
-> No account, no ads. Photos never leave your phone. Your profile and saved products are stored there too. Checking a label sends its text and your profile to Rebound, which doesn't keep them.
+> No account, no ads. Photos are read on your phone, unless you turn on reading them with AI. Your profile and saved products are stored there too. Checking a label sends its text and your profile to Rebound, which doesn't keep them.
 >
 > Rebound doesn't give medical advice. If you have an allergy or a skin condition, check the product itself and ask a doctor or pharmacist.
 
-Do not promise that the app finds every avoided ingredient: in the photo test, 22% of the avoided ingredients that were on a label raised no warning (`OPERATIONS.md`). Do not claim that it finds products that are safe, hypoallergenic, suited to someone, or approved by dermatologists. Leave out "beta" and "test" from the public listing: Apple rejects them.
+Do not promise that the app finds every avoided ingredient: in the photo tests, 22% of the avoided ingredients that were on a label raised no warning when the phone read it, and 5% when AI did (`OPERATIONS.md`). Do not claim that it finds products that are safe, hypoallergenic, suited to someone, or approved by dermatologists. Leave out "beta" and "test" from the public listing: Apple rejects them.
 
 ## Pictures
 
@@ -59,6 +59,7 @@ Tracking: no.
 |---|---|---|---|
 | Health | App functionality | No | The skin profile goes to DeepSeek with a request for an explanation, and DeepSeek may keep it. |
 | Other user content | App functionality, analytics | No | The ingredients also go to DeepSeek, and their names to Tavily. ML Kit declares this type too, with both purposes. |
+| Photos or videos | App functionality | No | With "Read photos with AI" on, the photo of a label goes to Anthropic, which can keep it for 30 days or longer. Leave this row out if the service won't offer it (`PHOTO_AI_ENABLED`). |
 | User ID | App functionality | Yes | The invitation key has a usage record on the server. Remove this once keys are no longer needed. |
 | Device ID | App functionality, analytics | No | ML Kit |
 | Performance data | App functionality, analytics | No | ML Kit |
@@ -66,7 +67,7 @@ Tracking: no.
 | Other data types | App functionality, analytics | No | ML Kit |
 | Other diagnostic data | Analytics | No | ML Kit |
 
-ML Kit is Google's text reader. Its rows repeat what its own privacy manifest declares (MLKitCommon 14.0.0 and MLKitTextRecognitionCommon 6.0.0, read on 2026-12-25), although Google says that it receives neither the photos nor their text. `mobile/ios/Runner/PrivacyInfo.xcprivacy` declares only what Rebound itself collects: the first three rows, for app functionality. Xcode combines the manifests of a build in one report (archive the app, then choose Generate Privacy Report for it in the Organizer); compare it with this table when ML Kit changes.
+ML Kit is Google's text reader. Its rows repeat what its own privacy manifest declares (MLKitCommon 14.0.0 and MLKitTextRecognitionCommon 6.0.0, read on 2026-12-25), although Google says that it receives neither the photos nor their text. `mobile/ios/Runner/PrivacyInfo.xcprivacy` declares only what Rebound itself collects: the first four rows, for app functionality. Xcode combines the manifests of a build in one report (archive the app, then choose Generate Privacy Report for it in the Organizer); compare it with this table when ML Kit changes.
 
 ## Google Data safety
 
@@ -74,6 +75,7 @@ ML Kit is Google's text reader. Its rows repeat what its own privacy manifest de
 |---|---|---|---|---|
 | Health info (skin profile) | Yes | With DeepSeek, at the user's request | App functionality | Yes |
 | Other user-generated content (label text, names given to products) | Yes | Ingredient names with DeepSeek and Tavily, at the user's request | App functionality | No |
+| Photos (of labels) | Yes | With Anthropic, if the user turns that on | App functionality | Yes |
 | User IDs (invitation key) | Yes | No | App functionality, security | No |
 | Diagnostics, device or other IDs (ML Kit) | Yes | No | Analytics | No |
 
@@ -93,7 +95,7 @@ Data is encrypted in transit. Users can delete their profile, saved products and
 ## Review notes for Apple and Google
 
 - Give the reviewers their own invitation key, and revoke it afterwards.
-- "The app needs no account. Enter the key, then press Try an example or paste any ingredient list. The camera is used only to photograph labels and scan barcodes. AI explanations are optional, and the screen names the companies that receive data before the user asks for one."
+- "The app needs no account. Enter the key, then press Try an example or paste any ingredient list. The camera is used only to photograph labels and scan barcodes. AI explanations and reading photos with AI are optional and off at first, and the screen names the companies that receive data before the user turns either on."
 - The "How Rebound works" page has a "Report a problem" link if the app is built with `SUPPORT_URL` (`OPERATIONS.md`). Google wants apps that generate content with AI to let people [report it without leaving the app](https://support.google.com/googleplay/android-developer/answer/13985936). Its examples are chatbots and image generators, so it is unclear whether this covers Rebound. If it does, a link that opens another app may not be enough.
 - Encryption: `Info.plist` tells Apple that the app uses only exempt encryption (`ITSAppUsesNonExemptEncryption` is `NO`), so that it doesn't ask at every upload. The app encrypts nothing but its connections, with standard HTTPS. That HTTPS is built into Flutter and isn't Apple's own, so [Apple asks for a French encryption declaration](https://developer.apple.com/help/app-store-connect/manage-app-information/determine-and-upload-app-encryption-documentation) before the app is offered in France; leave France out until then. The US government may also expect [a yearly report](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations).
 - Age rating: no objectionable content. Answer yes to AI-generated content where asked.
