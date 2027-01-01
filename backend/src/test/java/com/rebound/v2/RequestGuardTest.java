@@ -2,7 +2,6 @@ package com.rebound.v2;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -97,14 +96,19 @@ class RequestGuardTest {
 
   @Test
   void oversizedBodiesAreRefusedAndAcceptedOnesReachTheApi() throws Exception {
-    for (int size : new int[] {65536, 65537}) {
-      var request = new MockHttpServletRequest("POST", "/api/v1/assessments");
-      request.setContent("x".repeat(size).getBytes(StandardCharsets.UTF_8));
-      var response = new MockHttpServletResponse();
-      var chain = new MockFilterChain();
-      guard(false).doFilter(request, response, chain);
-      if (size > 65536) assertEquals(413, response.getStatus());
-      else assertEquals(size, chain.getRequest().getInputStream().readAllBytes().length);
+    var limits =
+        Map.of("/api/v1/assessments", 64 * 1024, "/api/v1/labels/read", 4 * 1024 * 1024);
+    for (String path : limits.keySet()) {
+      int limit = limits.get(path);
+      for (int size : new int[] {limit, limit + 1}) {
+        var request = new MockHttpServletRequest("POST", path);
+        request.setContent(new byte[size]);
+        var response = new MockHttpServletResponse();
+        var chain = new MockFilterChain();
+        guard(false).doFilter(request, response, chain);
+        if (size > limit) assertEquals(413, response.getStatus());
+        else assertEquals(size, chain.getRequest().getInputStream().readAllBytes().length);
+      }
     }
   }
 }

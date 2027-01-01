@@ -51,7 +51,7 @@ class _SavedScreenState extends State<SavedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final saved = context.watch<AppState>().saved;
+    final AppState(:saved, :profile) = context.watch<AppState>();
     final comparing = chosen != null && saved.length > 1;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
@@ -95,7 +95,7 @@ class _SavedScreenState extends State<SavedScreen> {
         for (final result in saved)
           _SavedCard(
             key: ValueKey(result.id),
-            result: result,
+            reading: Reading(result, profile),
             chosen: comparing
                 ? chosen!.any((other) => other.id == result.id)
                 : null,
@@ -144,7 +144,7 @@ class _NothingSaved extends StatelessWidget {
 }
 
 class _SavedCard extends StatelessWidget {
-  final AssessmentResult result;
+  final Reading reading;
 
   /// Whether this product is chosen while comparing; null otherwise.
   final bool? chosen;
@@ -152,30 +152,37 @@ class _SavedCard extends StatelessWidget {
   final VoidCallback onRemove;
   const _SavedCard({
     super.key,
-    required this.result,
+    required this.reading,
     required this.chosen,
     required this.onTap,
     required this.onRemove,
   });
   @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-      leading: VerdictBadge(result.verdict),
-      title: Text(result.name),
-      titleTextStyle: Theme.of(context).textTheme.titleMedium,
-      subtitle: Text(
-        [result.headline, ?formatDate(result.data['assessedAt'])].join('\n'),
-      ),
-      onTap: onTap,
-      trailing: switch (chosen) {
-        null => IconButton(
-          tooltip: 'Remove ${result.name}',
-          icon: const Icon(Icons.delete_outline),
-          onPressed: onRemove,
+  Widget build(BuildContext context) {
+    final result = reading.result;
+    return Card(
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        leading: VerdictBadge(reading.verdict),
+        title: Text(result.name),
+        titleTextStyle: Theme.of(context).textTheme.titleMedium,
+        subtitle: Text(
+          [
+            reading.headline,
+            ?reading.change,
+            ?formatDate(result.data['assessedAt']),
+          ].join('\n'),
         ),
-        final chosen => Checkbox(value: chosen, onChanged: (_) => onTap()),
-      },
-    ),
-  );
+        onTap: onTap,
+        trailing: switch (chosen) {
+          null => IconButton(
+            tooltip: 'Remove ${result.name}',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: onRemove,
+          ),
+          final chosen => Checkbox(value: chosen, onChanged: (_) => onTap()),
+        },
+      ),
+    );
+  }
 }

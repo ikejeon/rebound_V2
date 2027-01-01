@@ -3,7 +3,13 @@ import '../widgets.dart';
 
 /// What Rebound does, what it does with personal data, and its sources.
 class AboutScreen extends StatelessWidget {
-  const AboutScreen({super.key});
+  /// Where a problem can be reported, as a https: or mailto: address; set for
+  /// release builds.
+  final String support;
+  const AboutScreen({
+    super.key,
+    this.support = const String.fromEnvironment('SUPPORT_URL'),
+  });
 
   /// Where the owner has published docs/PRIVACY.md; set for release builds.
   static const _policy = String.fromEnvironment('PRIVACY_URL');
@@ -45,11 +51,15 @@ class AboutScreen extends StatelessWidget {
             children: [
               _Point(
                 Icons.phone_iphone,
-                'Your skin profile and saved products are kept on this phone, and in your own backup if you make one. Delete them at any time under “Your skin”.',
+                'Your skin profile, saved products and unfinished lists are kept on this phone, and in your own backup if you make one. Delete them at any time under “Your skin”.',
               ),
               _Point(
                 Icons.photo_camera_outlined,
-                'Photos are read on this phone and never sent. The text reader is made by Google, which receives technical details such as the phone model and errors, but not your photo or its text.',
+                'Photos are read on this phone and not sent, unless you turn on “Read photos with AI”. The text reader is made by Google, which receives technical details such as the phone model and errors, but not your photo or its text.',
+              ),
+              _Point(
+                Icons.add_photo_alternate_outlined,
+                'Only if you turn that on: your photo of a label goes through Rebound to an AI service in the US, Anthropic, which normally deletes it within 30 days. Where and when it was taken is removed first, and Rebound keeps neither the photo nor the list. Turn it off at any time where you take the photo.',
               ),
               _Point(
                 Icons.cloud_outlined,
@@ -71,6 +81,14 @@ class AboutScreen extends StatelessWidget {
               child: TextButton(
                 onPressed: () => openPage(context, _policy),
                 child: const Text('Read the full privacy policy'),
+              ),
+            ),
+          if (support.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => openPage(context, support, email: true),
+                child: const Text('Report a problem'),
               ),
             ),
           const Heading('Where names come from'),

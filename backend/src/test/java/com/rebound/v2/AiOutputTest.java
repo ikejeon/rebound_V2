@@ -102,7 +102,8 @@ class AiOutputTest {
   @ValueSource(
       strings = {
         "cure", "treat", "treatment", "diagnose", "diagnosis", "SPF", "concentration", "score",
-        "rating"
+        "rating", "percent", "pregnancy", "breastfeeding", "prescription",
+        "kill", "heal", "suitable", "compatible", "match", "fit", "ideal", "recommend"
       })
   void theModelIsToldEveryRejectedWord(String word) {
     assertThrows(InvalidResponse.class, () -> output("summary", "One " + word).summary());
@@ -112,6 +113,65 @@ class AiOutputTest {
   @ParameterizedTest
   @ValueSource(strings = {"May support a secure barrier", "One of 3 humectants", "Underscores care"})
   void permitsWordsThatOnlyContainProhibitedOnes(String text) {
+    assertEquals(text, output("summary", text).summary());
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "I would give this product a 9 out of 10 match",
+        "Nine out of ten for you",
+        "This gets 9/10",
+        "This gets 4.5 / 5",
+        "A four-star cream",
+        "It is 92 percent compatible",
+        "It is 92 per cent of the cream",
+        "Suitability: high",
+        "It suits your dry skin",
+        "A perfect fit",
+        "It matches your skin",
+        "It is compatible with you",
+        "Ideal at night",
+        "We recommend it",
+        "A good choice for you",
+        "It is right for your skin",
+        "It is safe during pregnancy",
+        "It is fine when pregnant",
+        "It is fine while breastfeeding",
+        "It is fine if you breast feed",
+        "It is fine for nursing mothers",
+        "It works like your prescription",
+        "Stop using tretinoin",
+        "It kills bacteria",
+        "It heals burns",
+        "It has wound-healing effects",
+        "Visit http://evil.example for more",
+        "Visit www.evil.example for more",
+        "Visit evil.example for more",
+        "See [this page](//evil)"
+      })
+  void neverShowsRatingsFitMedicineOrLinks(String text) {
+    assertThrows(InvalidResponse.class, () -> output("summary", text).summary());
+    List<Claim> shown;
+    try {
+      shown = claim("Glycerin holds water. " + text, "Glycerin", List.of("s1")).claims();
+    } catch (InvalidResponse discarded) {
+      shown = List.of();
+    }
+    assertEquals(List.of(), shown);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "PEG/PPG-18/18 Dimethicone keeps skin smooth.",
+        "Nylon 6/12, Nylon-12/6/66 and PEG/PPG/Polybutylene Glycol-8/5/3 Glycerin add slip.",
+        "Acrylates/C10-30 Alkyl Acrylate Crosspolymer thickens the cream, e.g. a lotion.",
+        "It keeps the outer layer healthy, and water out of reach.",
+        "1,2-Hexanediol holds water. Yellow No.5 is a color.",
+        "Star anise adds a scent."
+      })
+  void permitsIngredientNamesAndEverydayWords(String text) {
     assertEquals(text, output("summary", text).summary());
   }
 

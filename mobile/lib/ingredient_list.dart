@@ -5,14 +5,15 @@ import 'dart:math';
 /// Packages also carry directions, warnings, addresses and advertising. A list
 /// follows a heading such as "Ingredients:" and ends where one of those starts.
 /// Elsewhere, lines that are mostly short names between commas are a list too:
-/// the heading can be misread, or in another column. Returns them in the order
-/// they are printed; empty when nothing looks like a list.
+/// the heading can be misread, or in another column. What a package says it does
+/// not contain is left out. Returns the lists in the order they are printed;
+/// empty when nothing looks like a list.
 List<String> findIngredientLists(List<String> paragraphs) {
   final lists = <String>[];
   var started = false;
   // Once a list has begun, fewer names are enough to be the rest of it.
   void addDense(String text) =>
-      lists.addAll(_denseLines(text, least: started ? 3 : 5));
+      lists.addAll(_denseLines(_withoutClaims(text), least: started ? 3 : 5));
   for (final paragraph in paragraphs) {
     final headings = _headings(paragraph);
     var from = 0;
@@ -22,7 +23,7 @@ List<String> findIngredientLists(List<String> paragraphs) {
       from = index + 1 < headings.length
           ? headings[index + 1].start
           : paragraph.length;
-      final text = paragraph.substring(heading.end, from);
+      final text = _withoutClaims(paragraph.substring(heading.end, from));
       final list = _untilOtherText(text);
       if (heading.active && !_isList(list)) {
         lists.add(_activeIngredients(text));
@@ -111,7 +112,11 @@ List<_Heading> _headings(String text) {
           caseSensitive: false,
         ).hasMatch(before.group(0)!);
     found.add((
-      start: word.start - row.length + lead.length,
+      // One heading can follow another on the same line.
+      start: max(
+        found.lastOrNull?.end ?? 0,
+        word.start - row.length + lead.length,
+      ),
       end: word.end + after.end,
       active: active,
     ));
@@ -163,6 +168,50 @@ final _otherText = RegExp(
   r"|\*+ ?(?:certified|organic|natural|from|denotes|component|ingredient|contains|occurring)",
   caseSensitive: false,
 );
+
+// The counts below are limited to keep long text from slowing the search down.
+
+/// "Paraben-free", also as "sulfate & silicone free, and fragrance-free". A name
+/// follows the one in "Gluten-Free Oat", so that is an ingredient.
+const _free =
+    r"(?<!\p{L})\p{L}+(?:\s{1,3}(?:&|\+|and)\s{1,3}\p{L}+){0,3}[-–\s]\s{0,3}free(?!\p{L})";
+const _allFree =
+    "$_free(?:[\\s,;.&]{0,5}(?:and\\s{1,3})?$_free){0,9}"
+    r"(?=[^\S\n]{0,3}(?:[^\s\p{L}\p{N}(]|$|\n))";
+
+/// "Contains no parabens, dyes or fragrance", up to the end of the sentence. It
+/// goes on after a line that ends in a comma, or before one that starts with "or".
+/// Words without a name after them, as in "Free from:" above a column, stay: the
+/// names alone would read as ingredients. So do "10.0% Zinc" and a misread "No S".
+const _none =
+    r"(?:(?<!\p{L})(?:made\s{1,3})?(?:(?:does\s{1,3}not|doesn['’]t|not)\s{1,3}contain|contain(?:s|ing)?\s{1,3}no|free\s{1,3}(?:of|from)|without)(?!\p{L})(?:\s{0,3}:(?![^\S\n]{0,3}\n))?(?=\s{0,3}[^\s.,:;!()\[\]•·∙●|])"
+    r"|(?=[nz0])(?<=(?:^|[\n,;.:!•·∙●|(\[])\s{0,3})(?:(?:no|zero)\s{1,3}|(?<!\d[.,][^\S\n]{0,3})0\s?%\s{0,3})(?=\p{L}{3}))"
+    r"(?:[^.:;!()\[\]\n•·∙●|]|(?<=(?:[,&]|(?<!\p{L})(?:or|and|no|of|from|without|contain))[^\S\n]{0,3})\n|\n(?=\s{0,3}(?:or|and|&)\s))*";
+
+final _claim = RegExp(
+  "[^\\S\\n]?(?:[(\\[]\\s{0,3}(?:$_free|$_none)\\s{0,3}[)\\]]|(?<![(\\[]\\s{0,3})(?:$_allFree|$_none))",
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// Separators in a row, with a claim taken out between them.
+final _gap = RegExp('[,;.!•·∙●|][\\s,;.!•·∙●|\u0000]*');
+final _separator = RegExp('[,;.!•·∙●|]');
+
+/// [text] without the ingredients that it says are not in the product. One that
+/// is as long as a list may be a list: "No 1: Aqua, …" can be misread. It stays.
+String _withoutClaims(String text) => text
+    .replaceAllMapped(
+      _claim,
+      (match) => _names(match[0]!) > 8 ? match[0]! : '\u0000',
+    )
+    .replaceAllMapped(_gap, (match) {
+      final gap = match[0]!;
+      return gap.contains('\u0000')
+          ? gap[0] + gap.substring(gap.lastIndexOf(_separator) + 1)
+          : gap;
+    })
+    .replaceAll('\u0000', '');
 
 /// Addresses also have commas. These words tell them from ingredients.
 final _address = RegExp(

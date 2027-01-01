@@ -8,15 +8,22 @@ import com.rebound.v2.AiOutput.InvalidResponse;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/** Adds sourced identity suggestions and personal explanations; it never sets a score. */
+/**
+ * Reads label photos, and adds sourced identity suggestions and personal explanations. It never sets
+ * a score.
+ */
 @Service
 public class AiService {
   private static final Duration REQUEST_LIMIT = Duration.ofSeconds(60);
+  private static final LabelReading NOT_READ =
+      new LabelReading("unavailable", List.of(), List.of(), false);
   private static final String EXPLANATION_PROMPT =
       "Write a cautious, personal skincare ingredient explanation as JSON, for someone reading "
           + "about a product they own. Use short sentences and everyday words, explain any "
@@ -39,6 +46,7 @@ public class AiService {
   private final AiGateway gateway;
   private final AiGenerator generator;
   private final KnowledgeService research;
+  private final LabelReader labels;
   private final CatalogStore store;
   private final BetaAccess beta;
   private final MeterRegistry metrics;
@@ -49,6 +57,7 @@ public class AiService {
       AiGateway gateway,
       AiGenerator generator,
       KnowledgeService research,
+      LabelReader labels,
       CatalogStore store,
       BetaAccess beta,
       MeterRegistry metrics,
@@ -57,6 +66,7 @@ public class AiService {
     this.gateway = gateway;
     this.generator = generator;
     this.research = research;
+    this.labels = labels;
     this.store = store;
     this.beta = beta;
     this.metrics = metrics;
@@ -65,14 +75,51 @@ public class AiService {
 
   private record Personal(String summary, List<String> summarySourceIds, List<Claim> claims) {}
 
-  public IdentityResult identify(ResolveRequest request, UUID token) {
-    Deadline deadline = Deadline.after(REQUEST_LIMIT);
-    FormulaSnapshot formula = assessments.resolve(request);
-    Knowledge knowledge = null;
-    if (gateway.enabled()) {
-      beta.charge(token, "identify");
-      knowledge = research.acquire(formula, null, deadline);
+  /**
+   * Counts a request against the tester's quotas before it starts. One that never reached a paid
+   * provider does not use up a daily call.
+   */
+  private <T> T counted(UUID token, String kind, Function<AiRequest, T> work) {
+    LocalDate day = beta.charge(token, kind);
+    AiRequest request = new AiRequest(REQUEST_LIMIT);
+    try {
+      return work.apply(request);
+    } finally {
+      if (!request.end()) beta.refund(token, kind, day);
     }
+  }
+
+  public boolean readsLabels() {
+    return labels.enabled();
+  }
+
+  /** Copies the ingredient list from a photo. The app reads the photo itself when this fails. */
+  public LabelReading readLabel(byte[] photo, UUID token) {
+    if (!isJpeg(photo)) throw new IllegalArgumentException("Send a JPEG photo");
+    LabelReading reading;
+    try {
+      reading =
+          labels.enabled() ? counted(token, "photo", ai -> labels.read(photo, ai)) : NOT_READ;
+    } catch (AiGateway.Unavailable e) {
+      reading = NOT_READ;
+    }
+    metrics.counter("rebound.ai.label", "status", reading.status()).increment();
+    return reading;
+  }
+
+  private static boolean isJpeg(byte[] photo) {
+    return photo.length > 3
+        && photo[0] == (byte) 0xFF
+        && photo[1] == (byte) 0xD8
+        && photo[2] == (byte) 0xFF;
+  }
+
+  public IdentityResult identify(ResolveRequest request, UUID token) {
+    FormulaSnapshot formula = assessments.resolve(request);
+    Knowledge knowledge =
+        gateway.enabled()
+            ? counted(token, "identify", ai -> research.acquire(formula, null, ai))
+            : null;
     if (knowledge == null)
       return new IdentityResult(
           formula.hash(), "unavailable", List.of(), formula.unresolved(), List.of(), null);
@@ -86,24 +133,25 @@ public class AiService {
   }
 
   public Explanation explain(ExplanationRequest request, UUID token) {
-    Deadline deadline = Deadline.after(REQUEST_LIMIT);
     Assessment assessment = assessments.assess(request.assessment());
     if (!assessment.formula().confirmed())
       throw new IllegalArgumentException("Confirm the complete label first");
     if (!gateway.enabled()) return notAvailable(assessment, "AI is not configured");
-    beta.charge(token, "explanation");
-    Knowledge knowledge =
-        research.acquire(assessment.formula(), request.knowledgeRevision(), deadline);
+    return counted(token, "explanation", ai -> explain(request, assessment, ai));
+  }
+
+  private Explanation explain(ExplanationRequest request, Assessment assessment, AiRequest ai) {
+    Knowledge knowledge = research.acquire(assessment.formula(), request.knowledgeRevision(), ai);
     if (knowledge == null) return notAvailable(assessment, "Source research is unavailable");
     if (knowledge.claims().isEmpty())
       return withoutClaims(
           "partial",
           assessment,
           knowledge,
-          "We found no reliable information about these ingredients yet.",
+          "We don't have reliable information about these ingredients yet.",
           "no_evidence");
     try {
-      Generated<Personal> generated = generate(request, assessment, knowledge, deadline);
+      Generated<Personal> generated = generate(request, assessment, knowledge, ai);
       metrics.counter("rebound.ai.explanation", "status", "available").increment();
       return explanation(assessment, knowledge, generated);
     } catch (AiGateway.Unavailable | InvalidResponse e) {
@@ -118,7 +166,7 @@ public class AiService {
   }
 
   private Generated<Personal> generate(
-      ExplanationRequest request, Assessment assessment, Knowledge knowledge, Deadline deadline) {
+      ExplanationRequest request, Assessment assessment, Knowledge knowledge, AiRequest ai) {
     FormulaSnapshot formula = assessment.formula();
     Normalizer dictionary = store.dictionary(formula.normalizationVersion());
     // Research also returns pages about other ingredients; those would invite stray claims.
@@ -132,7 +180,6 @@ public class AiService {
         Map.of(
             "generalClaims", knowledge.claims(),
             "sources", sources,
-            "uncovered", knowledge.uncovered(),
             "profile", assessment.profile(),
             "goals", request.assessment().goals(),
             "category", formula.category(),
@@ -140,7 +187,7 @@ public class AiService {
     return generator.generate(
         EXPLANATION_PROMPT,
         material,
-        deadline,
+        ai,
         response -> {
           var output =
               new AiOutput(response, formula.ingredients(), sources, dictionary);
@@ -151,6 +198,7 @@ public class AiService {
   private Explanation explanation(
       Assessment assessment, Knowledge knowledge, Generated<Personal> generated) {
     Personal personal = generated.value();
+    List<String> uncovered = uncovered(assessment.formula(), personal.claims());
     boolean stale = knowledge.status().equals("stale");
     String id =
         Hashes.of(
@@ -163,7 +211,7 @@ public class AiService {
                 personal.summary(),
                 personal.claims().toString()));
     return new Explanation(
-        knowledge.uncovered().isEmpty() && !stale ? "available" : "partial",
+        uncovered.isEmpty() && !stale ? "available" : "partial",
         assessment.id(),
         id,
         knowledge.revision(),
@@ -172,11 +220,26 @@ public class AiService {
         personal.claims(),
         conflicts(assessment, knowledge),
         knowledge.sources(),
-        knowledge.uncovered(),
+        uncovered,
         generated.model(),
         promptVersion,
         Instant.now().toString(),
         stale ? "stale_sources" : null);
+  }
+
+  /** The entries on the label, except water, that no claim explains. */
+  private List<String> uncovered(FormulaSnapshot formula, List<Claim> claims) {
+    Normalizer dictionary = store.dictionary(formula.normalizationVersion());
+    Set<String> explained =
+        claims.stream()
+            .map(claim -> dictionary.identity(claim.ingredient()))
+            .collect(Collectors.toSet());
+    explained.add(Normalizer.WATER);
+    return formula.ingredients().stream()
+        .filter(token -> !explained.contains(AiOutput.identity(token)))
+        .map(IngredientToken::name)
+        .distinct()
+        .toList();
   }
 
   /** Research exists, but there is no generated text to show beside its sources. */
@@ -192,7 +255,7 @@ public class AiService {
         List.of(),
         conflicts(assessment, knowledge),
         knowledge.sources(),
-        knowledge.uncovered(),
+        uncovered(assessment.formula(), List.of()),
         null,
         promptVersion,
         Instant.now().toString(),

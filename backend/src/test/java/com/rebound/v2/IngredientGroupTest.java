@@ -11,10 +11,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 class IngredientGroupTest {
   @ParameterizedTest
   @CsvSource({
-    "Formaldehyde, FORMALDEHYDE",
-    "formaldehyde releasers, FORMALDEHYDE",
-    "Formaldehyde-releasing preservatives, FORMALDEHYDE",
-    "Formalin, FORMALDEHYDE",
+    "formaldehyde releasers, FORMALDEHYDE_RELEASERS",
+    "Formaldehyde-releasing preservatives, FORMALDEHYDE_RELEASERS",
+    "formaldehyde donors, FORMALDEHYDE_RELEASERS",
     "Isothiazolinones, ISOTHIAZOLINONES",
     "MCI/MI, ISOTHIAZOLINONES",
     "Cl+Me-Isothiazolinone, ISOTHIAZOLINONES",
@@ -29,7 +28,7 @@ class IngredientGroupTest {
   /** A single ingredient on a list means itself, not the group it belongs to. */
   @ParameterizedTest
   @ValueSource(
-      strings = {"Methylparaben", "Methylisothiazolinone", "DMDM Hydantoin", "Fragrance", "Linalool"})
+      strings = {"Methylparaben", "Methylisothiazolinone", "DMDM Hydantoin", "Formaldehyde", "Fragrance", "Linalool"})
   void aMemberIsNotItsGroup(String name) {
     assertNull(named(name));
   }
@@ -50,16 +49,18 @@ class IngredientGroupTest {
         "7-Ethylbicyclooxazolidine",
         "Dimethyl Oxazolidine",
         "Polymethoxy Bicyclic Oxazolidine",
-        "Formaldehyde",
+        "Polyoxymethylene Urea",
+        "Tosylamide/Formaldehyde Resin",
+        "Tris(Hydroxymethyl)Nitromethane",
       })
-  void formaldehydeIncludesWhatReleasesIt(String name) {
-    assertTrue(FORMALDEHYDE.includes(name));
+  void formaldehydeReleasersIncludeThoseThatLabelsName(String name) {
+    assertTrue(FORMALDEHYDE_RELEASERS.includes(name));
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"Quaternium-18", "Quaternium-150", "Silicone Quaternium-15", "Urea", "Butylene Glycol"})
-  void formaldehydeLeavesOutNamesThatOnlyLookAlike(String name) {
-    assertFalse(FORMALDEHYDE.includes(name));
+  @ValueSource(strings = {"Quaternium-18", "Quaternium-150", "Silicone Quaternium-15", "Polyquaternium-15", "Urea", "Oxazolidinone", "Butylene Glycol"})
+  void formaldehydeReleasersLeaveOutNamesThatOnlyLookAlike(String name) {
+    assertFalse(FORMALDEHYDE_RELEASERS.includes(name));
   }
 
   @Test

@@ -26,13 +26,15 @@ services:
       DATABASE_PASSWORD: ${DB_PASSWORD:-local-rebound-only}
       PORT: 8080
       REBOUND_PACK: /data/identity.json
-      ASSESSMENT_MODEL_VERSION: ${ASSESSMENT_MODEL_VERSION:-pending-review-v3}
+      ASSESSMENT_MODEL_VERSION: ${ASSESSMENT_MODEL_VERSION:-pending-review-v4}
       REQUESTS_PER_MINUTE: ${REQUESTS_PER_MINUTE:-120}
       BETA_AUTH_ENABLED: ${BETA_AUTH_ENABLED:-false}
       AI_ENABLED: ${AI_ENABLED:-false}
+      PHOTO_AI_ENABLED: ${PHOTO_AI_ENABLED:-false}
       AI_BUDGET_USD: ${AI_BUDGET_USD:-50}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     depends_on:
       database:
         condition: service_healthy

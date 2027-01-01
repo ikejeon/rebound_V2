@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'models.dart';
 import 'theme.dart';
@@ -18,11 +20,17 @@ void showMessage(
     ),
   );
 
-/// Opens a web page outside the app and says so when it cannot be opened.
-Future<void> openPage(BuildContext context, String? url) async {
+/// Opens a web page outside the app, or the [email] app for an address, and
+/// says so when it cannot be opened.
+Future<void> openPage(
+  BuildContext context,
+  String? url, {
+  bool email = false,
+}) async {
   final uri = Uri.tryParse(url ?? '');
+  final mail = email && uri?.scheme == 'mailto';
   var opened = false;
-  if (uri != null && ['http', 'https'].contains(uri.scheme)) {
+  if (uri != null && (mail || ['http', 'https'].contains(uri.scheme))) {
     try {
       opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (_) {
@@ -30,8 +38,39 @@ Future<void> openPage(BuildContext context, String? url) async {
     }
   }
   if (!opened && context.mounted) {
-    showMessage(context, 'This page could not be opened.');
+    showMessage(
+      context,
+      mail
+          ? 'We couldn\'t open your email app. Write to ${uri!.path}.'
+          : 'This page could not be opened.',
+    );
   }
+}
+
+/// Opens Rebound's page in the phone's settings, where the camera is allowed.
+class SettingsButton extends StatelessWidget {
+  const SettingsButton({super.key});
+
+  Future<void> _open(BuildContext context) async {
+    try {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        await launchUrl(Uri.parse('app-settings:'));
+      } else {
+        await const MethodChannel('rebound/settings').invokeMethod('open');
+      }
+    } catch (_) {
+      if (context.mounted) {
+        showMessage(context, 'Open your phone\'s Settings and find Rebound.');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: () => _open(context),
+    icon: const Icon(Icons.settings_outlined),
+    label: const Text('Open Settings'),
+  );
 }
 
 class ErrorText extends StatelessWidget {
@@ -124,6 +163,7 @@ extension VerdictLook on Verdict {
     Verdict.avoid => Icons.block,
     Verdict.check => Icons.help_outline,
     Verdict.partial => Icons.rule,
+    Verdict.changed => Icons.update,
     Verdict.clear => Icons.check_circle_outline,
     Verdict.noList => Icons.list_alt,
   };
@@ -131,7 +171,7 @@ extension VerdictLook on Verdict {
     final tones = ReboundTones.of(context);
     return switch (this) {
       Verdict.avoid => tones.avoid,
-      Verdict.check => tones.check,
+      Verdict.check || Verdict.changed => tones.check,
       Verdict.clear => tones.clear,
       Verdict.partial || Verdict.noList => tones.neutral,
     };

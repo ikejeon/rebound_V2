@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,16 +60,27 @@ final fixture = <String, dynamic>{
   ],
 };
 
-/// A store whose next profile change is reported as failed, a moment later.
+/// A store whose next change is reported as failed, a moment later.
 class _FailsOnce extends LocalStore {
   bool fail = true;
   _FailsOnce(super.db);
-  @override
-  Future<void> saveProfile(SkinProfile profile) async {
-    if (!fail) return super.saveProfile(profile);
+  Future<void> _failOnce() async {
+    if (!fail) return;
     fail = false;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     throw StateError('The disk is full');
+  }
+
+  @override
+  Future<void> saveProfile(SkinProfile profile) async {
+    await _failOnce();
+    await super.saveProfile(profile);
+  }
+
+  @override
+  Future<void> allowPhotos(bool allowed) async {
+    await _failOnce();
+    await super.allowPhotos(allowed);
   }
 }
 
@@ -94,6 +106,102 @@ void main() {
     await store.close();
   });
 
+  test('Android copies nothing to a backup or to another phone', () {
+    const main = 'android/app/src/main';
+    final manifest = File('$main/AndroidManifest.xml').readAsStringSync();
+    expect(manifest, contains('android:allowBackup="false"'));
+    expect(
+      manifest,
+      contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
+    );
+    final rules = File(
+      '$main/res/xml/data_extraction_rules.xml',
+    ).readAsStringSync();
+    for (final way in ['cloud-backup', 'device-transfer']) {
+      final section = rules.split('<$way>')[1].split('</$way>')[0];
+      for (final place in ['root', 'file', 'database', 'sharedpref']) {
+        for (final domain in [place, 'device_$place']) {
+          expect(section, contains('<exclude domain="$domain" path="." />'));
+        }
+      }
+      expect(section, contains('<exclude domain="external" path="." />'));
+      expect(section, isNot(contains('<include')));
+    }
+  });
+  for (final version in [1, 2]) {
+    test('what version $version stored is still there', () async {
+      final folder = Directory.systemTemp.createTempSync('rebound-store');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final path = '${folder.path}/rebound.db';
+      final old = await databaseFactoryFfiNoIsolate.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: version,
+          onCreate: (db, _) async {
+            await db.execute(
+              'CREATE TABLE profile (id INTEGER PRIMARY KEY CHECK (id=1), body TEXT NOT NULL)',
+            );
+            await db.execute(
+              'CREATE TABLE saved_assessments (id TEXT PRIMARY KEY, body TEXT NOT NULL, saved_at TEXT NOT NULL)',
+            );
+            if (version == 1) return;
+            await db.execute(
+              'CREATE TABLE drafts (product TEXT PRIMARY KEY, body TEXT NOT NULL)',
+            );
+          },
+        ),
+      );
+      await old.insert('profile', {
+        'id': 1,
+        'body': '{"skinType":"dry","avoidIngredients":["Fragrance"]}',
+      });
+      await old.insert('saved_assessments', {
+        'id': 'one',
+        'body': jsonEncode(fixture),
+        'saved_at': '2026-12-01T00:00:00Z',
+      });
+      await old.close();
+
+      Future<void> opened(Future<void> Function(AppState) use) async {
+        final store = await LocalStore.open(
+          factory: databaseFactoryFfiNoIsolate,
+          databasePath: path,
+        );
+        final app = AppState(store);
+        await app.load();
+        await use(app);
+        app.dispose();
+        await store.close();
+      }
+
+      await opened((app) async {
+        expect(app.profile.avoidIngredients, ['Fragrance']);
+        expect(app.saved.single.name, AssessmentResult(fixture).name);
+        expect(app.sendsPhotos, isFalse, reason: 'nobody was asked');
+        await app.allowPhotos(true);
+        await app.keepDraft('', {'ingredientsText': 'Water'});
+        await app.keepDraft('a', {'ingredientsText': 'Mica'});
+        await app.keepDraft('', {'ingredientsText': 'Water, Mica'});
+        await app.keepDraft('b', {'ingredientsText': 'Talc'});
+        await app.keepDraft('b', null);
+      });
+      await opened((app) async {
+        expect(app.drafts.keys, ['a', '']);
+        expect(app.drafts['']?['ingredientsText'], 'Water, Mica');
+        expect(app.sendsPhotos, isTrue);
+        await app.clear();
+        expect(app.drafts, isEmpty);
+        expect(app.sendsPhotos, isFalse);
+      });
+      await opened((app) async {
+        expect(app.drafts, isEmpty);
+        expect(app.sendsPhotos, isFalse);
+        await app.allowPhotos(true);
+        await app.allowPhotos(false);
+      });
+      await opened((app) async => expect(app.sendsPhotos, isFalse));
+    });
+  }
   test(
     'local profile/history survive reload, and clearing removes both',
     () async {
@@ -132,13 +240,26 @@ void main() {
       );
       final result = await api.assess(
         {},
-        const SkinProfile(skinType: 'dry', goals: ['hydration']),
+        const SkinProfile(
+          skinType: 'dry',
+          goals: ['hydration'],
+          avoidIngredients: ['Parfum'],
+        ),
       );
       expect(result.score, isNull);
       expect(result.hasConflict, true);
+      expect(result.checkedFor, ['Parfum'], reason: 'as the user typed it');
       api.close();
     },
   );
+  test('photos are not sent on an answer that is not stored', () async {
+    final failing = AppState(_FailsOnce(store.db));
+    addTearDown(failing.dispose);
+    await expectLater(failing.allowPhotos(true), throwsStateError);
+    expect(failing.sendsPhotos, isFalse);
+    await failing.allowPhotos(true);
+    expect(failing.sendsPhotos, isTrue);
+  });
   test('a profile change that fails does not undo a newer one', () async {
     final failing = _FailsOnce(store.db);
     final changing = AppState(failing);
@@ -568,6 +689,46 @@ void main() {
     await enter(key);
     expect(find.text('Shelf item'), findsOne);
     expect(await BetaKey.read(), key);
+    api.close();
+  });
+  testWidgets('a key that stops working can be replaced without a restart', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var active = 'a' * 43;
+    final api = ReboundApi(
+      baseUrl: 'https://example.test/api/v1',
+      betaToken: active,
+      client: MockClient(
+        (request) async => request.headers['Authorization'] == 'Bearer $active'
+            ? http.Response('[{"name":"Shelf item","brand":"Brand"}]', 200)
+            : http.Response('', 401),
+      ),
+    );
+    await tester.pumpWidget(ReboundApp(state: state, api: api));
+    await tester.pumpAndSettle();
+    expect(find.text('Shelf item'), findsOne);
+
+    active = 'b' * 43;
+    Navigator.of(tester.element(find.byType(HomeScreen))).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const LookupScreen(barcode: '8809416470009'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('first screen'), findsOne);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enter invitation key'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), active);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter invitation key'), findsNothing);
+    expect(find.text('Shelf item'), findsOne);
     api.close();
   });
   testWidgets('saving during an outage keeps evidence fetched earlier', (

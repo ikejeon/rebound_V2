@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the names of a published pack in the compact form that the website's checker loads.
 
-    python3 scripts/build_web_names.py reviewed-data/identity-2026-12-23.json \\
+    python3 scripts/build_web_names.py reviewed-data/identity-2026-12-25.json \\
       ../rebound-landing/public/data/names.txt
 
 The first line is the pack version. Each further line is one ingredient: its name, "=" and its ID

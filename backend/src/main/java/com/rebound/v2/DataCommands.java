@@ -46,6 +46,10 @@ public class DataCommands implements ApplicationRunner {
         beta.revoke(UUID.fromString(option(args, "token-id")));
         System.out.println("Beta token revoked.");
       }
+      case "delete-beta-token" -> {
+        beta.delete(option(args, "token"));
+        System.out.println("Beta token and its usage records deleted.");
+      }
       default -> throw new IllegalArgumentException("Unknown data command");
     }
   }

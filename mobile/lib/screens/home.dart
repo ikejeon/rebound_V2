@@ -23,6 +23,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int index = 0;
+  final skin = GlobalKey<ProfileScreenState>();
 
   @override
   void initState() {
@@ -40,10 +41,26 @@ class _HomeScreenState extends State<HomeScreen> {
       return; // The user can take the photo again.
     }
     if (photo == null || !mounted) return;
+    final draft = context
+        .read<AppState>()
+        .drafts
+        .values
+        .where((draft) => draft['photo'] != null)
+        .lastOrNull;
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(builder: (_) => FormulaScreen(photo: photo)),
+      MaterialPageRoute<void>(
+        builder: (_) => FormulaScreen(
+          candidate: draft?['candidate'] as Json?,
+          photo: photo,
+        ),
+      ),
     );
+  }
+
+  Future<void> open(int tab) async {
+    if (tab != index && !await skin.currentState!.finish()) return;
+    if (mounted) setState(() => index = tab);
   }
 
   @override
@@ -66,15 +83,15 @@ class _HomeScreenState extends State<HomeScreen> {
       child: IndexedStack(
         index: index,
         children: [
-          ScanHome(onEditAvoided: () => setState(() => index = 2)),
+          ScanHome(onEditAvoided: () => open(2)),
           const SavedScreen(),
-          const ProfileScreen(embedded: true),
+          ProfileScreen(key: skin, embedded: true),
         ],
       ),
     ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: index,
-      onDestinationSelected: (value) => setState(() => index = value),
+      onDestinationSelected: open,
       destinations: const [
         NavigationDestination(
           icon: Icon(Icons.document_scanner_outlined),
@@ -165,7 +182,9 @@ class _ScanHomeState extends State<ScanHome> {
       return null;
     } catch (e) {
       api.betaToken = old;
-      return '$e';
+      return e is ApiFailure && e.unauthorized
+          ? 'This invitation key isn\'t active. Check it, or ask for a new one.'
+          : '$e';
     }
   }
 
@@ -193,11 +212,14 @@ class _ScanHomeState extends State<ScanHome> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<Json>>(
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: context.read<ReboundApi>().keyRefused,
+    builder: (context, needsKey, _) => shelf(needsKey),
+  );
+
+  Widget shelf(bool needsKey) => FutureBuilder<List<Json>>(
     future: catalog,
     builder: (context, snapshot) {
-      final error = snapshot.error;
-      final needsKey = error is ApiFailure && error.unauthorized;
       return ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
         children: [
@@ -207,7 +229,7 @@ class _ScanHomeState extends State<ScanHome> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Photograph an ingredient list. Rebound finds the ingredients you avoid and explains the rest in plain words.',
+            'Photograph an ingredient list. Rebound looks for what you avoid and explains the rest in plain words.',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
           const SizedBox(height: 24),
@@ -252,7 +274,7 @@ class _ScanHomeState extends State<ScanHome> {
             ),
             if (snapshot.hasError)
               RetryCard(
-                error: error,
+                error: snapshot.error,
                 onRetry: () =>
                     showCatalog(context.read<ReboundApi>().catalog()),
               )
@@ -316,7 +338,7 @@ class _PrivacyNote extends StatelessWidget {
       const SizedBox(width: 10),
       const Expanded(
         child: Hint(
-          'Photos never leave this phone. Your skin profile is saved here, and sent when Rebound checks or explains a label.',
+          'Photos are read on this phone, unless you turn on reading them with AI. Your skin profile is saved here, and sent when Rebound checks or explains a label.',
         ),
       ),
     ],

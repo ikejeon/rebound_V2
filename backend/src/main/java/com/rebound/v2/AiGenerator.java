@@ -10,7 +10,6 @@ import tools.jackson.core.JacksonException;
 @Component
 class AiGenerator {
   private static final int ATTEMPTS = 2;
-  private static final int MAX_ATTEMPT_SECONDS = 22;
   private static final int MIN_RETRY_SECONDS = 10;
 
   private final AiGateway gateway;
@@ -21,17 +20,20 @@ class AiGenerator {
 
   record Generated<T>(T value, String model) {}
 
+  boolean fits(String system, Object material) {
+    return gateway.fits(system, Json.MAPPER.writeValueAsString(material));
+  }
+
   <T> Generated<T> generate(
-      String system, Object material, Deadline deadline, Function<Map<?, ?>, T> validator) {
+      String system, Object material, AiRequest request, Function<Map<?, ?>, T> validator) {
     String user = Json.MAPPER.writeValueAsString(material);
     for (int attempt = 1; ; attempt++) {
       try {
-        int seconds = (int) Math.min(MAX_ATTEMPT_SECONDS, deadline.remaining().toSeconds());
-        if (seconds < 1) throw new AiGateway.Unavailable();
-        AiGateway.Completion completion = gateway.complete(system, user, seconds);
+        AiGateway.Completion completion = gateway.complete(system, user, request);
         return new Generated<>(validator.apply(parse(completion.content())), completion.model());
       } catch (AiGateway.Unavailable | InvalidResponse e) {
-        if (attempt == ATTEMPTS || deadline.remaining().toSeconds() < MIN_RETRY_SECONDS) throw e;
+        if (attempt == ATTEMPTS
+            || request.deadline().remaining().toSeconds() < MIN_RETRY_SECONDS) throw e;
       }
     }
   }

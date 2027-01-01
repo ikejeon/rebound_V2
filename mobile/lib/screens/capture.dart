@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import '../widgets.dart';
 
 class BarcodeScreen extends StatefulWidget {
   const BarcodeScreen({super.key});
@@ -20,6 +21,9 @@ class _BarcodeScreenState extends State<BarcodeScreen>
   );
   final manual = TextEditingController();
   bool done = false;
+
+  /// Whether the user left the app, and not only answered a question over it.
+  bool left = false;
   @override
   void initState() {
     super.initState();
@@ -31,18 +35,22 @@ class _BarcodeScreenState extends State<BarcodeScreen>
     try {
       await controller.start();
     } on MobileScannerException {
-      // The scanner's errorBuilder presents the manual-entry fallback.
+      // The text below the scanner presents the manual-entry fallback.
       // Disposal/initialization races can also happen while navigating away.
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!controller.value.hasCameraPermission || done) return;
+    if (done) return;
+    final allowed = controller.value.hasCameraPermission;
     if (state == AppLifecycleState.resumed) {
-      startCamera();
+      // After a refusal, the camera can have been allowed in Settings.
+      if (allowed || left) startCamera();
+      left = false;
     } else {
-      controller.stop();
+      left |= state == AppLifecycleState.paused;
+      if (allowed) controller.stop();
     }
   }
 
@@ -84,20 +92,34 @@ class _BarcodeScreenState extends State<BarcodeScreen>
                   }
                 },
                 errorBuilder: (context, error) => const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text(
-                      'The camera isn\'t available. Allow camera access in Settings, or type the number below.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+                  child: Icon(Icons.no_photography_outlined, size: 48),
                 ),
               ),
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Fit the whole barcode in the frame. We know few barcodes so far, so you may be asked for the ingredient list.',
+          ValueListenableBuilder(
+            valueListenable: controller,
+            builder: (context, camera, hint) => switch (camera
+                .error
+                ?.errorCode) {
+              null => hint!,
+              MobileScannerErrorCode.permissionDenied => const Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ErrorText(
+                    'Rebound isn\'t allowed to use your camera. Allow it in Settings, or type the number below.',
+                  ),
+                  SettingsButton(),
+                ],
+              ),
+              _ => const ErrorText(
+                'The camera isn\'t available. Type the number below.',
+              ),
+            },
+            child: const Text(
+              'Fit the whole barcode in the frame. We know few barcodes so far, so you may be asked for the ingredient list.',
+            ),
           ),
           const SizedBox(height: 20),
           TextField(

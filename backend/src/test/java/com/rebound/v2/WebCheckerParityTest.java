@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
  */
 class WebCheckerParityTest {
   private static final Path RESULTS = Path.of("../reviewed-data/web-checker-results.json");
-  private static final Path PACK = Path.of("../reviewed-data/identity-2026-12-23.json");
+  private static final Path PACK = Path.of("../reviewed-data/identity-2026-12-25.json");
   private static final Map<String, String> KINDS =
       Map.of(
           "avoidance_conflict", "conflict",
